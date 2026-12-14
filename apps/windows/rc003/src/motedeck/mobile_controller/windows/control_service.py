@@ -1726,7 +1726,8 @@ class ControlService:
                 continue
             closed = getattr(job, "closed", None)
             started = getattr(job, "capture_started", None)
-            if started is None or started or closed is None or not self._job_finished(job):
+            # Closed is set after the job finishes route cleanup, even after a retry.
+            if started is None or started or closed is None or not closed.is_set():
                 continue
             self._pump_link_voice(link)
             self.book.voice_holds.pop(recording_id, None)

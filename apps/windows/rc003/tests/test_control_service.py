@@ -1987,8 +1987,14 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertGreaterEqual(sessions[-1].closes, 1)
 
     def test_connection_eof_before_capture_starts_releases_only_the_disconnected_grant(self):
+        for retry_cleanup in (False, True):
+            with self.subTest(retry_cleanup=retry_cleanup):
+                self._check_eof_before_capture_starts(retry_cleanup)
+
+    def _check_eof_before_capture_starts(self, retry_cleanup):
         prepare_entered = threading.Event()
         release_prepare = threading.Event()
+        first_close_failed = threading.Event()
         self.addCleanup(release_prepare.set)
 
         class PendingSession:
@@ -1997,7 +2003,9 @@ class ReviewBoundaryTests(unittest.TestCase):
                 release_prepare.wait()
 
             def close(self):
-                pass
+                if retry_cleanup and not first_close_failed.is_set():
+                    first_close_failed.set()
+                    raise OSError("synthetic transient close failure")
 
         grants = Grants()
         grants.approve(A)
@@ -2025,6 +2033,9 @@ class ReviewBoundaryTests(unittest.TestCase):
         replacement = Peer(server, A)
         replacement.hello()
         release_prepare.set()
+        if retry_cleanup:
+            self.assertTrue(first_close_failed.wait(2))
+            binding.job.retry.set()
         self.assertTrue(binding.job.closed.wait(2))
         self.assertFalse(binding.job.capture_started)
         service.pump_deadlines()
