@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * One phone and one live link per computer. The writer assigns every wire seq.
- * A test must not call markLocalReady or noteRevokeAck(true); this class does.
+ * Handoff proceeds only after the live peer confirms the previous grant was revoked.
  */
 class V2Phone(
     private val coordinator: ControlCoordinator,
@@ -29,13 +29,6 @@ class V2Phone(
     internal var onProfileMessage: ((String, Int, V2HostFrame) -> Unit)? = null
     var onReady: ((String, Int) -> Unit)? = null
     private val touches = ConcurrentHashMap<Long, TouchPermit>()
-    private var pendingRequest: String? = null
-    private var pendingComputer: String? = null
-    private var oldComputer: String? = null
-    private var oldEpoch = 0
-    private var oldGeneration = 0
-    private var oldConnection = ""
-    private var pendingEpoch = 0
     var beforeHeartbeat: (() -> Unit)? = null
     var beforeCommit: (() -> Unit)? = null
     var beforePoll: (() -> Unit)? = null
@@ -260,6 +253,8 @@ class V2Phone(
         val inputGeneration: Int,
     )
 
+    private data class PendingRevocation(val transaction: ControlCoordinator.Revocation, val wireConnection: String)
+
     private fun quote(value: String): String = "\"$value\""
 
     sealed class Outgoing {
@@ -284,6 +279,7 @@ class V2Phone(
     ) {
         val session = V2ControlSession(acceptComputerRequests)
         private val seenOffers = mutableSetOf<String>()
+        private val revocations = mutableMapOf<String, PendingRevocation>()
         private val gate = GenerationGate(MotionQueue<Outgoing>(8)) { identity -> live(identity) }
         @Volatile private var running = true
         private var inboundSeq = 0L
@@ -354,6 +350,7 @@ class V2Phone(
                     coordinator.disconnectTransport(hintedAddress, generation)
                 }
                 touches.entries.removeIf { it.value.generation == generation }
+                revocations.clear()
                 gate.queue.clear()
                 session.markClosed()
                 ownsLink
@@ -488,24 +485,15 @@ class V2Phone(
             if (view.phase != ControlCoordinator.Phase.COMMITTING && view.phase != ControlCoordinator.Phase.COMMITTED) return
             val active = view.active
             if (active != null && active.computerId != session.computerId) {
-                pendingRequest = request
-                pendingComputer = session.computerId
-                pendingEpoch = epoch
-                oldComputer = active.computerId
-                oldEpoch = active.epoch
-                oldGeneration = active.generation
-                val old = synchronized(links) { links[active.computerId] } ?: return
-                if (!old.isCurrent() || old.generation != active.generation) return
-                oldConnection = old.connectionId
-                old.session.enqueuePending(
-                    "control_revoke",
-                    "requestId" to quote(request),
-                    "controlEpoch" to oldEpoch.toString(),
-                    "connectionId" to quote(oldConnection),
-                    "computerId" to quote(active.computerId),
+                val old = links[active.computerId] ?: return
+                old.requestRevocation(
+                    ControlCoordinator.Revocation(request, active, hintedAddress, generation, epoch),
                 )
                 return
             }
+            // An obsolete ACK may have retired the old owner while this
+            // request still lacks its own revocation acknowledgement.
+            if (!coordinator.canSendLocalReady(request, epoch, hintedAddress, generation)) return
             session.enqueuePending(
                 "control_ready",
                 "requestId" to quote(request),
@@ -513,6 +501,23 @@ class V2Phone(
             )
             coordinator.markLocalReady()
             publishReady()
+        }
+
+        private fun requestRevocation(transaction: ControlCoordinator.Revocation) {
+            val owner = transaction.owner
+            if (!isCurrent() || generation != owner.generation || connectionId.isEmpty()) return
+            revocations.entries.removeIf { it.value.transaction.owner != owner }
+            // Keep outstanding requests for this grant even after a target disappears.
+            // At the limit, leave the new handoff to time out without dropping older evidence.
+            if (transaction.requestId in revocations || revocations.size >= MAX_PENDING_REVOKES) return
+            revocations[transaction.requestId] = PendingRevocation(transaction, connectionId)
+            session.enqueuePending(
+                "control_revoke",
+                "requestId" to quote(transaction.requestId),
+                "controlEpoch" to owner.epoch.toString(),
+                "connectionId" to quote(connectionId),
+                "computerId" to quote(owner.computerId),
+            )
         }
 
         private fun answerRevoke(frame: V2HostFrame) {
@@ -533,41 +538,41 @@ class V2Phone(
         }
 
         private fun noteAck(frame: V2HostFrame) {
-            val current = synchronized(links) { links[session.computerId] }
-            if (current !== this) return
-            val view = coordinator.snapshot()
-            val request = pendingRequest ?: return
-            if (view.requestId != request || view.phase != ControlCoordinator.Phase.COMMITTING) return
-            val matches = frame.text("requestId", 36) == request &&
-                frame.text("computerId", 12) == oldComputer &&
-                generation == oldGeneration &&
-                frame.int("controlEpoch") == oldEpoch &&
-                frame.text("connectionId") == oldConnection
-            if (!matches) return
-            if (!frame.flag("invalidated")) {
-                coordinator.noteRevokeAck(false)
-                val failed = pendingRequest
-                val next = synchronized(links) { links[pendingComputer] }
-                if (next?.isCurrent() == true && failed != null) {
-                    next.session.enqueuePending(
-                        "control_decision",
-                        "requestId" to quote(failed),
-                        "decision" to quote("cancel"),
-                    )
-                }
-                return
+            val request = frame.text("requestId", 36)
+            val pending = revocations[request] ?: return
+            val transaction = pending.transaction
+            val owner = transaction.owner
+            if (frame.text("computerId", 12) != owner.computerId || generation != owner.generation ||
+                frame.int("controlEpoch") != owner.epoch || frame.text("connectionId") != pending.wireConnection ||
+                connectionId != pending.wireConnection) return
+            revocations.remove(request)
+            val result = coordinator.noteRevokeAck(transaction, frame.flag("invalidated"))
+            if (result == ControlCoordinator.RevokeAck.RETIRED || result == ControlCoordinator.RevokeAck.PROCEED) {
+                touches.entries.removeIf { it.value.generation == generation && it.value.epoch == owner.epoch }
+                gate.queue.clear()
+                voiceRequest = null
+                voiceMode = null
+                voiceState = "idle"
             }
-            coordinator.noteRevokeAck(true)
-            val next = synchronized(links) { links[pendingComputer] } ?: return
-            if (!next.isCurrent()) return
-            val readyRequest = coordinator.snapshot().requestId ?: return
-            next.session.enqueuePending(
-                "control_ready",
-                "requestId" to quote(readyRequest),
-                "controlEpoch" to pendingEpoch.toString(),
-            )
-            coordinator.markLocalReady()
-            next.publishReady()
+            val next = links[transaction.targetComputerId]?.takeIf { it.generation == transaction.targetGeneration }
+                ?: return
+            when (result) {
+                ControlCoordinator.RevokeAck.CANCEL -> next.session.enqueuePending(
+                    "control_decision",
+                    "requestId" to quote(request),
+                    "decision" to quote("cancel"),
+                )
+                ControlCoordinator.RevokeAck.PROCEED -> {
+                    next.session.enqueuePending(
+                        "control_ready",
+                        "requestId" to quote(request),
+                        "controlEpoch" to transaction.targetEpoch.toString(),
+                    )
+                    coordinator.markLocalReady()
+                    next.publishReady()
+                }
+                ControlCoordinator.RevokeAck.IGNORED, ControlCoordinator.RevokeAck.RETIRED -> Unit
+            }
         }
 
         private fun publishReady() {
@@ -676,5 +681,9 @@ class V2Phone(
                 listOf("dx" to entry.dx.toString(), "dy" to entry.dy.toString(), "controlEpoch" to epoch.toString()),
             )
         }
+    }
+
+    private companion object {
+        const val MAX_PENDING_REVOKES = 64
     }
 }

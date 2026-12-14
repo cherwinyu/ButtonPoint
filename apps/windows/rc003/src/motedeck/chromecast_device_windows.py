@@ -20,15 +20,52 @@ _VERIFIED_INPUT_HANDLES = {(0x18D1, 0x9450, 0x0110): 0x29}
 # guess "+1" for an unknown layout; open() has already enforced the PnP revision.
 _VERIFIED_VOICE_DECLARATIONS = (0x39, 0x3B, 0x3E)  # TX, audio, control
 _VERIFIED_VOICE_VALUES = {0x3C: "audio", 0x3F: "control"}
-_PNP = re.compile(r"(?:dev_vid&[0-9a-f]{2}|vid_)([0-9a-f]{4})(?:_pid&|&pid_)([0-9a-f]{4})(?:_rev&|&rev_)([0-9a-f]{4})", re.I)
+_GOOGLE_VENDOR = 0x18D1
+_GOOGLE_REMOTE_PRODUCTS = (0x9450, 0x9451)
+_HID_SERVICE_PREFIX = "{00001812-0000-1000-8000-00805f9b34fb}_"
+
+
+def _pnp_pattern(vendor, product):
+    # The service form uses underscores between fields. The classic form
+    # uses ampersands. Both Python and PowerShell use this field grammar.
+    return (
+        r"(?<![^\\#_])(?:(dev_vid&[0-9a-f]{2})|vid_)"
+        rf"({vendor})(?(1)_pid&|&pid_)({product})"
+        r"(?(1)_rev&|&rev_)([0-9a-f]{4})(?=$|[\\#&_])"
+    )
+
+
+_PNP = re.compile(_pnp_pattern("[0-9a-f]{4}", "[0-9a-f]{4}"), re.I)
+GOOGLE_PNP_PATTERN = _pnp_pattern(
+    f"{_GOOGLE_VENDOR:04x}", "|".join(f"{pid:04x}" for pid in _GOOGLE_REMOTE_PRODUCTS)
+)
 
 
 _GATT_UNREACHABLE = 1  # GattCommunicationStatus.UNREACHABLE
 
 
-def supported_path(path):
-    match = _PNP.search(path)
-    return bool(match and tuple(int(part, 16) for part in match.groups()[:2]) == (0x18D1, 0x9450))
+def google_pnp_identity(path: str) -> tuple[int, int, int] | None:
+    """Read one complete VID/PID/revision tuple from a supported family."""
+    matches = list(_PNP.finditer(path))
+    if len(matches) != 1:
+        return None
+    _, vendor, product, revision = matches[0].groups()
+    vid, pid = int(vendor, 16), int(product, 16)
+    if vid != _GOOGLE_VENDOR or pid not in _GOOGLE_REMOTE_PRODUCTS:
+        return None
+    return vid, pid, int(revision, 16)
+
+
+def supported_path(path: str) -> bool:
+    return google_pnp_identity(path) is not None
+
+
+def supported_hid_service(name: str) -> bool:
+    if not name.casefold().startswith(_HID_SERVICE_PREFIX + "dev_vid&"):
+        return False
+    # A registry service name starts with its own hardware tuple, before
+    # the instance suffix. Do not accept a later tuple embedded in a suffix.
+    return _PNP.match(name, len(_HID_SERVICE_PREFIX)) is not None and supported_path(name)
 
 
 def input_handle(entity, *, enumerate_paths=None, resolve=None):
@@ -39,14 +76,15 @@ def input_handle(entity, *, enumerate_paths=None, resolve=None):
     if not paths:
         raise PipeError("input_interface_unavailable")
     for path in paths:
+        pnp = google_pnp_identity(path)
+        if pnp is None:
+            continue
         try:
             selected = resolve(path) == entity
         except (remote_selection.SelectionError, OSError):
             continue
         if selected:
-            match = _PNP.search(path)
-            if match:
-                matches.add(tuple(int(part, 16) for part in match.groups()))
+            matches.add(pnp)
     if not matches:
         raise PipeError("input_identity_unconfirmed")
     if len(matches) != 1 or not matches <= _VERIFIED_INPUT_HANDLES.keys():

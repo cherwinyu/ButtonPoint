@@ -129,6 +129,7 @@ class CompositionSession:
         self.sequence = sequence
         self.target = target
         self.identity = None
+        self.editor_changed = False
         self.native_down_at = self.released_at = None
         self.events = EditorEvents()
         self.seen_active = self.unresolved = False
@@ -147,6 +148,7 @@ class CompositionSession:
             self.identity = identity
         same = identity is not None and identity == self.identity
         changed = identity is not None and self.identity is not None and not same
+        self.editor_changed |= changed  # A later return must not erase an observed editor switch.
         if same and finished - started <= _MAX_AGE:
             if state == "active":
                 self.seen_active = self.unresolved = True

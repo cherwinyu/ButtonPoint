@@ -16,12 +16,14 @@ from .. import atvv_protocol, audio_output, config, voice_continuation_settings,
 from ..voice_recovery_files import expire_recordings, reserve
 from . import commit_witness, editor_receipt, focus_diagnostics
 from .composition_guard import CompositionMonitor, CompositionSession
+from .focus_recovery import FocusRecovery
 from .recovery import MIN_RELEASE_GAP, modifiers_free, recover
 
 SAMPLE_RATE = 16000
 WAIT_NOTICE_MS = 18000
 CACHE_NOTICE_DELAY = .4
 COMPOSITION_GUARD_SECONDS = 4.
+FOCUS_GRACE_SECONDS = .25
 CACHE_NOTICE = "语音正在缓存，可以继续说"
 NO_AUDIO_NOTICE = "仍未收到录音 · 请松开并检查遥控器连接"
 WAKE_WAIT_REASONS = {
@@ -140,6 +142,10 @@ class Draft:
         self.expired = False
         self.route_changed = False
         self.target_lost = False
+        self.focus_deadline = None
+        self.native_returned_at = None
+        self.focus_restored_at = None
+        self.focus_notice = None
         self.sealed = False
         self.done = threading.Event()
 
@@ -189,6 +195,8 @@ class Continuation:
         self.keys_free = keys_free
         self.editing_keys_up = editing_keys_up
         self.focus_target = focus_target
+        self.focus_sample = commit_witness.focus_sample if focus_target is commit_witness.target else focus_target
+        self.focus_recovery = FocusRecovery()
         self.composition_monitor = (CompositionMonitor(focus_target, query=composition_query)
                                     if composition_query is not None or
                                     (os.name == "nt" and focus_target is commit_witness.target) else None)
@@ -393,6 +401,7 @@ class Continuation:
             draft.arm_timer.start()
 
     def invalidate(self):
+        self.focus_recovery.reset()
         self._end_feedback()
         self.cancel_arm()
         self._forget()
@@ -534,6 +543,7 @@ class Continuation:
         self.gesture_pcm = False
         reason = self._bypass_reason(slot)
         if reason is not None:
+            self.focus_recovery.reset()
             self.latest_notice_sequence = next(self.sequences)
             self._event(self.latest_notice_sequence, "gesture_bypassed", f"reason={reason}")
             self.drop_producer = False
@@ -731,6 +741,21 @@ class Continuation:
             self._forget()
             self.host._cancel_ime_voice_capture_locked("continuation already saved locally")
             return True
+        # Count only confirmed holds. A tap or an overlapping rejected press
+        # must not consume a recovery or turn one miss into several.
+        retry = self.focus_recovery.begin(draft.sequence, draft.target)
+        draft.focus_notice = self.focus_recovery.message(draft.sequence)
+        if draft.focus_notice:
+            self._event(draft.sequence, "focus_unavailable")
+        elif retry:
+            # A new press authorizes only its own audio. Drop an obsolete
+            # editor receipt, never a live handoff or composition guard.
+            if (self.pending is None and self.host._voice_shortcut.pending_tokens is None
+                    and draft.previous_composition is None and draft.released_at is not None
+                    and time.monotonic() - draft.released_at >= MIN_RELEASE_GAP):
+                draft.previous = None
+                draft.continuing = False
+            self._event(draft.sequence, "focus_retry", f"standalone={not draft.continuing}")
         self.pending = draft
         if released and draft.physical_up is None:
             draft.physical_up = time.monotonic()
@@ -820,13 +845,82 @@ class Continuation:
         return not draft.hold_issue
 
     def _focused(self, draft):
+        return self._check_target(draft, self.focus_target())
+
+    def _check_target(self, draft, sample):
         previous = draft.previous
-        if (draft.target is None or self.focus_target() != draft.target
+        if (draft.target is None or sample != draft.target or draft.composition.editor_changed
                 or (previous is not None and getattr(previous, "lost_reason", None) in ("native_focus", "target"))):
             draft.target_lost = True
         if draft.target_lost:
             return False
         return (self.strategy != "legacy_once" or previous is None or previous.same_target_fast())
+
+    def _focus_ready_locked(self, draft):
+        """True for the original control, None to pause, False for permanent loss.
+
+        Playback and its capture monitor share one deadline per gesture. A
+        missing foreground, failed query or actual change gets no grace.
+        """
+        origin = draft.target
+        if draft.target_lost or origin is None:
+            return False
+        # Electron and Chromium can change editable controls without ever
+        # changing the native focus handle. That evidence is terminal.
+        session = draft.composition
+        if session.editor_changed:
+            draft.target_lost = True
+            return False
+        sample = self.focus_sample()
+        now = time.monotonic()
+        missing = sample == (origin[0], origin[1], None)
+        if draft.focus_deadline is None:
+            if not missing or draft.focus_restored_at is not None:
+                return self._check_target(draft, sample)
+            if self.composition_monitor and origin[0] == origin[2] and session.identity is None:
+                # A shared native window is not a specific editor. An identity
+                # first learned after the gap cannot prove where we started.
+                draft.target_lost = True
+                self._event(draft.sequence, "focus_aborted", "reason=unknown_original_editor")
+                return False
+            draft.focus_deadline = now + FOCUS_GRACE_SECONDS
+            self._event(draft.sequence, "focus_paused")
+        if (now >= draft.focus_deadline or (not missing and sample != origin)
+                or getattr(draft.previous, "lost_reason", None) in ("native_focus", "target")):
+            draft.target_lost = True
+            self._event(draft.sequence, "focus_aborted")
+            return False
+        if missing:
+            draft.native_returned_at = None
+            return None
+        # Chromium may reuse the same HWND across editors. Where UIA had
+        # identified the editor, require a new matching observation as well.
+        if session.identity is not None:
+            if draft.native_returned_at is None:
+                draft.native_returned_at = now
+            evidence = session.latest
+            if (not evidence.same_editor or evidence.started <= draft.native_returned_at
+                    or evidence.state not in ("active", "inactive", "unsupported")):
+                return None
+        if not self._check_target(draft, sample) or not self._binding_valid(draft):
+            return False
+        draft.focus_deadline = None
+        draft.focus_restored_at = now
+        if draft.opened:
+            draft.capture_checked = None
+        self._event(draft.sequence, "focus_resumed")
+        return True
+
+    def _wait_for_focus(self, draft):
+        # Worker only. Never sleep under the lock needed by physical up or cancellation.
+        while True:
+            with self.host._voice_shortcut.lock:
+                if not self._valid_locked(draft):
+                    return False
+                ready = self._focus_ready_locked(draft)
+                if ready is not None:
+                    return ready
+            time.sleep(.01)
 
     def _valid_locked(self, draft):
         if (not self._owns(draft) or draft.overflow or draft.superseded
@@ -943,9 +1037,10 @@ class Continuation:
                         if not self._owns(draft) or draft.capture_only or draft.superseded:
                             return
                         if (not self._valid_locked(draft) or h._voice_shortcut.pending_tokens != draft.hold_tokens
-                                or not self._focused(draft)):
+                                or self._focus_ready_locked(draft) is False):
                             raise RuntimeError("focus_network_or_key_lost")
-                        fresh = time.monotonic() - draft.capture_checked <= .4
+                        fresh = (draft.focus_deadline is None and draft.capture_checked is not None
+                                 and time.monotonic() - draft.capture_checked <= .4)
                         writer = h._voice_audio.writer
                     if not fresh:
                         # A slow OS audio-session query cannot authorize another
@@ -1278,8 +1373,14 @@ class Continuation:
                 status = "previous_release_timeout"
             elif draft.hold_issue:
                 status = draft.hold_issue
+            elif draft.target is None:
+                # No trusted editor at press time. Never route buffered
+                # audio to whichever window acquires focus later.
+                status = "focus_unavailable"
             elif legacy and prev is None:
                 status = "no_supported_commit_witness"
+            elif composition is None and not self._wait_for_focus(draft):
+                status = "target_changed_or_cancelled"
             else:
                 strategy = "multi_cycle" if self.strategy == "legacy_once" and not legacy else self.strategy
                 status = recover(witnessed=lambda: prev is not None and bool(draft.pcm) and prev.committed(),
@@ -1312,7 +1413,9 @@ class Continuation:
                         if draft.finished is not None:
                             status = "delivered" if draft.finished else "flush_or_release_failed"
                             break
-                    if not self._valid(draft) or not self._focused(draft) or self.mic() != "cable":
+                    focused_now = self._valid(draft) and self._wait_for_focus(draft)
+                    restored_at = draft.focus_restored_at
+                    if not focused_now or self.mic() != "cable":
                         with h._voice_shortcut.lock:
                             if draft.finished is True:
                                 break
@@ -1320,7 +1423,10 @@ class Continuation:
                             if self._owns(draft):
                                 self._stop_output_keep_recording(draft)
                         break
-                    draft.capture_checked = time.monotonic()
+                    # A probe overlapping the focus gap cannot resume the writer.
+                    with h._voice_shortcut.lock:
+                        if draft.focus_deadline is None and restored_at == draft.focus_restored_at:
+                            draft.capture_checked = time.monotonic()
             if status == "delivered" and draft.device_end_uncertain:
                 status = "ambiguous_device_stop"
             if status == "delivered" and (draft.continuing or draft.retried or
@@ -1344,7 +1450,7 @@ class Continuation:
                         if (self._owns(draft) and draft.attempted_hold
                                 and h._voice_shortcut.pending_tokens == draft.hold_tokens):
                             self._stop_output_keep_recording(draft)
-                        if (self._owns(draft) and not draft.opened and draft.pcm
+                        if (self._owns(draft) and not draft.opened and (draft.pcm or draft.focus_notice)
                                 and draft.physical_up is None
                                 and (draft.press is None or draft.press.up_at is None)
                                 and not self._input_ended(draft)):
@@ -1427,6 +1533,8 @@ class Continuation:
             draft.reservation = self._reserve_recovery()
         if not pcm:
             message = "接续未完成，未收到遥控器音频"
+            if draft.focus_notice:
+                message = f"{draft.focus_notice} · {message}"
         elif draft.reservation is None:
             self.report("recovery_unavailable")
             message = f"{lead or self._reason(draft, reason)} · 原录音未保存（录音位置已满或不可写）"
@@ -1435,7 +1543,7 @@ class Continuation:
                 save_draft(pcm, draft.reservation.path)
             except OSError:
                 self.report("save_failed")
-                message = f"{lead or '语音接续失败'} · 录音保存失败"
+                message = f"{lead or draft.focus_notice or '语音接续失败'} · 录音保存失败"
             else:
                 saved = True
                 self.report(f"saved_{draft.recording_seconds}s_limit" if draft.overflow else "saved_pending_wav")
@@ -1476,6 +1584,8 @@ class Continuation:
             return "未确认短切切回微信，已停止重试"
         if reason == "key_up_failed":
             return "未确认语音键已松开，已停止重试"
+        if draft.focus_notice:
+            return draft.focus_notice
         monitor = self.host._wetype_network_for_slot_locked(draft.slot)
         if monitor and not monitor.current().permits_start:
             return "网络暂不可用"

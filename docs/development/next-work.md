@@ -1,5 +1,16 @@
 # ClickPilot 下一阶段工作与交接
 
+## 0.8.93 候选验收
+
+先核对 [工作报告](qa-work-report.md)与 [Issue #1](https://github.com/cherwinyu/ButtonPoint/issues/1)中的候选提交、三端 CI 和构件哈希。使用同源 Windows 开发运行时与 Android Debug APK 进行设备验证。
+
+1. 准备两台 Windows、两台 Android、RC003 和适用的 Chromecast 9451。验证双向审批、拒绝、取消、20 秒到期、3 秒失败、后台通知、断线重连和旧 EOF。核对原控制端在交接后拒绝旧代次输入，以及新控制端的唯一归属。
+2. 在隔离桌面准备真实 WeType，记录可归因至原编辑器和本次录音的逐次外部完成事实。覆盖焦点切换、连续两次按下、取消、实时落字、Stop 与强杀恢复。记录冷启动、睡眠唤醒，以及 Chromecast 9451 的识别与实际语音。滚轮 #73 和未知注入源 #5 分别记录证据。
+3. 在同一构建上验收反馈 ≤100 ms、Stop ≤500 ms、交接 P95 ≤500 ms。交接去除人工等待，采集至少 100 个样本。记录 P50、P95、最大值、丢事件、错目标和长时间稳定性。
+4. 用生产签名环境和可回滚测试设备验收 Windows 安装器签名、AppId、单实例、旧版保数据升级、失败回滚及卸载策略。Android 核对 `com.clickpilot.mobile`、同签名覆盖升级、单调 versionCode 与档案保留。生产 Tag 和 Release 需单独授权。
+
+## 历史交接
+
 从 ButtonPoint 的 [main](https://github.com/cherwinyu/ButtonPoint/tree/main) 建立任务分支。注明起点 SHA、执行端和测试条件。确认归属后只重验失效的证据。用 [工作报告](qa-work-report.md) 接续本轮修复与验收。
 
 ## 工作顺序

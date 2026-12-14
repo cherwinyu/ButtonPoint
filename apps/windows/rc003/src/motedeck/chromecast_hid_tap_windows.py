@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 import uuid
 
 from . import remote_layout, remote_selection
+from .chromecast_device_windows import supported_hid_service
 
 
 MODULE = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "drivers" / "umdf" / "microsoft.bluetooth.profiles.hidovergatt.dll"
@@ -36,12 +37,6 @@ _SYMBOL_HOST = "msdl.microsoft.com"
 _PDB_NOT_FOUND = set()
 _PDB_SIGNATURE = b"Microsoft C/C++ MSF 7.00"
 _PDB_MAX_BYTES = 2_097_152
-_HID_SERVICE = "{00001812-0000-1000-8000-00805f9b34fb}"
-# A: eight-byte reports; B: two-byte Consumer usages from the same model family.
-_GOOGLE_HARDWARE = (
-    "dev_vid&0118d1_pid&9450_rev&0110",
-    "dev_vid&0218d1_pid&9450_rev&011b",
-)
 _ADDRESS_SUFFIX = re.compile(r"_([0-9a-f]{12})$", re.I)
 _SYMBOL = "Microsoft::Bluetooth::Profiles::HidOverGatt::HogpGattAdapter::OnReportValueChanged"
 
@@ -62,8 +57,7 @@ def selected_host_and_address(entity: str) -> tuple[int, str]:
             count = winreg.QueryInfoKey(root)[0]
             for index in range(count):
                 name = winreg.EnumKey(root, index)
-                folded = name.casefold()
-                if not folded.startswith(_HID_SERVICE) or not any(hardware in folded for hardware in _GOOGLE_HARDWARE):
+                if not supported_hid_service(name):
                     continue
                 address = _ADDRESS_SUFFIX.search(name)
                 if address is None:

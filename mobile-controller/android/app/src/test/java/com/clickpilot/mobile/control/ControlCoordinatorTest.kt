@@ -110,6 +110,69 @@ class ControlCoordinatorTest {
             coordinator.receiveResult(computer, 7, next, "failed", "state_changed").phase)
     }
 
+    @Test fun lateRevocationCanRetireOldGrantButCannotApproveSuccessor() {
+        val coordinator = ControlCoordinator { 0L }
+        val left = "010101010101"
+        val right = "020202020202"
+        val successor = "030303030303"
+        coordinator.connect(left, "left", 1)
+        coordinator.connect(right, "right", 2)
+        coordinator.connect(successor, "successor", 3)
+        val original = coordinator.request(left, "idle").requestId!!
+        coordinator.receiveCommit(original, 7, left)
+        coordinator.markLocalReady()
+        val old = coordinator.receiveComputerReady(original, 7).active!!
+        val deleted = coordinator.request(right, "idle").requestId!!
+        coordinator.receiveCommit(deleted, 8, right)
+        val overdue = ControlCoordinator.Revocation(deleted, old, right, 2, 8)
+        coordinator.disconnect(right, 2)
+        assertEquals(ControlCoordinator.RevokeAck.IGNORED, coordinator.noteRevokeAck(overdue, false))
+        assertEquals(old, coordinator.snapshot().active)
+
+        val next = coordinator.request(successor, "idle").requestId!!
+        coordinator.receiveCommit(next, 9, successor)
+        assertEquals(ControlCoordinator.RevokeAck.RETIRED, coordinator.noteRevokeAck(overdue, true))
+        coordinator.receiveComputerReady(next, 9)
+        assertFalse(coordinator.canSendLocalReady(next, 9, successor, 3))
+        assertEquals(ControlCoordinator.Phase.COMMITTING, coordinator.snapshot().phase)
+        assertEquals(next, coordinator.snapshot().requestId)
+        assertNull(coordinator.snapshot().active)
+        assertEquals(ControlCoordinator.RevokeAck.IGNORED, coordinator.noteRevokeAck(overdue, true))
+
+        coordinator.receiveResult(successor, 3, next, "failed", "handoff_failed")
+        val fresh = coordinator.request(successor, "idle").requestId!!
+        coordinator.receiveCommit(fresh, 10, successor)
+        assertTrue(coordinator.canSendLocalReady(fresh, 10, successor, 3))
+        coordinator.markLocalReady()
+        val newOwner = coordinator.receiveComputerReady(fresh, 10).active!!
+        assertEquals(ControlCoordinator.RevokeAck.IGNORED, coordinator.noteRevokeAck(overdue, true))
+        assertEquals(newOwner, coordinator.snapshot().active)
+        assertTrue(coordinator.admit(successor, 3, 10))
+    }
+
+    @Test fun oldConnectionRevocationCannotRetireReplacementForSameComputer() {
+        val coordinator = ControlCoordinator { 0L }
+        val left = "010101010101"
+        val right = "020202020202"
+        coordinator.connect(left, "left", 1)
+        coordinator.connect(right, "right", 2)
+        val original = coordinator.request(left, "idle").requestId!!
+        coordinator.receiveCommit(original, 7, left)
+        coordinator.markLocalReady()
+        val old = coordinator.receiveComputerReady(original, 7).active!!
+        val deleted = coordinator.request(right, "idle").requestId!!
+        coordinator.receiveCommit(deleted, 8, right)
+        val overdue = ControlCoordinator.Revocation(deleted, old, right, 2, 8)
+        coordinator.disconnect(right, 2)
+        coordinator.connect(left, "replacement", 3)
+        val current = coordinator.adoptConnection(left, 7, 3).active!!
+        assertEquals(ControlCoordinator.RevokeAck.IGNORED, coordinator.noteRevokeAck(overdue, true))
+        coordinator.disconnect(left, 1)
+        assertEquals(current, coordinator.snapshot().active)
+        assertTrue(coordinator.admit(left, 3, 7))
+        assertFalse(coordinator.admit(left, 1, 7))
+    }
+
     @Test fun migrationKeepsAliasesAndDoesNotGrantControl() {
         val legacy = mapOf(
             "name0" to "Work",
@@ -170,8 +233,9 @@ class ControlCoordinatorTest {
         coordinator.markLocalReady()
         val held = coordinator.receiveComputerReady(again.requestId!!, 4)
         assertEquals("AA:BB:CC:DD:EE:01", held.active?.computerId)
-        val switched = coordinator.noteRevokeAck(true)
-        assertEquals("AA:BB:CC:DD:EE:02", switched.active?.computerId)
+        val revoke = ControlCoordinator.Revocation(again.requestId!!, held.active!!, "AA:BB:CC:DD:EE:02", 2, 4)
+        assertEquals(ControlCoordinator.RevokeAck.PROCEED, coordinator.noteRevokeAck(revoke, true))
+        assertEquals("AA:BB:CC:DD:EE:02", coordinator.snapshot().active?.computerId)
         assertFalse(coordinator.admit("AA:BB:CC:DD:EE:01", 1, 3))
         assertTrue(coordinator.admit("AA:BB:CC:DD:EE:02", 2, 4))
     }
@@ -294,7 +358,10 @@ class ControlCoordinatorTest {
         coordinator.receiveComputerReady(second.requestId!!, 2)
         coordinator.markLocalReady()
         assertEquals("010101010101", coordinator.snapshot().active?.computerId)
-        coordinator.noteRevokeAck(true)
+        val revoke = ControlCoordinator.Revocation(
+            second.requestId!!, coordinator.snapshot().active!!, "020202020202", 1, 2,
+        )
+        assertEquals(ControlCoordinator.RevokeAck.PROCEED, coordinator.noteRevokeAck(revoke, true))
         assertEquals("020202020202", coordinator.snapshot().active?.computerId)
     }
 

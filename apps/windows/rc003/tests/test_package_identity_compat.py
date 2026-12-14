@@ -8,12 +8,25 @@ import unittest
 SRC = Path(__file__).resolve().parents[1] / 'src'
 
 class PackageIdentityCompatibilityTests(unittest.TestCase):
+    def run_python(self, *args, timeout=30):
+        return subprocess.run(
+            [sys.executable, *args],
+            env=dict(os.environ, PYTHONPATH=str(SRC), QT_QPA_PLATFORM='offscreen',
+                     PYTHONIOENCODING='utf-8'),
+            capture_output=True, encoding='utf-8', timeout=timeout,
+        )
+
     def run_code(self, code):
-        result = subprocess.run([sys.executable, '-W', 'error::ResourceWarning', '-c', code],
-            env=dict(os.environ, PYTHONPATH=str(SRC), QT_QPA_PLATFORM='offscreen'),
-            capture_output=True, text=True, timeout=30)
+        result = self.run_python('-W', 'error::ResourceWarning', '-c', code)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn('uncollectable', result.stderr)
+
+    def test_python_output_protocol_includes_utf8_stdout_and_stderr(self):
+        result = self.run_python('-X', 'utf8=0', '-c',
+                                 r'print("\u8bed\u97f3"); raise SystemExit("\u9519\u8bef")')
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, '语音\n')
+        self.assertEqual(result.stderr, '错误\n')
 
     def test_legacy_first_preserves_identity_metadata_and_patch(self):
         self.run_code('''import importlib
@@ -52,8 +65,7 @@ for requested_name,module in zip(requested,modules):
 
     def test_both_command_entrypoints_display_help_without_starting(self):
         for package in ('motedeck','ovb_rc003'):
-            result = subprocess.run([sys.executable,'-m',package,'--help'],
-                env=dict(os.environ,PYTHONPATH=str(SRC)),capture_output=True,text=True,timeout=15)
+            result = self.run_python('-m', package, '--help', timeout=15)
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertIn('ClickPilot',result.stdout)
 

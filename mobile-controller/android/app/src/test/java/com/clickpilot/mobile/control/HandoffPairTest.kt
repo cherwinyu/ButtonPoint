@@ -19,10 +19,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.net.ServerSocket
 import java.net.Socket
+import java.nio.ByteBuffer
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
 
 /**
  * Production phone loop against two independent Windows services.
@@ -31,6 +36,292 @@ import java.util.Collections
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [28])
 class HandoffPairTest {
+    @Test
+    fun deletingCommittingTargetRetiresOldOwnerAfterActualWindowsRevokeAck() {
+        deletionPair { pair ->
+            pair.recordMessages()
+            val old = requireNotNull(pair.service.coordinator.snapshot().active)
+            val ack = pair.left.hold("control_revoke_ack")
+            check(pair.service.requestControl(pair.rightSaved, device = null))
+            val revoked = JSONObject(ack.await())
+            val committing = pair.service.coordinator.snapshot()
+            check(committing.phase == ControlCoordinator.Phase.COMMITTING)
+            check(revoked.getBoolean("invalidated"))
+            check(revoked.getString("requestId") == committing.requestId)
+            check(revoked.getInt("controlEpoch") == old.epoch)
+            check(revoked.getString("computerId") == old.computerId)
+
+            val retiredTarget = pair.right
+            pair.removeRight()
+            check(pair.service.coordinator.snapshot().phase == ControlCoordinator.Phase.FAILED)
+            check(pair.service.coordinator.snapshot().active == old)
+            check(pair.service.client.sendAction("keyboard.tab"))
+            pair.await { pair.left.wrote("action", "keyboard.tab") }
+            ack.release.countDown()
+            pair.await { pair.service.client.controlReceiverState(pair.leftSaved.address) == "idle" }
+            pair.await { pair.messages.any { it.optString("code") == "stale_control" } }
+            check(pair.service.coordinator.snapshot().active == null) { pair.service.coordinator.snapshot() }
+            check(pair.service.coordinator.snapshot().phase == ControlCoordinator.Phase.FAILED)
+            check(!pair.service.coordinator.admit(old.computerId, old.generation, old.epoch))
+            check(!pair.service.client.sendAction("keyboard.enter"))
+            check(pair.logs.none { it == "INPUT LEFT keyboard.tab" || it.startsWith("INPUT RIGHT") })
+            check(!retiredTarget.wrote("control_ready"))
+
+            // The retired host's pending transaction still owns its deadline.
+            pair.step(3.0)
+            pair.readdRight()
+            check(pair.service.coordinator.snapshot().active == null)
+            pair.await { pair.service.client.controlReceiverState(pair.rightSaved.address) == "idle" }
+            check(pair.service.requestControl(pair.rightSaved, device = null))
+            pair.await { pair.service.coordinator.snapshot().active?.computerId == "020202020202" }
+            check(pair.service.client.sendAction("keyboard.enter"))
+            pair.await { "INPUT RIGHT keyboard.enter" in pair.logs }
+            check(!retiredTarget.wrote("control_ready"))
+        }
+    }
+
+    @Test
+    fun deletingAwaitingTargetKeepsUnrevokedOwnerAndClearsOffer() {
+        deletionPair { pair ->
+            val old = requireNotNull(pair.service.coordinator.snapshot().active)
+            val request = "df1df3a7-39b9-4a6c-b97b-3602c0b94841"
+            pair.command("OFFER RIGHT $request")
+            pair.await { pair.service.incomingControlOffer?.requestId == request }
+            check(pair.service.coordinator.snapshot().phase == ControlCoordinator.Phase.AWAITING)
+            check(pair.notifications.activeNotifications.any { it.notification.channelId == "incoming_control" })
+            pair.removeRight()
+            check(pair.service.coordinator.snapshot().active == old)
+            pair.await { pair.service.incomingControlOffer == null }
+            check(pair.notifications.activeNotifications.none { it.notification.channelId == "incoming_control" })
+            check(pair.service.client.sendAction("keyboard.escape"))
+            pair.await { "INPUT LEFT keyboard.escape" in pair.logs }
+        }
+    }
+
+    @Test
+    fun deletingProceedingTargetKeepsUnrevokedOwnerAndRetiresHeldCommit() {
+        deletionPair { pair ->
+            val old = requireNotNull(pair.service.coordinator.snapshot().active)
+            val proceeding = pair.right
+            val commit = proceeding.hold("control_commit")
+            pair.await { pair.service.client.controlReceiverState(pair.rightSaved.address) == "idle" }
+            check(pair.service.requestControl(pair.rightSaved, device = null))
+            commit.await()
+            check(pair.service.coordinator.snapshot().phase == ControlCoordinator.Phase.PROCEEDING)
+            pair.removeRight()
+            commit.release.countDown()
+            check(pair.service.coordinator.snapshot().phase == ControlCoordinator.Phase.FAILED)
+            check(pair.service.coordinator.snapshot().active == old)
+            check(!proceeding.wrote("control_ready"))
+            check(pair.service.client.sendAction("keyboard.escape"))
+            pair.await { "INPUT LEFT keyboard.escape" in pair.logs }
+        }
+    }
+
+    @Test
+    fun negativeRevocationAckCannotRemoveOldPhoneGrant() {
+        deletionPair { pair ->
+            val old = requireNotNull(pair.service.coordinator.snapshot().active)
+            val ack = pair.left.hold("control_revoke_ack") { it.put("invalidated", false) }
+            check(pair.service.requestControl(pair.rightSaved, device = null))
+            check(JSONObject(ack.await()).getBoolean("invalidated"))
+            ack.release.countDown()
+            pair.await { pair.service.coordinator.snapshot().phase == ControlCoordinator.Phase.FAILED }
+            check(pair.service.coordinator.snapshot().active == old)
+            check(!pair.right.wrote("control_ready"))
+        }
+    }
+
+    @Test
+    fun mismatchedLateRevocationAckCannotRemoveOldPhoneGrant() {
+        val mismatches = mapOf(
+            "requestId" to "df1df3a7-39b9-4a6c-b97b-3602c0b94841",
+            "connectionId" to "wrong-socket",
+            "controlEpoch" to 99,
+            "computerId" to "030303030303",
+        )
+        for ((field, value) in mismatches) {
+            deletionPair { pair ->
+                val old = requireNotNull(pair.service.coordinator.snapshot().active)
+                val ack = pair.left.hold("control_revoke_ack") { it.put(field, value) }
+                check(pair.service.requestControl(pair.rightSaved, device = null))
+                check(JSONObject(ack.await()).getBoolean("invalidated"))
+                pair.removeRight()
+                ack.release.countDown()
+                // The following genuine snapshot proves the reader consumed the altered ACK.
+                pair.await { pair.service.client.controlReceiverState(pair.leftSaved.address) == "idle" }
+                check(pair.service.coordinator.snapshot().active == old) { "mismatched $field retired the grant" }
+                check(!pair.right.wrote("control_ready"))
+            }
+        }
+    }
+
+    private fun deletionPair(scenario: (DeletionPair) -> Unit) {
+        val root = checkoutRoot()
+        val head = gitHead(root)
+        val script = File(root, "apps/windows/rc003/tests/handoff_pair_server.py")
+        val process = ProcessBuilder(pythonCommand(root) + script.absolutePath).redirectErrorStream(true).apply {
+            environment()["PYTHONPATH"] = File(root, "apps/windows/rc003/src").absolutePath
+            environment()["PYTHONUTF8"] = "1"
+        }.start()
+        val lines = Collections.synchronizedList(mutableListOf<String>())
+        val output = Thread({ process.inputStream.bufferedReader().forEachLine { lines.add(it) } }, "delete-pair-output")
+        output.start()
+        val app: Application = RuntimeEnvironment.getApplication()
+        val controller = Robolectric.buildService(RemoteSessionService::class.java).create()
+        val transports = mutableListOf<DeletionTransport>()
+        fun command(value: String) {
+            process.outputStream.write("$value\n".toByteArray(Charsets.UTF_8))
+            process.outputStream.flush()
+        }
+        try {
+            val ready = waitFor(lines, head) { seen(lines).firstOrNull { it.startsWith("READY ") } }
+            val ports = ready.removePrefix("READY ").split(" ")
+            val pair = DeletionPair(
+                controller.get(), requireNotNull(app.getSystemService(NotificationManager::class.java)),
+                ports, lines, transports,
+                { check -> waitFor(lines, head) {
+                    shadowOf(Looper.getMainLooper()).idle()
+                    if (check()) "observed" else null
+                } },
+                ::command,
+            )
+            pair.start()
+            scenario(pair)
+        } finally {
+            controller.destroy()
+            transports.forEach(DeletionTransport::close)
+            runCatching { command("STOP") }
+            if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly()
+            output.join(5_000)
+        }
+    }
+
+    private inner class DeletionPair(
+        val service: RemoteSessionService,
+        val notifications: NotificationManager,
+        private val ports: List<String>,
+        val logs: List<String>,
+        private val transports: MutableList<DeletionTransport>,
+        val await: (() -> Boolean) -> Unit,
+        val command: (String) -> Unit,
+    ) {
+        val leftSaved = SavedTarget("Left computer", "01:01:01:01:01:01")
+        val rightSaved = SavedTarget("Right computer", "02:02:02:02:02:02")
+        lateinit var left: DeletionTransport
+        lateinit var right: DeletionTransport
+        val messages = mutableListOf<JSONObject>()
+        private var records = ComputerStore.add(emptyList(), leftSaved.address, leftSaved.name)
+
+        private fun connect(index: Int, saved: SavedTarget): DeletionTransport {
+            val transport = DeletionTransport(Socket("127.0.0.1", ports[index].toInt()))
+            transports += transport
+            service.client.connectControlTransport(saved.address, service.coordinator) { transport }
+            return transport
+        }
+
+        fun start() {
+            readdRight()
+            check(service.requestControl(leftSaved) { left = connect(0, leftSaved) })
+            await {
+                service.coordinator.snapshot().active?.computerId == "010101010101" &&
+                    service.client.controlReceiverState(leftSaved.address) == "self" &&
+                    service.client.controlReceiverState(rightSaved.address) == "idle"
+            }
+            service.client.setInputEnabled(true)
+        }
+
+        fun removeRight() {
+            service.client.removeControlComputer(rightSaved.address)
+            records = ComputerStore.remove(records, rightSaved.address)
+            service.installControlComputers(records, leftSaved.address)
+            check(records.none { it.address == rightSaved.address })
+            check(!service.client.controlReady(rightSaved.address))
+            check(service.profileRoute(rightSaved.address) == null)
+        }
+
+        fun recordMessages() {
+            service.attach(object : BluetoothClient.Listener {
+                override fun onStatus(status: String) = Unit
+                override fun onMessage(message: JSONObject) { messages += message }
+            })
+        }
+
+        fun readdRight() {
+            records = ComputerStore.add(records, rightSaved.address, rightSaved.name)
+            service.installControlComputers(records, leftSaved.address)
+            right = connect(1, rightSaved)
+        }
+
+        fun step(seconds: Double) {
+            val previous = seen(logs).count { it.startsWith("STEPPED") }
+            command("STEP $seconds")
+            await { seen(logs).count { it.startsWith("STEPPED") } > previous }
+        }
+    }
+
+    private class HeldFrame(val type: String, private val rewrite: ((JSONObject) -> JSONObject)?) {
+        private val received = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        private lateinit var payload: String
+
+        fun pause(frame: String): String {
+            payload = frame
+            received.countDown()
+            check(release.await(12, TimeUnit.SECONDS)) { "unreleased $type" }
+            return rewrite?.invoke(JSONObject(frame))?.toString() ?: frame
+        }
+
+        fun await(): String {
+            check(received.await(12, TimeUnit.SECONDS)) { "did not receive $type" }
+            return payload
+        }
+    }
+
+    private inner class DeletionTransport(private val socket: Socket) : BluetoothClient.ControlSocket {
+        @Volatile private var held: HeldFrame? = null
+        private val writes = Collections.synchronizedList(mutableListOf<JSONObject>())
+        private val wireInput = socket.getInputStream()
+        private val wireOutput = socket.getOutputStream()
+        override fun connect() = Unit
+        override fun close() {
+            held?.release?.countDown()
+            socket.close()
+        }
+
+        fun hold(type: String, rewrite: ((JSONObject) -> JSONObject)? = null): HeldFrame =
+            HeldFrame(type, rewrite).also { held = it }
+        fun wrote(type: String, action: String? = null): Boolean = synchronized(writes) {
+            writes.any { it.optString("type") == type && (action == null || it.optString("id") == action) }
+        }
+
+        override val input = object : InputStream() {
+            private var buffered = ByteArrayInputStream(byteArrayOf())
+            override fun read(): Int {
+                val byte = ByteArray(1)
+                return if (read(byte, 0, 1) < 0) -1 else byte[0].toInt() and 0xff
+            }
+            override fun read(target: ByteArray, offset: Int, length: Int): Int {
+                if (length == 0) return 0
+                if (buffered.available() == 0) {
+                    val raw = readFrame(wireInput)
+                    val intercepted = held?.takeIf { JSONObject(raw).optString("type") == it.type }
+                    val frame = intercepted?.pause(raw) ?: raw
+                    val body = frame.toByteArray(Charsets.UTF_8)
+                    buffered = ByteArrayInputStream(ByteBuffer.allocate(4 + body.size).putInt(body.size).put(body).array())
+                }
+                return buffered.read(target, offset, length)
+            }
+        }
+        override val output = object : OutputStream() {
+            override fun write(b: Int) = wireOutput.write(b)
+            override fun write(b: ByteArray, offset: Int, length: Int) {
+                wireOutput.write(b, offset, length)
+                writes += JSONObject(String(b, offset + 4, length - 4, Charsets.UTF_8))
+            }
+        }
+    }
+
     @Test
     @Config(sdk = [34])
     fun windowsOffersUsePhoneForegroundAndTokenedBackgroundDecisions() {

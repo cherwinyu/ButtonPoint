@@ -17,6 +17,7 @@ A = "001122334455"
 B = "AABBCCDDEEFF"
 C = "102030405060"
 D = "112233445566"
+HOST_EDITOR = "controlled-editor-A"
 
 
 class Grants:
@@ -1435,6 +1436,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         job = voice.begin(f"{A}:control", "general", lambda: True)
         self.assertIsNone(service.note_v1_capture(A, job))
         self._wait_until(lambda: getattr(job, "capture_started", False))
+        self._arm_ime(service)
         server = ServerV2(service, clock=lambda: now[0])
         phone_b = Peer(server, B)
         phone_b.hello()
@@ -1453,7 +1455,9 @@ class ReviewBoundaryTests(unittest.TestCase):
         self._wait_until(lambda: service.book.voice_holds and next(iter(service.book.voice_holds.values())).local_settled)
         self.assertNotEqual(service.book.requests[request].state.value, "committed")
         recording_id, item = next(iter(service.book.voice_holds.items()))
-        service.confirm_external_ime(A, recording_id, item.epoch, item.connection_id)
+        self.assertTrue(service.confirm_external_ime(
+            A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+        ))
         self._wait_until(lambda: service.book.requests[request].state.value in {"committing", "committed"})
         commit = phone_b.send("ping")
         ready = next(frame for frame in commit if frame["type"] == "control_commit")
@@ -1541,6 +1545,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         phone_a.send("voice_start", request="rec-v2", controlEpoch=first["controlEpoch"])
         job = voice._job
         self._wait_until(lambda: getattr(job, "capture_started", False))
+        self._arm_ime(service)
         phone_b.hello()
         request = rid()
         phone_b.send(
@@ -1556,9 +1561,13 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertTrue(job.closed.wait(2))
         self._wait_until(lambda: service.book.voice_holds and next(iter(service.book.voice_holds.values())).local_settled)
         recording_id, item = next(iter(service.book.voice_holds.items()))
-        service.confirm_external_ime(A, recording_id, item.epoch, item.connection_id)
+        self.assertTrue(service.confirm_external_ime(
+            A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+        ))
         service.book.phones[A].protocol = "v1"
-        service.confirm_external_ime(A, recording_id, item.epoch, item.connection_id)
+        self.assertFalse(service.confirm_external_ime(
+            A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+        ))
         self.assertEqual(service.book.requests[request].state.value, "revoking")
         service.flush_all()
         blocked = phone_b.send("action", id="keyboard.tab", controlEpoch=1)
@@ -1574,6 +1583,10 @@ class ReviewBoundaryTests(unittest.TestCase):
         phone_b.send("action", id="keyboard.tab", controlEpoch=commit["controlEpoch"])
         self.assertIn(("action", "keyboard.tab"), [(call[0], call[1]) for call in backend.calls])
         self.assertEqual(service.allow_v1_execute(A, "action"), "upgrade_required")
+        self.assertFalse(service.confirm_external_ime(
+            A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+        ))
+        self.assertEqual(service.book.computers[C].active_peer, B)
 
     def test_streaming_v2_ready_writes_one_frame_and_cancel_cleans_up(self):
         import base64
@@ -1641,6 +1654,7 @@ class ReviewBoundaryTests(unittest.TestCase):
             )
             echoed = self._pump(service, phone, "voice_ready")
             self.assertEqual(echoed.get("mode"), "streaming_v2")
+            self._arm_ime(service)
             self.assertIsNotNone(voice._realtime)
             pcm = b"\x01\x00"
             phone.send(
@@ -1650,14 +1664,26 @@ class ReviewBoundaryTests(unittest.TestCase):
             )
             self.assertTrue(routes[0].played.wait(2))
             self.assertEqual(routes[0].frames, [pcm])
+            binding = service._voice_bindings[A]
+            recording_id = binding.recording_id
+            item = service.book.voice_holds[recording_id]
+            self.assertFalse(service.confirm_external_ime(
+                A, recording_id, item.epoch, item.connection_id, observed_editor="other-editor",
+            ))
+            self.assertFalse(item.ime_settled)
+            self.assertTrue(service.confirm_external_ime(
+                A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+            ))
+            self.assertFalse(item.local_settled)
+            blocked = phone.send("voice_start", request="rec-too-early", controlEpoch=item.epoch)
+            self.assertEqual(blocked[-1]["code"], "voice_barrier_unconfirmed")
             self._end_voice(phone, "rec-live", pcm, 1, commit["controlEpoch"])
             done = self._pump(service, phone, "voice_done")
             self.assertEqual(done.get("mode"), "streaming_v2")
             self.assertGreaterEqual(routes[0].drains, 1)
             self.assertGreaterEqual(routes[0].closes, 1)
             self._wait_until(lambda: any(hold.local_settled for hold in service.book.voice_holds.values()))
-            recording_id, item = next(iter(service.book.voice_holds.items()))
-            service.confirm_external_ime(A, recording_id, item.epoch, item.connection_id)
+            self.assertTrue(item.ime_settled)
             phone.send(
                 "voice_start", request="rec-cancel", profile="general", mode="streaming_v2",
                 controlEpoch=commit["controlEpoch"],
@@ -1885,6 +1911,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         phone.send("control_ready", requestId=commit["requestId"], controlEpoch=epoch)
         started = phone.send("voice_start", request="rec-batch", controlEpoch=epoch)
         self.assertEqual([frame["type"] for frame in started if frame["type"] == "voice_ready"], ["voice_ready"])
+        self._arm_ime(service)
         phone.send("voice_data", request="rec-batch", pcm="AQA=", controlEpoch=epoch)
         phone.send("voice_end", request="rec-batch", controlEpoch=epoch)
         done = self._collect_voice(service, phone)
@@ -1897,8 +1924,23 @@ class ReviewBoundaryTests(unittest.TestCase):
         recording_id, item = next(iter(service.book.voice_holds.items()))
         self.assertFalse(item.ime_settled)
         old_job = voice._job
-        service.confirm_external_ime(A, recording_id, item.epoch, item.connection_id)
+        for phone_id, rec, generation, connection, editor in (
+            (B, recording_id, item.epoch, item.connection_id, HOST_EDITOR),
+            (A, "old-recording", item.epoch, item.connection_id, HOST_EDITOR),
+            (A, recording_id, item.epoch + 1, item.connection_id, HOST_EDITOR),
+            (A, recording_id, item.epoch, "old-connection", HOST_EDITOR),
+            (A, recording_id, item.epoch, item.connection_id, "other-editor"),
+        ):
+            with self.subTest(phone=phone_id, recording=rec, epoch=generation, editor=editor):
+                self.assertFalse(service.confirm_external_ime(
+                    phone_id, rec, generation, connection, observed_editor=editor,
+                ))
+                self.assertFalse(item.ime_settled)
+        self.assertTrue(service.confirm_external_ime(
+            A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+        ))
         phone.send("voice_start", request="rec-next", controlEpoch=epoch)
+        self._arm_ime(service)
         next_job = voice._job
         next_recording = service._link_for(A).recording_id
         old_job.events.put(("voice_done", None))
@@ -1915,7 +1957,9 @@ class ReviewBoundaryTests(unittest.TestCase):
                     ("voice_error", "rec-batch", "voice_not_current"),
                     [(reply["type"], reply.get("request"), reply.get("code")) for reply in replies],
                 )
-        service.confirm_external_ime(A, recording_id, item.epoch, item.connection_id)
+        self.assertFalse(service.confirm_external_ime(
+            A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+        ))
         self.assertFalse(service.book.voice_holds[next_recording].ime_settled)
         self.assertFalse(next_job.release.is_set())
         self.assertFalse(next_job.cancelled.is_set())
@@ -1928,16 +1972,83 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertEqual(reused[-1]["code"], "voice_request_reused")
         fail["on"] = True
         phone.send("voice_start", request="rec-fail", controlEpoch=epoch)
+        self._arm_ime(service)
         phone.send("voice_end", request="rec-fail", controlEpoch=epoch)
         self.assertEqual(self._collect_voice(service, phone), ["voice_error"])
         self._wait_until(lambda: any(not hold.ime_settled and hold.local_settled for hold in service.book.voice_holds.values()))
         for recording_id, item in list(service.book.voice_holds.items()):
             if not item.ime_settled:
-                service.confirm_external_ime(A, recording_id, item.epoch, item.connection_id)
+                self.assertTrue(service.confirm_external_ime(
+                    A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+                ))
         phone.send("voice_start", request="rec-cancel", controlEpoch=epoch)
         phone.send("voice_cancel", request="rec-cancel", controlEpoch=epoch)
         self.assertEqual(self._collect_voice(service, phone), ["voice_done"])
         self.assertGreaterEqual(sessions[-1].closes, 1)
+
+    def test_connection_eof_cannot_confirm_the_editor_or_reuse_the_old_recording(self):
+        grants = Grants()
+        grants.approve(A)
+        backend = Backend()
+
+        class SessionDouble:
+            def prepare(self):
+                pass
+
+            def check(self):
+                pass
+
+            def close(self):
+                pass
+
+        voice = PhoneDictation(tempfile.mkdtemp(), session_factory=lambda *_args: SessionDouble())
+        service = ControlService(grants, backend, C, clock=lambda: 9_100.0, voice=voice)
+        server = ServerV2(service, clock=lambda: 9_100.0)
+        phone = Peer(server, A)
+        phone.hello()
+        opened = phone.send(
+            "control_request", requestId=rid(), receiverState="idle",
+            controlEpoch=0, admissionVersion=1,
+        )
+        commit = next(frame for frame in opened if frame["type"] == "control_commit")
+        epoch = commit["controlEpoch"]
+        phone.send("control_ready", requestId=commit["requestId"], controlEpoch=epoch)
+        phone.send("voice_start", request="rec-old", controlEpoch=epoch)
+        self._wait_until(lambda: voice._job.capture_started)
+        binding = service._voice_bindings[A]
+        original = (A, binding.recording_id, epoch, binding.connection_id)
+        self.assertFalse(service.confirm_external_ime(*original, observed_editor=HOST_EDITOR))
+        self._arm_ime(service)
+        self.assertFalse(service.arm_external_ime(*original, original_editor="other-editor"))
+
+        phone.up.close()
+        phone.session.pump()
+        self.assertTrue(phone.session.link.closed)
+        self.assertTrue(binding.job.cancelled.is_set())
+        hold = service.book.voice_holds[binding.recording_id]
+        self._wait_until(lambda: hold.local_settled)
+        self.assertFalse(hold.ime_settled)
+
+        replacement = Peer(server, A)
+        replacement.hello()
+        self.assertFalse(service.confirm_external_ime(*original, observed_editor="other-editor"))
+        self.assertTrue(service.confirm_external_ime(*original, observed_editor=HOST_EDITOR))
+        self.assertEqual(replacement.session.link.control_epoch, 0)
+        blocked = replacement.send("action", id="keyboard.enter", controlEpoch=epoch)
+        self.assertEqual(blocked[-1]["code"], "stale_control")
+        self.assertFalse(backend.calls)
+
+        opened = replacement.send(
+            "control_request", requestId=rid(), receiverState="idle",
+            controlEpoch=0, admissionVersion=1,
+        )
+        new_commit = next(frame for frame in opened if frame["type"] == "control_commit")
+        self.assertGreater(new_commit["controlEpoch"], epoch)
+        replacement.send("control_ready", requestId=new_commit["requestId"], controlEpoch=new_commit["controlEpoch"])
+        self.assertFalse(service.confirm_external_ime(*original, observed_editor=HOST_EDITOR))
+        self.assertEqual(replacement.session.link.control_epoch, new_commit["controlEpoch"])
+        replacement.send("action", id="keyboard.enter", controlEpoch=new_commit["controlEpoch"])
+        self.assertEqual(backend.calls, [("action", "keyboard.enter")])
 
     def test_streaming_v2_confirms_a_partial_callback_tail_and_rejects_a_bad_end(self):
         import base64
@@ -2029,6 +2140,7 @@ class ReviewBoundaryTests(unittest.TestCase):
                 )
                 echoed = self._pump(service, phone, "voice_ready")
                 self.assertEqual(echoed.get("mode"), "streaming_v2")
+                self._arm_ime(service)
                 pcm = np.full(samples, 7, dtype="<i2").tobytes()
                 phone.send(
                     "voice_data", request=request, pcm=base64.b64encode(pcm).decode("ascii"),
@@ -2094,11 +2206,19 @@ class ReviewBoundaryTests(unittest.TestCase):
         fields.update(overrides)
         phone.send("voice_end", **fields)
 
+    def _arm_ime(self, service):
+        binding = service._voice_bindings[A]
+        self.assertTrue(service.arm_external_ime(
+            A, binding.recording_id, binding.epoch, binding.connection_id, original_editor=HOST_EDITOR,
+        ))
+
     def _release_voice(self, service):
         self._wait_until(lambda: any(hold.local_settled for hold in service.book.voice_holds.values()))
         for recording_id, item in list(service.book.voice_holds.items()):
             if not item.ime_settled:
-                service.confirm_external_ime(item.phone_id, recording_id, item.epoch, item.connection_id)
+                self.assertTrue(service.confirm_external_ime(
+                    item.phone_id, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+                ))
 
     def _collect_voice(self, service, peer):
         found = []

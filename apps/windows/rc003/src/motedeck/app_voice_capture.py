@@ -43,15 +43,26 @@ class VoiceCaptureMixin:
         press = getattr(self, "_voice_press_snapshot", None)
         owner = getattr(press, "owner", None)
         if previous is not None and not previous.closed:
-            if previous.press_owner is owner and not previous.released:
+            if owner is not None and previous.press_owner is owner and not previous.released:
                 return True
             self._notify_rejected_voice_press()
             return False
         if not candidate_profile(self, slot):
             self._realtime_rc003 = None
             return None
-        if getattr(self, "_ime_capture_restore_timer", None) is not None:
-            return False  # The physical voice path still owns the route and lease.
+        if owner is None:
+            # HID, ATVV and audio-start fallback create a press snapshot before
+            # entering this path. An unowned callback cannot start a job.
+            return False
+        if owner is getattr(self, "_realtime_rc003_restore_rejected_owner", None):
+            return False
+        if (getattr(self, "_ime_capture_restore_timer", None) is not None
+                or getattr(self, "_ime_capture_snapshot", None) is not None):
+            # The snapshot remains outstanding if restore failed or was
+            # cancelled. A callback for this press cannot retry after restore.
+            self._realtime_rc003_restore_rejected_owner = owner
+            self._notify_rejected_voice_press("上一段仍在收尾，请稍候重按。")
+            return False
         if not self._accept_input_events or not self._accept_ble_events or self._ble_session is None:
             return False
         producer = self._ble_session
@@ -104,6 +115,7 @@ class VoiceCaptureMixin:
             self._logger.warning("RC003 realtime QA admission failed: %s", type(exc).__name__)
             self._set_runtime_voice_result(bridge_runtime_status.VOICE_RUNTIME_HOST_START_FAILED)
             return False
+        self._realtime_rc003_restore_rejected_owner = None
         # The controller is only the existing physical-gesture latch. The
         # action it returns is deliberately not injected: the core owns keys.
         self._voice_shortcut.controller.on_mic_button_pressed()
@@ -241,8 +253,8 @@ class VoiceCaptureMixin:
         """Send the missing key-up for a plugin voice shortcut.
 
         The plugin path never opens the virtual audio device, so there is no
-        audio-stop event that could complete the press. Everything here is
-        best effort: a stray key-up is harmless, a stuck right Alt is not.
+        audio-stop event that could complete the press. A right Ctrl hold
+        must keep its original release guard even during forced cleanup.
         """
 
         tokens = self._plugin_voice_injected_tokens
@@ -252,6 +264,12 @@ class VoiceCaptureMixin:
         if not tokens:
             return
         self._plugin_voice_injected_tokens = None
+        if tokens == ("rctrl",):
+            # A prior release or its timer may already have settled the
+            # shortcut. Never bypass ownership by sending a second raw UP.
+            if self._voice_shortcut.pending_tokens == tokens:
+                self._voice_shortcut.release_pending()
+            return
         try:
             win32_input.send_voice_key_combo_up(tokens)
             self._logger.info("plugin voice key force released on %s", reason)
@@ -1763,14 +1781,13 @@ class VoiceCaptureMixin:
                 self._voice_event_edges = edges
                 self._on_button_event_serialized(button_id, False, event_source=event_source)
 
-    def _notify_rejected_voice_press(self) -> None:
+    def _notify_rejected_voice_press(self, message: str = "这次按压未生效，请稍候重按。") -> None:
         self._logger.warning("voice press rejected before admission; retry required")
         try:
             theme = config.voice_cycle_toast_theme(self._config)
             if theme != config.VOICE_CYCLE_TOAST_OFF:
                 self._voice_mode_toast.show(
-                    "这次按压未生效，请稍候重按。",
-                    theme, config.voice_cycle_toast_offset(self._config),
+                    message, theme, config.voice_cycle_toast_offset(self._config),
                 )
         except Exception as exc:
             self._logger.warning("voice retry notice failed: error_type=%s", type(exc).__name__)
@@ -2668,6 +2685,11 @@ class VoiceCaptureMixin:
             self._voice_pcm_forwarding_enabled = False
             if self._voice_shortcut.pending_tokens is not None:
                 if not self._voice_shortcut.release_pending():
+                    if self._voice_shortcut.pending_tokens == ("rctrl",):
+                        if plugin:
+                            plugin.cancel_arm()
+                        self._set_runtime_voice_result(bridge_runtime_status.VOICE_RUNTIME_HOST_STOP_FAILED)
+                        return False
                     self._voice_shortcut.pending_tokens = None
             self._force_release_plugin_voice_tokens_locked(
                 "plugin voice press superseded"
@@ -2768,6 +2790,12 @@ class VoiceCaptureMixin:
                     "voice press keeping previous host key down until IME output flush"
                 )
             elif not self._voice_shortcut.release_pending():
+                if self._voice_shortcut.pending_tokens == ("rctrl",):
+                    if plugin:
+                        plugin.cancel_arm()
+                    self._set_runtime_voice_result(bridge_runtime_status.VOICE_RUNTIME_HOST_STOP_FAILED)
+                    self._finish_voice_diagnostic_attempt("failed_before_send", reason="right_ctrl_pending")
+                    return False
                 self._logger.info(
                     "voice earlier hotkey release failed; clearing pending state for a new press"
                 )

@@ -17,6 +17,9 @@ from . import hotkey, injection_backend, voice_controller, win32_input
 
 _VOICE_HOTKEY_RELEASE_RETRY_INITIAL_SECONDS = 0.1
 _VOICE_HOTKEY_RELEASE_RETRY_MAX_SECONDS = 2.0
+# Observe at 100, 200 and 400 ms intervals. Later presses can recheck, but
+# a background timer must not own Ctrl indefinitely.
+_RIGHT_CTRL_LAST_RETRY_DELAY = 4 * _VOICE_HOTKEY_RELEASE_RETRY_INITIAL_SECONDS
 _VOICE_HOTKEY_BACKEND_MARKED = "marked_keybd_event"
 # Injected keys never auto-repeat, so the recorded shortcut of a held voice key
 # is re-sent here at the typematic rate.  The first repeat starts at the same
@@ -129,6 +132,8 @@ class VoiceShortcutSession:
             _VOICE_HOTKEY_RELEASE_RETRY_INITIAL_SECONDS
         )
         self.retry_stopping = False
+        self._right_ctrl: Optional[win32_input.RightCtrlRelease] = None
+        self._right_ctrl_released = False
         self.repeat_timer: Optional[object] = None
         self.repeat_token: Optional[object] = None
         self.repeat_stopping = True
@@ -182,7 +187,19 @@ class VoiceShortcutSession:
     ) -> bool:
         backend = backend_override or self.services.configured_backend()
         tokens = tokens_override or self.recorded_tokens()
+        if action == voice_controller.VoiceHostAction.KEY_DOWN:
+            if self.pending_tokens == ("rctrl",):
+                self.logger.warning("voice press blocked while right Ctrl release is pending")
+                return False
+            self._right_ctrl_released = False
+            self.cancel_release_retry()
         if action == voice_controller.VoiceHostAction.KEY_UP:
+            if self.pending_tokens == ("rctrl",):
+                tokens, inject_mode = self.pending_tokens, self.pending_inject_mode
+            elif self.pending_tokens is None and (self._right_ctrl_released or tokens == ("rctrl",)):
+                # A safety timer may settle a slot override before controller
+                # cleanup. The default shortcut was never pressed in that case.
+                return True
             # Stop the typematic re-sends before the release edge goes out.
             self._stop_hold_repeat_locked()
             self._stop_mute_guard_locked()
@@ -211,21 +228,21 @@ class VoiceShortcutSession:
                 self.pending_backend = backend
                 self.pending_inject_mode = inject_mode
                 self._gesture_diag("before_press")
-            self.send_action(
-                action, tokens, inject_mode, require_tracked_hold=require_tracked_hold
-            )
-            if action == voice_controller.VoiceHostAction.KEY_DOWN:
+                self._right_ctrl = None
+                if (tokens == ("rctrl",) and require_tracked_hold
+                        and injection_backend.normalize_inject_mode(inject_mode)
+                        == injection_backend.INJECT_MODE_SENDINPUT):
+                    self._right_ctrl = win32_input.RightCtrlRelease.begin()
+                self.send_action(
+                    action, tokens, inject_mode, require_tracked_hold=require_tracked_hold
+                )
                 self.active_backend = backend
                 self._start_hold_repeat_locked()
                 self._gesture_diag("after_native_down", native_call_returned=True)
                 self._start_mute_guard_polling_locked()
             if action == voice_controller.VoiceHostAction.KEY_UP:
-                self.pending_tokens = None
-                self.pending_backend = None
-                self.pending_inject_mode = None
-                self.active_backend = None
-                self.services.resume_tracking()
-                self._gesture_diag("after_native_up", native_call_returned=True)
+                self._send_release(tokens, inject_mode)
+                self._released()
             return True
         except win32_input.Win32InputUnavailableError:
             self._gesture_diag(
@@ -241,6 +258,9 @@ class VoiceShortcutSession:
                 self.pending_backend = None
                 self.pending_inject_mode = None
                 self.active_backend = None
+                self._right_ctrl = None
+            elif self._right_ctrl is not None:
+                self.schedule_release_retry()
             self.logger.info("voice hotkey action skipped: no usable voice input backend")
             return False
         except win32_input.InputCleanupIncompleteError:
@@ -274,6 +294,9 @@ class VoiceShortcutSession:
                 self.pending_backend = None
                 self.pending_inject_mode = None
                 self.active_backend = None
+                self._right_ctrl = None
+            elif self._right_ctrl is not None:
+                self.schedule_release_retry()
             self.logger.exception("voice hotkey action failed to fully deliver")
             return False
 
@@ -541,6 +564,9 @@ class VoiceShortcutSession:
                 cancel()
 
     def schedule_release_retry(self) -> None:
+        if self._right_ctrl is not None and self.retry_delay > _RIGHT_CTRL_LAST_RETRY_DELAY:
+            self.logger.warning("right Ctrl release unconfirmed after bounded retries; retaining ownership")
+            return
         if (
             self.retry_stopping
             or self.pending_tokens is None
@@ -583,6 +609,26 @@ class VoiceShortcutSession:
             )
             self.release_pending()
 
+    def _send_release(self, tokens, inject_mode):
+        def send():
+            self.send_action(voice_controller.VoiceHostAction.KEY_UP, tokens, inject_mode)
+
+        if self._right_ctrl is not None and tokens == ("rctrl",):
+            self._right_ctrl.release(send)
+        else:
+            send()
+
+    def _released(self):
+        self._right_ctrl_released = self.pending_tokens == ("rctrl",)
+        self.pending_tokens = None
+        self.pending_backend = None
+        self.pending_inject_mode = None
+        self.active_backend = None
+        self._right_ctrl = None
+        self.cancel_release_retry()
+        self.services.resume_tracking()
+        self._gesture_diag("after_native_up", native_call_returned=True)
+
     def release_pending(self) -> bool:
         tokens = self.pending_tokens
         if tokens is None:
@@ -590,20 +636,11 @@ class VoiceShortcutSession:
         self._stop_hold_repeat_locked()
         self._stop_mute_guard_locked()
         try:
-            self.send_action(
-                voice_controller.VoiceHostAction.KEY_UP,
-                tokens,
-                self.pending_inject_mode,
-            )
+            self._send_release(tokens, self.pending_inject_mode)
         except (win32_input.Win32InputUnavailableError, OSError):
             self.logger.exception("voice hotkey safety release failed")
             self.schedule_release_retry()
             return False
-        self.pending_tokens = None
-        self.pending_backend = None
-        self.pending_inject_mode = None
-        self.active_backend = None
-        self.cancel_release_retry()
+        self._released()
         self.logger.info("voice hotkey safety release completed")
-        self.services.resume_tracking()
         return True
