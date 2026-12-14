@@ -10082,9 +10082,12 @@ result["navigation_backgrounds"] = {
 }
 
 result["warnings"] = [warning.toString() for warning in warnings]
-assert mouse_controller.shutdown()
-controller.shutdownBackgroundTasks()
-m._shutdown_diagnostics_workers()
+# Let this offscreen subprocess join its mouse worker before it exits.
+try:
+    assert mouse_controller.shutdown(timeout=5.0), "mouse worker did not stop during probe cleanup"
+finally:
+    controller.shutdownBackgroundTasks()
+    m._shutdown_diagnostics_workers()
 print(json.dumps(result))
 """
 
@@ -12517,9 +12520,12 @@ assert find_child(window, "mouseStartButton") is None
 assert find_child(window, "mouseStopButton") is None
 
 assert not warnings, [warning.toString() for warning in warnings]
-assert mouse_controller.shutdown()
-controller.shutdownBackgroundTasks()
-m._shutdown_diagnostics_workers()
+# Let this offscreen subprocess join its mouse worker before it exits.
+try:
+    assert mouse_controller.shutdown(timeout=5.0), "mouse worker did not stop during probe cleanup"
+finally:
+    controller.shutdownBackgroundTasks()
+    m._shutdown_diagnostics_workers()
 """
         with tempfile.TemporaryDirectory() as tmpdir:
             env = dict(os.environ, QT_QPA_PLATFORM="offscreen", LOCALAPPDATA=tmpdir,

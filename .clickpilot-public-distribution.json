@@ -498,7 +498,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "d8101443098f2451289ce93ad22181da6cbdc25775244630437f79f9090c0a6b"
+      "sha256": "b666805522045cedf99f8e1401a7de48bba8eb333cf64ff5a52e30762718b9e1"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -3074,7 +3074,7 @@
     },
     "apps/windows/rc003/tests/test_qt_settings_app.py": {
       "distribution": "source_reviewed",
-      "sha256": "ded2d32ffd8f13b1472fda8c1c8b1d2b6c964b2841d4a4ddafc07e6a3ce94c4e"
+      "sha256": "0a799f0f05b3956667f4b97a049fe1c01bb9b305ad58ba5a3926048d437b924e"
     },
     "apps/windows/rc003/tests/test_qt_settings_worker_cache.py": {
       "distribution": "source_reviewed",
@@ -3578,7 +3578,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "c093f38cfe73982e5ef2d8c8374b321e0a25555c62fd39022358b248ae6df09d"
+      "sha256": "b1d7ce48cba897a7d3b0ef286551c7303984923bd310dc393e19128048842424"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
