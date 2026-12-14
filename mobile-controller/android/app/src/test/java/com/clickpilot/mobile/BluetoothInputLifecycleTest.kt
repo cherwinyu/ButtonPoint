@@ -22,6 +22,7 @@ import org.robolectric.annotation.LooperMode
 import org.robolectric.shadows.ShadowBluetoothDevice
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.FileNotFoundException
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
 import java.util.concurrent.CountDownLatch
@@ -542,11 +543,22 @@ class BluetoothInputLifecycleTest {
         assertTrue(directory.listFiles().orEmpty().isEmpty())
 
         reply("voice_done", "fixed", fields = JSONObject().put("cancelled", true))
-        await("timing exported") { directory.listFiles().orEmpty().any { it.extension == "tsv" } }
+        var trace: List<String>? = null
+        await("published timing trace is readable") {
+            val reports = directory.listFiles().orEmpty().filter { it.extension == "tsv" }
+            if (reports.isEmpty()) return@await false
+            try {
+                trace = reports.single().readLines()
+                true
+            } catch (_: FileNotFoundException) {
+                // Allow a transient open failure within the existing export deadline.
+                false
+            }
+        }
         assertNull(client.pendingVoiceRequest())
-        val trace = directory.listFiles().orEmpty().single().readLines()
-        assertTrue(trace.any { it.startsWith("Q\t0\t0\t") })
-        assertEquals("# cancelled", trace.last())
+        val exportedRows = requireNotNull(trace)
+        assertTrue(exportedRows.any { it.startsWith("Q\t0\t0\t") })
+        assertEquals("# cancelled", exportedRows.last())
     }
 
     @Test fun negotiatedModeMustBeEchoedBeforeAnyMicrophoneStart() {
