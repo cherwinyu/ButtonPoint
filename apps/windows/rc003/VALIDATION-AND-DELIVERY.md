@@ -1,7 +1,7 @@
 # RC003 Windows verification rules
 
-This page maintains verification depth, hardware requirements, result reuse, and hosted CI. For task grading and audits, see
-Harness workflow. When artifacts are involved, choose a delivery level using
+This page covers verification depth, hardware requirements, result reuse, and hosted CI. For audit evidence, see
+[Testing and acceptance](../../../docs/development/testing.md). For artifacts, choose a delivery level using
 [RC003 builds and releases](../../../docs/development/packaging-and-release.md).
 For private configuration and device isolation, see the [private runtime instructions](../../../docs/guides/private-mouse-control.md).
 
@@ -29,8 +29,8 @@ Perform a full check only when one of the following is true:
 Before you actively widen the work into a full check, first state in one plain sentence what evidence the targeted check is missing. Do not run a full check automatically just because the task is
 L3, because a commit is being prepared, because a full-test entry point already exists, or because a full gate was run in the past.
 
-When performing a full audit and fix, the order of comprehensive coverage, read-only inspection, unified classification, and centralized fixes follows the
-Full audit procedure. During the inspection phase, do not mechanically pre-run the full test suite; during the fix phase, run only targeted or
+Start a full audit with a read-only review of the pinned source and available evidence. Consolidate and verify findings before making repairs.
+During the inspection phase, reuse applicable test results. During the fix phase, run targeted or
 affected-scope checks; after all authorized fixes are stable and frozen, run the full check required by this task once against the final code state. If the same final state already has a successful result with sufficient scope, reuse it directly.
 
 ### 4. Basic usage flows first
@@ -60,21 +60,14 @@ defect, and it is not a reason to widen the test scope. Only failures that remai
 
 ## GitHub-hosted CI trigger points
 
-To conserve hosted CI quota, run hosted CI only at key points that need extra platform verification. Ordinary pushes, ordinary PRs, and version
-tags do not trigger hosted Windows or Linux CI. Use the final commit to be verified and the affected platforms as the basis.
+ButtonPoint runs [Windows](../../../.github/workflows/windows-rc003-ci.yml),
+[Android](../../../.github/workflows/android-ci.yml), and [Linux](../../../.github/workflows/linux-compatibility.yml)
+checks on branch pushes, pull requests, and manual dispatch. The workflows have no branch-only filter on push,
+so tag pushes can also start checks. Verify the run's actual commit and event.
 
-- **Windows** is run once when an important Windows version or a formal candidate is frozen. It may also be run when a batch is being closed out, if the patch affects HID, Win32 input,
-  a driver dependency, or the Windows build chain, and local targeted checks do not provide enough coverage.
-- **Linux** is run when preparing a Linux delivery, or when Linux adaptation, shared runtime logic, dependency, or wheel-packaging changes truly need
-  verification in a Linux environment. Pure Windows changes and small documentation edits are skipped by default.
-- Reuse a successful result that already covers this scope for the same commit. Run the two platforms separately only when both need hosted verification.
-
-Manually select the branch to verify in the corresponding workflow, or push the commit to be verified to a dedicated branch. Every push to a dedicated branch
-triggers the corresponding workflow; use those branches only at the points above. A new run of each workflow on the same branch cancels the previous run.
-Record the verified commit and the run link.
-
-- [Windows CI](../../../.github/workflows/windows-rc003-ci.yml) runs on push, pull requests, and manual dispatch.
-- [Linux CI](../../../.github/workflows/linux-compatibility.yml) runs on push, pull requests, and manual dispatch.
+Linux cancels an earlier Linux run for the same Git ref when a new one starts. Windows and Android
+have no workflow-level cancellation group. Before manually dispatching, check for a suitable run
+on the same commit. Record the commit, platform, result, and run link in the work report.
 
 ## Result reuse and invalidation
 

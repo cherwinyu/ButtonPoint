@@ -210,7 +210,7 @@
     },
     "apps/windows/rc003/VALIDATION-AND-DELIVERY.md": {
       "distribution": "source_reviewed",
-      "sha256": "8acc8bab158f12e090f39b06d7e29fe19ce5bf665648a84e61627ed42f47ff26"
+      "sha256": "485a641525a7c4f974b99629204a6b2433a25c2a6e5579d97242fc13eed90c28"
     },
     "apps/windows/rc003/WINDOWS-ARCHITECTURE-LEDGER.md": {
       "distribution": "source_reviewed",
@@ -498,7 +498,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "570ad51b864f19ded27864762cfbff76f9d6ebbcefa5b569f04d085f89eb2862"
+      "sha256": "3626f72d5cb136615105377bd160133d38436d0dd48e3ebcab1bc7745688c3fd"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -2798,7 +2798,7 @@
     },
     "apps/windows/rc003/tests/test_ime_voice_delivery.py": {
       "distribution": "source_reviewed",
-      "sha256": "999de8fc478752232eaa1aabfeef71a18dfb9e129f9f73334c68595755a4f635"
+      "sha256": "9b68e71d988bdf21093ee22911d669621e530fb778b5e296fb8357b6f0403b0c"
     },
     "apps/windows/rc003/tests/test_ime_voice_handoff_release_debt.py": {
       "distribution": "source_reviewed",
@@ -3074,7 +3074,7 @@
     },
     "apps/windows/rc003/tests/test_qt_settings_app.py": {
       "distribution": "source_reviewed",
-      "sha256": "50edc06e480106abfcaf61696f1fd00f03607e4e73e61331afe0e5f7b4aefd14"
+      "sha256": "ded2d32ffd8f13b1472fda8c1c8b1d2b6c964b2841d4a4ddafc07e6a3ce94c4e"
     },
     "apps/windows/rc003/tests/test_qt_settings_worker_cache.py": {
       "distribution": "source_reviewed",
@@ -3498,7 +3498,7 @@
     },
     "docs/development/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "89df47507afc5d6926702d3c0f748eb2e9fdcb017e4853e77386ccdce1f8e553"
+      "sha256": "a9a394af6f4ca3cea28dab3db9015440a3a50383675b63772a2cf248a6cf2c46"
     },
     "docs/development/architecture.md": {
       "distribution": "source_reviewed",
@@ -3510,7 +3510,7 @@
     },
     "docs/development/modules/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "4c5e400e762fc4b6586d04e1b1e91a1ee9e411b7cf1078aa5ec51863bc243e47"
+      "sha256": "b90ae48f9789cfbebde723199a68941768cfc9c6b8deeee5322553adce43ffdc"
     },
     "docs/development/modules/audio.md": {
       "distribution": "source_reviewed",
@@ -3554,7 +3554,7 @@
     },
     "docs/development/modules/skins.md": {
       "distribution": "source_reviewed",
-      "sha256": "b98503cf0f9766fbf0d78e3b81c05de62b9263cc85b373605b58fe1a445a18f2"
+      "sha256": "cd7630e09120f853ec791c355ed1536205ec5d1b6f877b85d64ccbdcacdcb0f1"
     },
     "docs/development/modules/versioning.md": {
       "distribution": "source_reviewed",
@@ -3564,6 +3564,10 @@
       "distribution": "source_reviewed",
       "sha256": "a5038ef68a4497d4996308893b52086282f90b78dddaf598618839c761986988"
     },
+    "docs/development/next-work.md": {
+      "distribution": "source_reviewed",
+      "sha256": "2d01ebe5472f1a80b1a5978020e8ef0fbef61480d07c040828e1e6de84edd842"
+    },
     "docs/development/packaging-and-release.md": {
       "distribution": "source_reviewed",
       "sha256": "ec89fdd0fc41db1255cdf06cf69a362cf8a3c502db26ee45829195d972a1b703"
@@ -3571,6 +3575,10 @@
     "docs/development/public-build.md": {
       "distribution": "source_reviewed",
       "sha256": "0bfb025d2dcc712715e4835c7bae6ed16e9275f58c6adbfc7ba0f31cc2edbdb9"
+    },
+    "docs/development/qa-work-report.md": {
+      "distribution": "source_reviewed",
+      "sha256": "0eb6ffd146202938d783bbd8c3dfeb278d64863a81a2e9f2d51106bdf64a02c4"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
@@ -4026,11 +4034,11 @@
     },
     "plugins/WeTypeAutoContinuation/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "0855662f0a29ca3a9f63602971b3a215964c5ab584f2c7a6f7a9f2907787827d"
+      "sha256": "b61c49d4e3ebb96e54a00fba3ee1181ce83fe62a31d86d7695496be7ef123b06"
     },
     "plugins/WeTypeAutoContinuation/browser_receipt/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "092c267975c1ed7376bcaa2b1d457aaccc6fd6ed1b4751e4d0de4997735fcffb"
+      "sha256": "5d209ea9c8baf3ee6a7094166106e2608256229211e29280b780191b3c8d92f4"
     },
     "plugins/WeTypeAutoContinuation/browser_receipt/_locales/en/messages.json": {
       "distribution": "source_reviewed",
@@ -4042,11 +4050,11 @@
     },
     "plugins/WeTypeAutoContinuation/browser_receipt/background.js": {
       "distribution": "source_reviewed",
-      "sha256": "e50747df0f0afd82cb753e8630644ed938f82f8f85be5c1cceb859cce2d96f9d"
+      "sha256": "acf500a1a20af26451f1633d0789d97e29ce6acc20a23658db65c4a554c4b44a"
     },
     "plugins/WeTypeAutoContinuation/browser_receipt/manifest.json": {
       "distribution": "source_reviewed",
-      "sha256": "8ddff433ae946a5143c245a8e2d0de65da0003a54325f9f489dd528a2b4393ee"
+      "sha256": "1d4239cf2c7b26c0ec507e7a380f55f31575ee178446c7557e5ed0115ebddb8f"
     },
     "plugins/WeTypeAutoContinuation/browser_receipt/receipt.js": {
       "distribution": "source_reviewed",
@@ -4058,7 +4066,7 @@
     },
     "plugins/WeTypeAutoContinuation/test_browser_receipt.js": {
       "distribution": "source_reviewed",
-      "sha256": "028704dc8ebdc69f1078b5eba285aed249e649e30a66c9a08c75bb5e77b16f64"
+      "sha256": "b51e6826bd0a0a7d761007c2a12142c94b97955e4820ca52ace8664acfa7f4d7"
     },
     "skin-spec/README.md": {
       "distribution": "source_reviewed",

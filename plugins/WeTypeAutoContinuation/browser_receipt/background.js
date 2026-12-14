@@ -13,9 +13,19 @@ chrome.action.onClicked.addListener(async tab => {
   if (!(await chrome.permissions.request({origins:[origin]}))) return;
   const existing = await chrome.scripting.getRegisteredContentScripts({ids:[id]});
   if (existing.length) {
+    // Keep the matching tab IDs before removing the site's URL permission.
+    const siteTabs = await chrome.tabs.query({url: origin});
+    const tabIds = new Set([tab.id]);
+    for (const candidate of siteTabs) {
+      if (candidate.id != null && candidate.url && siteOrigin(candidate.url) === origin) {
+        tabIds.add(candidate.id);
+      }
+    }
     await chrome.scripting.unregisterContentScripts({ids:[id]});
     await chrome.permissions.remove({origins:[origin]});
-    await chrome.action.setBadgeText({tabId:tab.id, text:"OFF"});
+    await Promise.allSettled(Array.from(tabIds, tabId =>
+      chrome.action.setBadgeText({tabId, text:"OFF"})
+    ));
     return;
   }
   await chrome.scripting.registerContentScripts([{id, matches:[origin], js:["receipt.js"], runAt:"document_start", persistAcrossSessions:true}]);

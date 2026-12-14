@@ -1,6 +1,6 @@
 # WeChat long-utterance auto-continuation
 
-Hold the remote and speak as usual. ClickPilot caches each segment locally from the first frame. Once WeChat has opened the microphone on the target virtual sound card, ClickPilot delivers the audio in order from the beginning and catches up to live audio. To continue after you release, hold again in the same input box. Starting with ClickPilot 0.5.15, and still in the current 0.8.6 source, the Windows application includes continuation and the build automatically compiles and bundles its microphone probe.
+Hold the remote and speak as usual. ClickPilot caches each segment locally from the first frame. Once WeChat has opened the microphone on the target virtual sound card, ClickPilot delivers the audio in order from the beginning and catches up to live audio. To continue after you release, hold again in the same input box. ClickPilot has included continuation since 0.5.15. The Windows build compiles and bundles its microphone probe.
 
 ## Enable and disable
 

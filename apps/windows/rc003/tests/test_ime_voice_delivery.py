@@ -72,8 +72,13 @@ class ImeVoiceDeliverySimulationTests(_app_wiring.VoiceRemoteMicrophoneModeTests
 
     _deadline_clock_start = float(2**17)
 
+    def _use_fixed_press_timers(self):
+        # Let the manual timer advance classification without wall-clock drift.
+        self.app._voice_event_clock = lambda: 1_000.0 + self._voice_clock_offset
+        return self._use_manual_press_timers()
+
     def _check_enqueue_deadline(self, enqueue_time, expected_sleeps):
-        timers = self._use_manual_press_timers()
+        timers = self._use_fixed_press_timers()
         calls, sleeps = [], []
         prefix = [_frame(91), _frame(92)]  # 30 ms total audio.
         original_enqueue = self.app._enqueue_ime_voice_frame
@@ -419,7 +424,7 @@ class ImeVoiceDeliverySimulationTests(_app_wiring.VoiceRemoteMicrophoneModeTests
         )
 
     def test_settle_timer_start_failure_aborts_safely(self):
-        timers = self._use_manual_press_timers()
+        timers = self._use_fixed_press_timers()
         calls = []
         def boom(*_a, **_k):
             raise RuntimeError("settle start failed")

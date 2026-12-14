@@ -2,7 +2,7 @@
 
 Locate features by their user-facing entry points, then follow each module page to its source and verification entry points. For running, building, and delivery, see [development and maintenance](../README.md).
 
-The current Windows source version is **0.8.5**.
+See [VERSION](../../../apps/windows/rc003/src/motedeck/VERSION) for the current Windows source version.
 
 - [Devices, connections, and reconnection](devices.md)
 - [Buttons, mappings, and actions](buttons.md)

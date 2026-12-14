@@ -7788,6 +7788,7 @@ class RunSettingsWindowShutdownCoverageTests(unittest.TestCase):
             },
         )
         self._env_patch.start()
+        self._mouse_controllers = []
         qt_settings_app._diagnostics_shutdown_event.clear()
         # 按键页悬浮中继、渲染后端探测与品牌图标应用都属于窗口管道件：
         # 这些用例的假窗口不是真 QObject（也没有真 QGuiApplication——真
@@ -7812,13 +7813,19 @@ class RunSettingsWindowShutdownCoverageTests(unittest.TestCase):
         self.addCleanup(icon_patch.stop)
 
     def tearDown(self):
-        qt_settings_app._diagnostics_shutdown_event.clear()
-        logger = logging.getLogger(qt_settings_app.logging_setup.LOGGER_NAME)
-        for handler in list(logger.handlers):
-            handler.close()
-            logger.removeHandler(handler)
-        qt_settings_app.logging_setup._configured = False
-        self._env_patch.stop()
+        try:
+            # Runtime shutdown is bounded for UI responsiveness. The fixture
+            # must join its workers before deleting their configuration root.
+            for controller in self._mouse_controllers:
+                self.assertTrue(controller.shutdown(timeout=5.0), "mouse worker did not stop")
+        finally:
+            qt_settings_app._diagnostics_shutdown_event.clear()
+            logger = logging.getLogger(qt_settings_app.logging_setup.LOGGER_NAME)
+            for handler in list(logger.handlers):
+                handler.close()
+                logger.removeHandler(handler)
+            qt_settings_app.logging_setup._configured = False
+            self._env_patch.stop()
         self._tmpdir.cleanup()
 
     def _fake_classes(self, *, load_side_effect=None, root_objects=None, exec_return=0):
@@ -7865,7 +7872,12 @@ class RunSettingsWindowShutdownCoverageTests(unittest.TestCase):
         fake_classes["QQmlApplicationEngine"] = _FakeEngine
         fake_classes["QQuickStyle"] = _FakeQQuickStyle
         fake_classes["QUrl"] = _FakeQUrl
-        fake_classes["qmlRegisterSingletonInstance"] = lambda *args, **kwargs: None
+
+        def record_singleton(_cls, _uri, _major, _minor, name, instance):
+            if name == "MouseControlController":
+                self._mouse_controllers.append(instance)
+
+        fake_classes["qmlRegisterSingletonInstance"] = record_singleton
         return fake_classes
 
     def test_engine_load_raising_still_runs_the_production_shutdown_helper(self):
@@ -8025,9 +8037,11 @@ class RunSettingsWindowShutdownCoverageTests(unittest.TestCase):
         fake_classes = self._fake_classes(root_objects=[object()], exec_return=0)
         controller_class = fake_classes["SettingsController"]
         cleanup_calls = []
+        shutdown_settings = controller_class.shutdownForProcessExit
 
         def fail_cleanup(instance):
             cleanup_calls.append(instance)
+            shutdown_settings(instance)
             raise RuntimeError("simulated settings cleanup failure")
 
         with mock.patch.object(

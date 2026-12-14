@@ -3,6 +3,7 @@
 - [Build and test the development checkout](public-build.md)
 - [Architecture](architecture.md) and [feature modules](modules/README.md)
 - [Testing and acceptance](testing.md)
+- [QA work report](qa-work-report.md) and [next work and handoff](next-work.md)
 - [Windows source and build entry](../../apps/windows/rc003/README.md)
 - [Android application and build entry](../../mobile-controller/android/README.md)
 - [Bluetooth wire protocol](../../mobile-controller/docs/protocol.md)

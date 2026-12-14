@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "__MSG_extensionDescription__",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkjvL1FKwPo4GPQ+R2o4jOKQcwQGrJ/CJL7Di+vmXGYOhepoXBvyiR2UnlHWdmofb6NLzuZDdVP46k3/VYOs12sZ4D1y5fhRJeGBsgKGaHXlIWyepQ06k7LiBMUs9ynCnCFSiLNZWuRkOFSluiO+3uM9T3bB/AbnpHfJSSzcirl1nRqhyV806gtr4pyd5azCHPutPL0yifiFOPdF/xGpkKsc54sipeZ1IGcBncrM1GJu9nIJLVQgU5gcoO5/kx1k+y03UE+9Mon3VGCK0BW1DXC0WSWWZgaqPUh3YiS0Nef+eZTwGEiKsD6vBDyfRryGEle0A03eW1ZECCi1iMTNVXQIDAQAB",
   "permissions": [

@@ -167,31 +167,51 @@ test("manifest ships English and Chinese chrome catalogs and keeps the packed ke
   assert.equal(zh.actionTitle.message, "启用或停用当前网站的语音出字回执");
 });
 
-test("startup restores ON badges for persisted content scripts", async () => {
+test("startup restores site badges and turning a site off updates all its tabs", async () => {
   const background = fs.readFileSync(path.join(__dirname, "browser_receipt", "background.js"), "utf8");
-  const listeners = {onStartup: [], onInstalled: [], onUpdated: [], onClicked: [], onMessage: []};
+  const listeners = {};
+  const event = name => ({addListener: fn => { listeners[name] = fn; }});
   const badges = new Map();
-  const registered = [{id: "site_https", matches: ["https://example.com/*"]}];
+  const site = "https://example.com/*";
+  const siteId = "site_" + Buffer.from(site).toString("hex");
+  const otherSite = "https://other.example/*";
+  const registered = new Map([[siteId, site], ["site_other", otherSite]]);
+  const tabs = [
+    {id: 11, url: "https://example.com/app", site},
+    {id: 12, url: "https://example.com/second", site},
+    {id: 13, url: "https://other.example/app", site: otherSite},
+    {id: 14},
+  ];
+  let sitePermission = true;
   const chrome = {
     action: {
-      onClicked: {addListener: fn => listeners.onClicked.push(fn)},
+      onClicked: event("click"),
       setBadgeText: async ({tabId, text}) => { badges.set(tabId, text); },
     },
-    runtime: {onMessage: {addListener: fn => listeners.onMessage.push(fn)}, onStartup: {addListener: fn => listeners.onStartup.push(fn)}, onInstalled: {addListener: fn => listeners.onInstalled.push(fn)}},
-    scripting: {getRegisteredContentScripts: async () => registered},
-    tabs: {
-      query: async () => [
-        {id: 11, url: "https://example.com/app"},
-        {id: 12, url: "https://other.example/app"},
-      ],
-      get: async id => ({id, url: id === 11 ? "https://example.com/app" : "https://other.example/app"}),
-      onUpdated: {addListener: fn => listeners.onUpdated.push(fn)},
+    runtime: {onMessage: event("message"), onStartup: event("startup"), onInstalled: event("installed")},
+    scripting: {
+      getRegisteredContentScripts: async ({ids} = {}) =>
+        Array.from(registered, ([id, match]) => ({id, matches: [match]}))
+          .filter(({id}) => !ids || ids.includes(id)),
+      unregisterContentScripts: async ({ids}) => { for (const id of ids) registered.delete(id); },
     },
-    permissions: {request: async () => true, remove: async () => {}, contains: async () => true},
+    tabs: {
+      query: async ({url} = {}) => tabs.filter(tab => !url || tab.site === url).map(tab =>
+        tab.site === site && !sitePermission ? {id: tab.id} : tab
+      ),
+      onUpdated: event("updated"),
+    },
+    permissions: {
+      request: async () => true,
+      remove: async ({origins}) => { if (origins.includes(site)) sitePermission = false; },
+    },
   };
-  vm.runInNewContext(background, {chrome, URL, Set});
-  assert.equal(listeners.onStartup.length, 1);
-  await listeners.onStartup[0]();
-  assert.equal(badges.get(11), "ON");
-  assert.equal(badges.has(12), false);
+  vm.runInNewContext(background, {chrome, URL, Set, TextEncoder});
+  await listeners.startup();
+  assert.deepEqual([...badges], [[11, "ON"], [12, "ON"], [13, "ON"]]);
+
+  await listeners.click(tabs[0]);
+  assert.equal(registered.has(siteId), false);
+  assert.equal(sitePermission, false);
+  assert.deepEqual([...badges], [[11, "OFF"], [12, "OFF"], [13, "ON"]]);
 });
