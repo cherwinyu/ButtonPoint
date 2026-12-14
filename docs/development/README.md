@@ -1,0 +1,10 @@
+# ClickPilot development
+
+- [Build and test the development checkout](public-build.md)
+- [Architecture](architecture.md) and [feature modules](modules/README.md)
+- [Testing and acceptance](testing.md)
+- [Windows source and build entry](../../apps/windows/rc003/README.md)
+- [Android application and build entry](../../mobile-controller/android/README.md)
+- [Bluetooth wire protocol](../../mobile-controller/docs/protocol.md)
+- [Contributing](../../CONTRIBUTING.md) and [security reports](../../SECURITY.md)
+

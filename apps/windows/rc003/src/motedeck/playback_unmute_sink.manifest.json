@@ -1,0 +1,45 @@
+{
+  "component": "playback_unmute_sink",
+  "abi_version": 1,
+  "pointer_width": 8,
+  "machine": "AMD64",
+  "pe": "PE32+",
+  "dll_sha256": "da09ccfe51ff2ec370522539adaa190efa39e94c8509af84d3738cdbc5cc0421",
+  "source_file": "playback_unmute_sink.c",
+  "source_sha256": "c09a3ffcc6236911a3d63901903d80cfaea8b57d45221ff52381ce44d69bb3ca",
+  "compiler": {
+    "id": "llvm-mingw",
+    "release": "20261104",
+    "target": "x86_64-w64-mingw32",
+    "archive": "llvm-mingw-20261104-ucrt-ubuntu-22.04-x86_64.tar.xz",
+    "archive_sha256": "919380403de87dca3c581c2053230cd298af5e891286628ba0613b7fed370926",
+    "windows_archive": "llvm-mingw-20261104-ucrt-x86_64.zip",
+    "windows_archive_sha256": "552191b5754c49a5a20723276a6fc56541ea1922c4c50b7b669022333fc1b40f",
+    "flags": [
+      "-shared",
+      "-O2",
+      "-std=c11",
+      "-ffreestanding",
+      "-fno-stack-protector",
+      "-fno-asynchronous-unwind-tables",
+      "-fno-ident",
+      "-fno-builtin",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-DNDEBUG",
+      "-nostdlib",
+      "-nodefaultlibs",
+      "-Wl,--entry,DllMainCRTStartup",
+      "-Wl,--no-insert-timestamp",
+      "-Wl,-s",
+      "-lkernel32"
+    ]
+  },
+  "license": {
+    "component": "GPL-3.0-only",
+    "compiler": "Apache-2.0 WITH LLVM-exception",
+    "runtime_redistributed": false,
+    "note": "Built from the in-repo C source. The DLL imports KERNEL32.dll only and does not redistribute LLVM or mingw-w64 runtime libraries."
+  }
+}

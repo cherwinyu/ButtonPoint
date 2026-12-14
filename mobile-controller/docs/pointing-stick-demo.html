@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClickPilot · 十字键与指点杆试用</title>
+<style>
+  :root { font: 16px/1.45 system-ui, "Microsoft YaHei", sans-serif; color: #19352e; background: #f3f6f2; }
+  * { box-sizing: border-box; }
+  body { max-width: 30rem; margin: auto; padding: 18px 16px; }
+  h1 { margin: 0 0 4px; font-size: 1.45rem; }
+  p { margin: 4px 0 14px; }
+  .monitor { position: relative; overflow: hidden; height: clamp(100px, 22vh, 160px); margin-bottom: 16px; border: 1px solid #a7bbb2; border-radius: 12px; background-color: #e3efe7; background-image: radial-gradient(#b4c8bc 1px, transparent 1px); background-size: 12px 12px; }
+  .monitor span { position: absolute; top: 6px; left: 10px; padding: 1px 4px; background: #e3efe7; color: #36564b; font-size: .85rem; }
+  #cursor { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 17px; height: 21px; background: #173f33; clip-path: polygon(0 0, 95% 54%, 57% 62%, 40% 100%); }
+  .cross { display: grid; grid-template: repeat(3, minmax(56px, 1fr)) / repeat(3, minmax(56px, 1fr)); gap: 5px; width: min(100%, 248px); margin: 0 auto 12px; aspect-ratio: 1; user-select: none; }
+  button { font: 600 1.65rem/1 system-ui, sans-serif; color: #164738; background: #dcece1; border: 1px solid #b7cdbf; border-radius: 15px; touch-action: manipulation; }
+  button:active { background: #bedac8; }
+  button:focus-visible { outline: 3px solid #146049; }
+  [data-key="上"] { grid-area: 1 / 2; } [data-key="左"] { grid-area: 2 / 1; }
+  [data-key="右"] { grid-area: 2 / 3; } [data-key="下"] { grid-area: 3 / 2; }
+  #stick { grid-area: 2 / 2; align-self: center; justify-self: center; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #f8e4df; touch-action: none; }
+  #cap { width: 32px; height: 32px; border-radius: 100%; background-color: #a8352e; background-image: radial-gradient(#e69d8e 1px, transparent 1px); background-size: 4px 4px; pointer-events: none; }
+  output { display: block; padding: 10px 0; border-top: 1px solid #c7d5cc; }
+</style>
+<main>
+  <h1>十字键与中央指点杆</h1>
+  <p>点外圈发方向键。从红点起步，向任意方向推住可持续移动模拟光标，松手即停。</p>
+  <div class="monitor" aria-label="模拟光标活动区域"><span>模拟电脑</span><div id="cursor"></div></div>
+  <div class="cross" role="group" aria-label="键盘方向键与中央指点杆">
+    <button type="button" data-key="上" aria-label="键盘向上">↑</button>
+    <button type="button" data-key="左" aria-label="键盘向左">←</button>
+    <div id="stick" role="img" aria-label="中央指点杆，从中心起步推移"><div id="cap"></div></div>
+    <button type="button" data-key="右" aria-label="键盘向右">→</button>
+    <button type="button" data-key="下" aria-label="键盘向下">↓</button>
+  </div>
+  <output aria-live="polite" id="key-log">键盘输入 · 0 次</output>
+</main>
+<script>
+  const stick = document.querySelector('#stick');
+  const cap = document.querySelector('#cap');
+  const monitorArea = document.querySelector('.monitor');
+  const cursor = document.querySelector('#cursor');
+  const keyLog = document.querySelector('#key-log');
+  const deadZone = 4, fullSpeedDistance = 32, maxSpeed = 180;
+  let owner = null, originX = 0, originY = 0, vx = 0, vy = 0;
+  let x = 0.5, y = 0.5, frame = 0, previous = 0, keys = 0;
+
+  for (const button of document.querySelectorAll('[data-key]')) {
+    button.addEventListener('click', () => {
+      keys += 1;
+      keyLog.textContent = '键盘输入 · 向' + button.dataset.key + ' · ' + keys + ' 次';
+    });
+  }
+
+  function stopMotion() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    previous = 0;
+    vx = vy = 0;
+  }
+  function release() {
+    const id = owner;
+    owner = null;
+    stopMotion();
+    cap.style.transform = '';
+    if (id !== null && stick.hasPointerCapture(id)) stick.releasePointerCapture(id);
+  }
+  function tick(now) {
+    if (owner === null) return;
+    const seconds = Math.max(0, Math.min(now - previous, 40)) / 1000;
+    previous = now;
+    const width = Math.max(1, monitorArea.clientWidth - cursor.offsetWidth);
+    const height = Math.max(1, monitorArea.clientHeight - cursor.offsetHeight);
+    x = Math.max(0, Math.min(1, x + vx * seconds / width));
+    y = Math.max(0, Math.min(1, y + vy * seconds / height));
+    cursor.style.left = x * 100 + '%';
+    cursor.style.top = y * 100 + '%';
+    cursor.style.transform = 'translate(' + -x * 100 + '%,' + -y * 100 + '%)';
+    frame = requestAnimationFrame(tick);
+  }
+  stick.addEventListener('pointerdown', event => {
+    if (owner !== null || !event.isPrimary || event.button !== 0) return;
+    const rect = stick.getBoundingClientRect();
+    const r = rect.width / 2;
+    if (Math.hypot(event.clientX - rect.left - r, event.clientY - rect.top - r) > r) return;
+    owner = event.pointerId;
+    originX = event.clientX;
+    originY = event.clientY;
+    stick.setPointerCapture(owner);
+  });
+  stick.addEventListener('pointermove', event => {
+    if (event.pointerId !== owner) return;
+    const dx = event.clientX - originX, dy = event.clientY - originY;
+    const distance = Math.hypot(dx, dy);
+    if (distance <= deadZone) {
+      stopMotion();
+      cap.style.transform = '';
+      return;
+    }
+    const fraction = Math.min(1, (distance - deadZone) / (fullSpeedDistance - deadZone));
+    const speed = maxSpeed * fraction * fraction;
+    vx = dx / distance * speed;
+    vy = dy / distance * speed;
+    cap.style.transform = 'translate(' + dx / distance * fraction * 10 + 'px,' + dy / distance * fraction * 10 + 'px)';
+    if (!frame) {
+      previous = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    stick.addEventListener(type, event => { if (event.pointerId === owner) release(); });
+  }
+  window.addEventListener('blur', release);
+  window.addEventListener('pagehide', release);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
+</script>
+</html>

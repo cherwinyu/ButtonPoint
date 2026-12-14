@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_channel">蓝牙连接</string>
+    <string name="session_connected">已连接 %1$s</string>
+    <string name="session_connecting">正在连接 %1$s</string>
+    <string name="session_return">返回遥控器</string>
+    <string name="session_disconnect">断开连接</string>
+    <string name="session_notifications_hidden">连接通知已关闭，可点遥控器的「急停」断开连接。</string>
+    <string name="session_start_failed">Android 无法保持蓝牙连接，请检查蓝牙权限后在遥控器中重新连接。</string>
+</resources>

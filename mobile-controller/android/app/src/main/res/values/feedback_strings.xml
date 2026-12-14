@@ -1,0 +1,9 @@
+<resources>
+    <string name="key_haptics">Key vibration</string>
+    <string name="key_sounds">Key sounds</string>
+    <string name="feedback_strength">Vibration strength</string>
+    <string name="feedback_level">%1$d / 5</string>
+    <string name="feedback_volume">Key sound volume</string>
+    <string name="feedback_system">Key sounds use your phone’s ringtone volume. Silent and vibrate modes mute the sound. Vibration follows your phone’s touch feedback setting.</string>
+    <string name="feedback_preview">Try feedback</string>
+</resources>

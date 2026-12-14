@@ -1,0 +1,202 @@
+[
+  {
+    "file": "v1-complete-windows.zip",
+    "windows": "ok",
+    "android": "no-assets"
+  },
+  {
+    "file": "v1-complete-android.zip",
+    "windows": "no-assets",
+    "android": "ok"
+  },
+  {
+    "file": "v1-complete-dual.zip",
+    "windows": "ok",
+    "android": "ok"
+  },
+  {
+    "file": "v1-minimal.clickpilotskin",
+    "windows": "ok",
+    "android": "ok"
+  },
+  {
+    "file": "v1-optional-missing.zip",
+    "windows": "ok",
+    "android": "ok"
+  },
+  {
+    "file": "v1-reordered.zip",
+    "windows": "ok",
+    "android": "ok"
+  },
+  {
+    "file": "v1-extra.zip",
+    "windows": "ok",
+    "android": "ok"
+  },
+  {
+    "file": "v1-wrapper.zip",
+    "windows": "ok",
+    "android": "ok"
+  },
+  {
+    "file": "v1-missing-manifest.zip",
+    "windows": "manifest",
+    "android": "manifest"
+  },
+  {
+    "file": "v1-bad-json.zip",
+    "windows": "manifest",
+    "android": "manifest"
+  },
+  {
+    "file": "v1-duplicate-json-key.zip",
+    "windows": "manifest",
+    "android": "manifest"
+  },
+  {
+    "file": "v1-future-format.zip",
+    "windows": "version",
+    "android": "version"
+  },
+  {
+    "file": "v1-future-windows.zip",
+    "windows": "version",
+    "android": "ok"
+  },
+  {
+    "file": "v1-future-android.zip",
+    "windows": "ok",
+    "android": "version"
+  },
+  {
+    "file": "v1-empty-directories.zip",
+    "windows": "no-assets",
+    "android": "no-assets"
+  },
+  {
+    "file": "v1-unknown-assets.zip",
+    "windows": "no-assets",
+    "android": "no-assets"
+  },
+  {
+    "file": "v1-orphan-states.zip",
+    "windows": "no-assets",
+    "android": "no-assets"
+  },
+  {
+    "file": "v1-damaged-image.zip",
+    "windows": "png",
+    "android": "png"
+  },
+  {
+    "file": "v1-wrong-image-size.zip",
+    "windows": "dimensions",
+    "android": "dimensions"
+  },
+  {
+    "file": "v1-animated-image.zip",
+    "windows": "png",
+    "android": "png"
+  },
+  {
+    "file": "v1-bad-palette-index.zip",
+    "windows": "png",
+    "android": "png"
+  },
+  {
+    "file": "v1-bad-rgb-transparency.zip",
+    "windows": "png",
+    "android": "png"
+  },
+  {
+    "file": "v1-transparent-icons.zip",
+    "windows": "ok",
+    "android": "ok"
+  },
+  {
+    "file": "v1-transparent-palette.zip",
+    "windows": "palette",
+    "android": "palette"
+  },
+  {
+    "file": "v1-low-contrast-palette.zip",
+    "windows": "palette",
+    "android": "palette"
+  },
+  {
+    "file": "v1-case-conflict.zip",
+    "windows": "path",
+    "android": "path"
+  },
+  {
+    "file": "v1-duplicate-entry.zip",
+    "windows": "path",
+    "android": "path"
+  },
+  {
+    "file": "v1-nfc-conflict.zip",
+    "windows": "path",
+    "android": "path"
+  },
+  {
+    "file": "v1-file-directory-conflict.zip",
+    "windows": "path",
+    "android": "path"
+  },
+  {
+    "file": "v1-two-roots.zip",
+    "windows": "manifest",
+    "android": "manifest"
+  },
+  {
+    "file": "v1-deep-wrapper.zip",
+    "windows": "manifest",
+    "android": "manifest"
+  },
+  {
+    "file": "v1-invalid-segment.zip",
+    "windows": "path",
+    "android": "path"
+  },
+  {
+    "file": "v1-rooted-path.zip",
+    "windows": "path",
+    "android": "path"
+  },
+  {
+    "file": "v1-dos-name.zip",
+    "windows": "path",
+    "android": "path"
+  },
+  {
+    "file": "v1-dos-stream.zip",
+    "windows": "path",
+    "android": "path"
+  },
+  {
+    "file": "v1-link-entry.zip",
+    "windows": "path",
+    "android": "path"
+  },
+  {
+    "file": "v1-nested-entry.zip",
+    "windows": "nested",
+    "android": "nested"
+  },
+  {
+    "file": "v1-inflation-budget.zip",
+    "windows": "budget",
+    "android": "budget"
+  },
+  {
+    "file": "v1-entry-budget.zip",
+    "windows": "budget",
+    "android": "budget"
+  },
+  {
+    "file": "v1-crc.zip",
+    "windows": "crc",
+    "android": "crc"
+  }
+]

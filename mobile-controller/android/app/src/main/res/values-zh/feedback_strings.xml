@@ -1,0 +1,9 @@
+<resources>
+    <string name="key_haptics">按键震动</string>
+    <string name="key_sounds">按键音</string>
+    <string name="feedback_strength">震动强度</string>
+    <string name="feedback_level">%1$d / 5</string>
+    <string name="feedback_volume">按键音音量</string>
+    <string name="feedback_system">按键音跟随手机铃声音量。静音或振动模式下不响。震动遵循手机系统触感设置。</string>
+    <string name="feedback_preview">试一下</string>
+</resources>

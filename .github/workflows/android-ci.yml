@@ -1,0 +1,26 @@
+name: Android source checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: mobile-controller/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Unit tests, lint and Kotlin
+        shell: pwsh
+        run: |
+          $env:JAVA_HOME = $env:JAVA_HOME_17_X64
+          .\gradlew.bat --no-daemon :app:testDebugUnitTest :app:lintDebug :app:compileDebugKotlin
+          exit $LASTEXITCODE

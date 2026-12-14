@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "actions": [
+    {
+      "id": "pointer.move.up",
+      "label": "鼠标上",
+      "group": "pointer",
+      "mode": "tap"
+    },
+    {
+      "id": "pointer.move.down",
+      "label": "鼠标下",
+      "group": "pointer",
+      "mode": "tap"
+    },
+    {
+      "id": "pointer.move.left",
+      "label": "鼠标左",
+      "group": "pointer",
+      "mode": "tap"
+    },
+    {
+      "id": "pointer.move.right",
+      "label": "鼠标右",
+      "group": "pointer",
+      "mode": "tap"
+    },
+    {
+      "id": "pointer.click.left",
+      "label": "左键",
+      "group": "pointer",
+      "mode": "tap"
+    },
+    {
+      "id": "pointer.click.middle",
+      "label": "中键",
+      "group": "pointer",
+      "mode": "tap"
+    },
+    {
+      "id": "pointer.click.right",
+      "label": "右键",
+      "group": "pointer",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.arrow.up",
+      "label": "键盘上",
+      "group": "navigation",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.arrow.down",
+      "label": "键盘下",
+      "group": "navigation",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.arrow.left",
+      "label": "键盘左",
+      "group": "navigation",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.arrow.right",
+      "label": "键盘右",
+      "group": "navigation",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.enter",
+      "label": "Enter",
+      "group": "navigation",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.ctrl_enter",
+      "label": "Ctrl+Enter",
+      "group": "navigation",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.shift_enter",
+      "label": "Shift+Enter",
+      "group": "navigation",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.backspace",
+      "label": "Backspace",
+      "group": "navigation",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.escape",
+      "label": "Esc",
+      "group": "editing",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.tab",
+      "label": "Tab",
+      "group": "editing",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.context_menu",
+      "label": "上下文菜单",
+      "group": "editing",
+      "mode": "tap"
+    },
+    {
+      "id": "window.show_desktop",
+      "label": "显示桌面",
+      "group": "editing",
+      "mode": "tap"
+    },
+    {
+      "id": "window.minimize_foreground",
+      "label": "最小化当前窗口",
+      "group": "editing",
+      "mode": "tap"
+    },
+    {
+      "id": "window.switch_app",
+      "label": "切换应用",
+      "group": "editing",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.copy",
+      "label": "复制",
+      "group": "editing",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.paste",
+      "label": "粘贴",
+      "group": "editing",
+      "mode": "tap"
+    },
+    {
+      "id": "media.volume_down",
+      "label": "音量减",
+      "group": "media",
+      "mode": "tap"
+    },
+    {
+      "id": "media.volume_up",
+      "label": "音量加",
+      "group": "media",
+      "mode": "tap"
+    },
+    {
+      "id": "media.mute",
+      "label": "静音",
+      "group": "media",
+      "mode": "tap"
+    },
+    {
+      "id": "media.play_pause",
+      "label": "播放／暂停",
+      "group": "media",
+      "mode": "tap"
+    },
+    {
+      "id": "media.previous",
+      "label": "上一曲",
+      "group": "media",
+      "mode": "tap"
+    },
+    {
+      "id": "media.next",
+      "label": "下一曲",
+      "group": "media",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.page_up",
+      "label": "PageUp",
+      "group": "media",
+      "mode": "tap"
+    },
+    {
+      "id": "keyboard.page_down",
+      "label": "PageDown",
+      "group": "media",
+      "mode": "tap"
+    }
+  ]
+}

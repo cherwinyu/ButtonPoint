@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "微信语音接续 · 出字回执"
+  },
+  "extensionDescription": {
+    "message": "在已启用的网站确认微信长语音结束后的正式写入，只传递编辑状态。"
+  },
+  "actionTitle": {
+    "message": "启用或停用当前网站的语音出字回执"
+  }
+}

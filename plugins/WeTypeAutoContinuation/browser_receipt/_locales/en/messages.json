@@ -1,0 +1,11 @@
+{
+  "extensionName": {
+    "message": "WeType voice continuation · text receipt"
+  },
+  "extensionDescription": {
+    "message": "On enabled sites, confirm the official insert after a long WeType utterance, and send only editing state."
+  },
+  "actionTitle": {
+    "message": "Enable or disable voice text receipts for this site"
+  }
+}

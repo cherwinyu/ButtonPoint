@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="session_channel">Bluetooth connection</string>
+    <string name="session_connected">Connected to %1$s</string>
+    <string name="session_connecting">Connecting to %1$s</string>
+    <string name="session_return">Return to the remote</string>
+    <string name="session_disconnect">Disconnect</string>
+    <string name="session_notifications_hidden">Connection notifications are hidden. Use Stop in the remote to disconnect.</string>
+    <string name="session_start_failed">Android could not keep the Bluetooth session active. Check Bluetooth permissions and reconnect from the remote.</string>
+</resources>

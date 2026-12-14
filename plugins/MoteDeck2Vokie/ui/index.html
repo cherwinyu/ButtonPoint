@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClickPilot</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --surface: #f5f5f5;
+    --text-primary: #141414;
+    --text-secondary: #525252;
+    --text-tertiary: #7a7a7a;
+    --border: rgba(0, 0, 0, 0.10);
+    --line: #b8b8b8;
+    --line-strong: #1a1a1a;
+    --fill-strong: #e6e6e6;
+    --ring: rgba(0, 0, 0, 0.10);
+    --primary-bg: #141414;
+    --primary-text: #ffffff;
+    --primary-bg-hover: #2b2b2b;
+    --hover: rgba(0, 0, 0, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f0f0f;
+      --surface: #181818;
+      --text-primary: #f2f2f2;
+      --text-secondary: #b3b3b3;
+      --text-tertiary: #8f8f8f;
+      --border: rgba(255, 255, 255, 0.12);
+      --line: #5e5e5e;
+      --line-strong: #f2f2f2;
+      --fill-strong: #262626;
+      --ring: rgba(255, 255, 255, 0.14);
+      --primary-bg: #f2f2f2;
+      --primary-text: #0f0f0f;
+      --primary-bg-hover: #ffffff;
+      --hover: rgba(255, 255, 255, 0.07);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: safe center;
+    justify-content: center;
+    padding: 28px 20px;
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 940px;
+    display: grid;
+    grid-template-columns: minmax(0, 328px) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    column-gap: 30px;
+  }
+
+  .brand,
+  .tagline,
+  .controls,
+  .footnote,
+  .about { grid-column: 1; }
+
+  .brand { grid-row: 1; }
+  .tagline { grid-row: 2; }
+  .controls { grid-row: 3; }
+  .footnote { grid-row: 4; align-self: start; }
+  .about { grid-row: 5; }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 7.65px;
+  }
+
+  .brand-wordmark {
+    height: 19px;
+    width: auto;
+    fill: var(--text-primary);
+  }
+
+  .brand-wordmark-text {
+    font-size: 22px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    color: var(--text-primary);
+  }
+
+  .tagline {
+    margin: 14px 0 0;
+    max-width: 560px;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+
+  .controls {
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .status {
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    min-height: 38px;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--text-tertiary);
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .dot.is-enabled { background: var(--text-secondary); }
+  .dot.is-connected {
+    background: var(--text-primary);
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  .dot.is-error { background: #ef4444; }
+
+  .status-text {
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    padding: 0 20px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--text-secondary);
+    outline-offset: 2px;
+  }
+
+  .btn-primary {
+    background: var(--primary-bg);
+    color: var(--primary-text);
+  }
+  .btn-primary:hover { background: var(--primary-bg-hover); }
+  .btn-primary[disabled] { opacity: 0.45; cursor: default; }
+
+  .footnote {
+    margin: 16px 0 22px;
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+  }
+
+  .map-card {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    padding: 12px 12px 8px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--bg);
+  }
+
+  .map {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 660 / 790;
+  }
+
+  .map .box { fill: var(--surface); stroke: var(--border); stroke-width: 1.2; }
+  .map .box-on { fill: var(--fill-strong); stroke: var(--line-strong); stroke-width: 1.4; }
+  .map .t { fill: var(--text-primary); font-size: 12.5px; font-weight: 600; }
+  .map .s { fill: var(--text-secondary); font-size: 10.5px; }
+  .map .n { fill: var(--text-tertiary); font-size: 10px; }
+  .map .ln { fill: none; stroke: var(--line); stroke-width: 1.3; }
+  .map .ln-on { stroke: var(--line-strong); stroke-width: 1.5; }
+  .map .dash { stroke-dasharray: 5 4; }
+  .map .pill { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .map .pill-on { fill: var(--bg); stroke: var(--line-strong); stroke-width: 1.2; }
+  .map .pill-t { fill: var(--text-secondary); font-size: 10px; }
+  .map .divider { fill: none; stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 6; }
+
+  .diagram-note {
+    margin: 8px 2px 4px;
+    color: var(--text-tertiary);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .about {
+    margin-top: auto;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .about-title {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  .about-text {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .links {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .link {
+    display: grid;
+    grid-template-columns: 4em minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px;
+    width: calc(100% + 16px);
+    margin-inline: -8px;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    color: var(--text-primary);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .link:hover {
+    background: var(--hover);
+    border-color: var(--border);
+  }
+  .link:focus-visible {
+    outline: 2px solid var(--text-secondary);
+    outline-offset: 2px;
+  }
+
+  .link-label { white-space: nowrap; }
+
+  .link-url {
+    min-width: 0;
+    color: var(--text-tertiary);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .about-hint,
+  .about-author {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 860px) {
+    .panel {
+      display: flex;
+      flex-direction: column;
+    }
+    .map-card { margin-top: 22px; }
+    .about { margin-top: 22px; }
+  }
+</style>
+</head>
+<body>
+  <main class="panel">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="mdGlassBody" x1="3.2" y1="0.8" x2="21" y2="23.2" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#39424F"/>
+            <stop offset="0.36" stop-color="#1B212A"/>
+            <stop offset="0.74" stop-color="#0B0F15"/>
+            <stop offset="1" stop-color="#05080B"/>
+          </linearGradient>
+          <radialGradient id="mdGlassSheen" cx="6.2" cy="3" r="15.8" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+            <stop offset="0.52" stop-color="#FFFFFF" stop-opacity="0.06"/>
+            <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="mdGlassFloor" cx="12" cy="23.8" r="12.2" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
+            <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="mdPillBody" x1="9" y1="4.2" x2="15" y2="17.6" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#FFFFFF"/>
+            <stop offset="0.46" stop-color="#F3F7FC"/>
+            <stop offset="1" stop-color="#D7E1EE"/>
+          </linearGradient>
+        </defs>
+        <rect width="24" height="24" rx="5.4" fill="url(#mdGlassBody)"/>
+        <rect width="24" height="24" rx="5.4" fill="url(#mdGlassSheen)"/>
+        <rect width="24" height="24" rx="5.4" fill="url(#mdGlassFloor)"/>
+        <g transform="rotate(45 12 12)">
+          <path fill="url(#mdPillBody)" fill-rule="evenodd" d="M12 4.125A3.375 3.375 0 0 1 15.375 7.5V16.5A3.375 3.375 0 0 1 8.625 16.5V7.5A3.375 3.375 0 0 1 12 4.125ZM12 6.9375A1.6875 1.6875 0 1 1 12 10.3125A1.6875 1.6875 0 1 1 12 6.9375Z"/>
+        </g>
+      </svg>
+      <span class="brand-wordmark-text" role="img" aria-label="ClickPilot">ClickPilot</span>
+    </div>
+
+    <p class="tagline">连接后，受支持的 Vokie 语音模式会自动同步到 ClickPilot 的语音键配置。</p>
+
+    <div class="controls">
+      <div class="status">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText" class="status-text">正在读取状态…</span>
+      </div>
+      <button id="connectButton" class="btn btn-primary" type="button">开启连接</button>
+    </div>
+
+    <p class="footnote">连接前请先启动 ClickPilot，并在「语音」页开启插件连接。</p>
+
+    <section class="map-card" aria-label="语音通路总图">
+        <svg class="map" viewBox="0 0 660 790" role="img" aria-label="ClickPilot 语音通路总图">
+          <defs>
+            <marker id="mmArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" style="fill: var(--line)"/>
+            </marker>
+            <marker id="mmArrowOn" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" style="fill: var(--line-strong)"/>
+            </marker>
+          </defs>
+
+          <!-- 设备与两条支线 -->
+          <rect class="box" x="180" y="14" width="240" height="54" rx="12"/>
+          <text class="t" x="300" y="34" text-anchor="middle">小米蓝牙遥控器 2 Pro</text>
+          <text class="s" x="300" y="51" text-anchor="middle">麦克风 + 按键</text>
+
+          <path class="ln" d="M300,68 V84"/>
+          <path class="ln" d="M94,84 H408"/>
+          <path class="ln" d="M94,84 V134" marker-end="url(#mmArrow)"/>
+          <path class="ln" d="M408,84 V110" marker-end="url(#mmArrow)"/>
+
+          <rect class="pill" x="36" y="71" width="116" height="26" rx="13"/>
+          <text class="pill-t" x="94" y="88" text-anchor="middle">不开插件</text>
+          <rect class="pill" x="350" y="71" width="116" height="26" rx="13"/>
+          <text class="pill-t" x="408" y="88" text-anchor="middle">开插件</text>
+
+          <!-- 左：虚拟声卡通路 -->
+          <rect class="box" x="12" y="134" width="164" height="54" rx="10"/>
+          <text class="t" x="94" y="155" text-anchor="middle">CABLE Input</text>
+          <text class="s" x="94" y="172" text-anchor="middle">ClickPilot 写入</text>
+          <path class="ln" d="M94,188 V214" marker-end="url(#mmArrow)"/>
+          <rect class="box" x="12" y="214" width="164" height="54" rx="10"/>
+          <text class="t" x="94" y="235" text-anchor="middle">CABLE Output</text>
+          <text class="s" x="94" y="252" text-anchor="middle">输入法读取</text>
+          <path class="ln" d="M94,268 V294" marker-end="url(#mmArrow)"/>
+          <rect class="box" x="12" y="294" width="164" height="48" rx="10"/>
+          <text class="t" x="94" y="323" text-anchor="middle">当前输入框</text>
+
+          <!-- 右：插件直连 -->
+          <rect class="pill-on" x="323" y="110" width="170" height="30" rx="15"/>
+          <text class="pill-t" x="408" y="129" text-anchor="middle">按下语音键</text>
+          <path class="ln ln-on" d="M408,140 V160" marker-end="url(#mmArrowOn)"/>
+
+          <rect class="box" x="248" y="160" width="320" height="64" rx="10"/>
+          <text class="t" x="408" y="184" text-anchor="middle">① 麦克风开启，声音先轻轻缓存</text>
+          <text class="s" x="408" y="204" text-anchor="middle">此时 Vokie 完全不知情</text>
+
+          <path class="ln" d="M408,224 V248"/>
+          <path class="ln" d="M284,248 H478"/>
+          <path class="ln" d="M284,248 V282" marker-end="url(#mmArrow)"/>
+          <path class="ln" d="M478,248 V282" marker-end="url(#mmArrow)"/>
+
+          <rect class="pill" x="226" y="235" width="116" height="26" rx="13"/>
+          <text class="pill-t" x="284" y="252" text-anchor="middle">松手 &lt; 0.25s</text>
+          <rect class="pill" x="420" y="235" width="116" height="26" rx="13"/>
+          <text class="pill-t" x="478" y="252" text-anchor="middle">按住 ≥ 0.25s</text>
+
+          <rect class="box" x="196" y="282" width="176" height="64" rx="10"/>
+          <text class="t" x="284" y="306" text-anchor="middle">② 只切换语音模式</text>
+          <text class="s" x="284" y="326" text-anchor="middle">缓冲丢弃，Vokie 不启动</text>
+
+          <rect class="box-on" x="388" y="282" width="180" height="64" rx="10"/>
+          <text class="t" x="478" y="306" text-anchor="middle">③ 唤醒 Vokie 会话</text>
+          <text class="s" x="478" y="326" text-anchor="middle">从这一刻起才开始识别</text>
+
+          <path class="ln ln-on" d="M478,346 V378" marker-end="url(#mmArrowOn)"/>
+          <rect class="box-on" x="388" y="378" width="180" height="64" rx="10"/>
+          <text class="t" x="478" y="402" text-anchor="middle">④ 补发缓存 + 实时推流</text>
+          <text class="s" x="478" y="422" text-anchor="middle">开头第一个字也不会丢</text>
+
+          <path class="ln ln-on" d="M478,442 V474" marker-end="url(#mmArrowOn)"/>
+          <rect class="box" x="388" y="474" width="180" height="60" rx="10"/>
+          <text class="t" x="478" y="498" text-anchor="middle">⑤ 松手：结束会话</text>
+          <text class="s" x="478" y="517" text-anchor="middle">一定回一条结束信号</text>
+
+          <!-- 预录缓存回补 -->
+          <path class="ln ln-on dash" d="M568,192 H612 V410 H568" marker-end="url(#mmArrowOn)"/>
+          <rect class="pill-on" x="574" y="288" width="76" height="24" rx="12"/>
+          <text class="pill-t" x="612" y="304" text-anchor="middle">补发缓存</text>
+
+          <!-- 下：连接流程 -->
+          <path class="divider" d="M12,552 H648"/>
+          <text class="n" x="12" y="544">连接流程</text>
+
+          <rect class="box" x="12" y="572" width="142" height="54" rx="10"/>
+          <text class="t" x="83" y="596" text-anchor="middle">ClickPilot</text>
+          <text class="s" x="83" y="613" text-anchor="middle">开启插件连接</text>
+          <path class="ln" d="M154,599 H176" marker-end="url(#mmArrow)"/>
+
+          <rect class="box" x="176" y="572" width="176" height="54" rx="10"/>
+          <text class="t" x="264" y="592" text-anchor="middle">本机回环服务</text>
+          <text class="s" x="264" y="609" text-anchor="middle">127.0.0.1 · 随机 token</text>
+          <path class="ln" d="M352,599 H374" marker-end="url(#mmArrow)"/>
+
+          <rect class="box" x="374" y="572" width="132" height="54" rx="10"/>
+          <text class="t" x="440" y="596" text-anchor="middle">插件页</text>
+          <text class="s" x="440" y="613" text-anchor="middle">开启连接</text>
+          <path class="ln" d="M506,599 H528" marker-end="url(#mmArrow)"/>
+
+          <rect class="box-on" x="528" y="572" width="64" height="54" rx="10"/>
+          <text class="t" x="560" y="603" text-anchor="middle">已连接</text>
+
+          <path class="ln dash" d="M440,626 V648 H264 V626" marker-end="url(#mmArrow)"/>
+          <text class="n" x="352" y="666" text-anchor="middle">断线后自动重连</text>
+
+          <!-- 下：语音键同步 -->
+          <text class="n" x="12" y="684">语音键同步</text>
+          <rect class="box" x="12" y="700" width="150" height="48" rx="10"/>
+          <text class="t" x="87" y="729" text-anchor="middle">Vokie 语音模式</text>
+          <path class="ln ln-on dash" d="M162,724 H206" marker-end="url(#mmArrowOn)"/>
+          <text class="n" x="184" y="714" text-anchor="middle">同步</text>
+          <rect class="box-on" x="206" y="700" width="196" height="48" rx="10"/>
+          <text class="t" x="304" y="720" text-anchor="middle">ClickPilot 语音键配置</text>
+          <text class="s" x="304" y="737" text-anchor="middle">长按唤起对应模式</text>
+
+          <text class="n" x="12" y="776">短按只切模式，不惊动 Vokie；长按才开会话。</text>
+        </svg>
+        <p class="diagram-note">通讯方式：插件与 ClickPilot 通过本机回环 TCP 直连（127.0.0.1 随机端口 + 共享 token），控制指令和遥控器音频都以 JSON 行传输，再由插件推进 Vokie 会话；不开插件时改走虚拟声卡，靠模拟快捷键唤起 Vokie。</p>
+    </section>
+
+    <section class="about" aria-labelledby="aboutTitle">
+      <h2 class="about-title" id="aboutTitle">关于 ClickPilot</h2>
+      <p class="about-text">ClickPilot 把蓝牙语音遥控器变成电脑上的语音键：不开插件时声音走虚拟声卡，开插件后直连 Vokie。这个插件负责接通两者，并把 Vokie 的语音模式同步到 ClickPilot 的语音键配置。</p>
+      <p class="about-hint">插件界面不能直接打开浏览器，点任意一项会复制链接，粘贴到浏览器即可。</p>
+      <div class="links">
+        <button class="link" type="button" data-url="https://github.com/HZDavy/MoteDeck">
+          <span class="link-label">上游项目</span>
+          <span class="link-url">github.com/HZDavy/MoteDeck</span>
+        </button>
+      </div>
+      <p class="about-author">本插件由 ClickPilot 维护，基于 HZDavy 的公开 MoteDeck2Vokie（GPL-3.0）</p>
+    </section>
+  </main>
+
+  <script src="../assets/vokie-plugin-sdk.js"></script>
+  <script>
+    (function () {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      const connectButton = document.getElementById('connectButton');
+
+      const STATUS_TEXT = {
+        waiting: '等待 ClickPilot 启动…',
+        connecting: '正在连接 ClickPilot…',
+        error: '连接失败，正在重试…'
+      };
+
+      let enabled = false;
+      let connected = false;
+      let busy = false;
+
+      function extractState(response) {
+        if (!response) return { core: null, ext: null };
+        const container =
+          response.state && typeof response.state === 'object' ? response.state : response;
+        const core = typeof container.state === 'string' ? container.state : null;
+        const extensions =
+          (container.extensions && typeof container.extensions === 'object'
+            ? container.extensions
+            : null) ||
+          (response.extensions && typeof response.extensions === 'object'
+            ? response.extensions
+            : null) ||
+          {};
+        return { core, ext: extensions.motedeck || null };
+      }
+
+      function render(ext) {
+        enabled = Boolean(ext && ext.enabled);
+        connected = Boolean(ext && ext.connected);
+
+        dot.className = 'dot';
+        if (connected) {
+          dot.classList.add('is-connected');
+          text.textContent = ext.appVersion
+            ? '已连接 ' + (ext.app || 'ClickPilot') + ' ' + ext.appVersion
+            : '已连接 ' + (ext.app || 'ClickPilot');
+        } else if (enabled) {
+          const status = ext && ext.status;
+          if (status === 'error') dot.classList.add('is-error');
+          else dot.classList.add('is-enabled');
+          text.textContent =
+            (ext && ext.message) ||
+            STATUS_TEXT[status] ||
+            '正在等待 ClickPilot…';
+        } else {
+          text.textContent = '未连接';
+        }
+
+        connectButton.textContent = enabled ? '断开连接' : '开启连接';
+        connectButton.disabled = busy;
+      }
+
+      async function refresh() {
+        try {
+          const response = await window.vokiePlugin.getState();
+          render(extractState(response).ext);
+        } catch (error) {
+          render(null);
+          text.textContent = '无法读取插件状态';
+        }
+      }
+
+      connectButton.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true;
+        connectButton.disabled = true;
+        try {
+          await window.vokiePlugin.configure({ connect: !enabled });
+        } catch (error) {
+          text.textContent = '设置未能保存，请重试';
+        } finally {
+          busy = false;
+          await refresh();
+        }
+      });
+
+      // Vokie 的插件界面跑在没有弹窗权限的沙箱框里，点了“打开链接”会被
+      // 浏览器层静默丢掉；宿主也没有开放打开浏览器的通道。所以这里改成把
+      // 地址复制到剪贴板，由用户自己粘贴到浏览器。
+      function copyText(value) {
+        const area = document.createElement('textarea');
+        area.value = value;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (error) {
+          copied = false;
+        }
+        document.body.removeChild(area);
+        return copied;
+      }
+
+      async function copyUrl(value) {
+        let copied = copyText(value);
+        if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(value);
+            copied = true;
+          } catch (error) {
+            copied = false;
+          }
+        }
+        return copied;
+      }
+
+      document.querySelectorAll('.link').forEach((row) => {
+        const label = row.querySelector('.link-label');
+        if (!label) return;
+        const original = label.textContent;
+        row.addEventListener('click', async () => {
+          const copied = await copyUrl(row.dataset.url || '');
+          label.textContent = copied ? '已复制' : '复制失败';
+          row.title = row.dataset.url || '';
+          window.setTimeout(() => {
+            label.textContent = original;
+          }, 1600);
+        });
+      });
+
+      refresh();
+      window.setInterval(refresh, 2000);
+    })();
+  </script>
+</body>
+</html>

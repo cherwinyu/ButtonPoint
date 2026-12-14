@@ -1,0 +1,157 @@
+platform	slot	file	consumer	state or family states	local region	local evidence
+windows	surfaces/window-bg	surfaces/window-bg.png	main.qml	normal	window frame	PENDING local assertion
+windows	surfaces/sidebar	surfaces/sidebar.png	main.qml	normal	left navigation behind the rows	PENDING local assertion
+windows	surfaces/titlebar	surfaces/titlebar.png	main.qml	normal	56 px title bar	PENDING local assertion
+windows	navigation/item-normal	navigation/item-normal.png	NavButton.qml	normal	navigation row under selection marker	PENDING local assertion
+windows	navigation/item-hover	navigation/item-hover.png	NavButton.qml	hover	navigation row under selection marker	PENDING local assertion
+windows	navigation/item-selected	navigation/item-selected.png	NavButton.qml	selected	navigation row under selection marker	PENDING local assertion
+windows	controls/button-normal	controls/button-normal.png	CompactButton.qml, host_qt.py	normal	button fill outside label	PENDING local assertion
+windows	controls/button-hover	controls/button-hover.png	CompactButton.qml, host_qt.py	hover	button fill outside label	PENDING local assertion
+windows	controls/button-pressed	controls/button-pressed.png	CompactButton.qml, host_qt.py	pressed	button fill outside label	PENDING local assertion
+windows	controls/button-disabled	controls/button-disabled.png	CompactButton.qml, host_qt.py	disabled	button fill outside label	PENDING local assertion
+windows	controls/primary-normal	controls/primary-normal.png	CompactButton.qml, host_qt.py	normal	primary button fill outside label	PENDING local assertion
+windows	controls/primary-hover	controls/primary-hover.png	CompactButton.qml, host_qt.py	hover	primary button fill outside label	PENDING local assertion
+windows	controls/primary-pressed	controls/primary-pressed.png	CompactButton.qml, host_qt.py	pressed	primary button fill outside label	PENDING local assertion
+windows	controls/primary-disabled	controls/primary-disabled.png	CompactButton.qml, host_qt.py	disabled	primary button fill outside label	PENDING local assertion
+windows	controls/window-button-normal	controls/window-button-normal.png	TitleBarButton.qml	normal	caption button bounds	PENDING local assertion
+windows	controls/window-button-hover	controls/window-button-hover.png	TitleBarButton.qml	hover	caption button bounds	PENDING local assertion
+windows	controls/window-button-pressed	controls/window-button-pressed.png	TitleBarButton.qml	pressed	caption button bounds	PENDING local assertion
+windows	controls/switch-track-off	controls/switch-track-off.png	CompactSwitch.qml	off	track or moving thumb	PENDING local assertion
+windows	controls/switch-track-on	controls/switch-track-on.png	CompactSwitch.qml	on	track or moving thumb	PENDING local assertion
+windows	controls/switch-track-disabled	controls/switch-track-disabled.png	CompactSwitch.qml	disabled	track or moving thumb	PENDING local assertion
+windows	controls/switch-thumb	controls/switch-thumb.png	CompactSwitch.qml	normal	track or moving thumb	PENDING local assertion
+windows	surfaces/card	surfaces/card.png	SectionFrame.qml, DevicePage.qml	normal	card margin and settings row under required text	W-ROW / W-SLICE
+windows	surfaces/dialog	surfaces/dialog.png	SettingsDialog.qml, host_qt.py	normal	dialog inside frame	W-DIALOG (QML)
+windows	surfaces/editor	surfaces/editor.png	ButtonsPage.qml	normal	expanded mapping editor surface	PENDING local assertion
+windows	surfaces/menu	surfaces/menu.png	main.qml	normal	tray popup frame	PENDING local assertion
+windows	surfaces/page	surfaces/page.png	main.qml	normal	current page outside content cards	PENDING local assertion
+windows	surfaces/preview	surfaces/preview.png	MouseControlPreview.qml	normal	preview panel under program animation	PENDING local assertion
+windows	surfaces/phone-panel	surfaces/phone-panel.png	host_qt.py	normal	PhoneWindow surface around its text rows	W-PHONE
+windows	surfaces/phone-list	surfaces/phone-list.png	host_qt.py	normal	PhoneWindow list viewport	W-PHONE (existing local audit)
+windows	surfaces/settings-row	surfaces/settings-row.png	SettingRow.qml	normal	row outside protected label layout	PENDING local assertion
+windows	surfaces/action-bar	surfaces/action-bar.png	ButtonsPage.qml, VoicePage.qml	normal	page action bar around buttons	PENDING local assertion
+windows	controls/field	controls/field.png	CompactTextField.qml, host_qt.py	normal	input field frame	PENDING local assertion
+windows	controls/combo	controls/combo.png	SelectionComboBox.qml	normal	closed combo frame	PENDING local assertion
+windows	controls/tooltip	controls/tooltip.png	CompactToolTip.qml	normal	tooltip around text	W-TIP
+windows	controls/list-normal	controls/list-normal.png	SelectionComboBox.qml, ChipGroup.qml, VoicePage.qml, host_qt.py	normal	list row under its text	PENDING local assertion
+windows	controls/list-hover	controls/list-hover.png	SelectionComboBox.qml, ChipGroup.qml, VoicePage.qml, host_qt.py	hover	list row under its text	PENDING local assertion
+windows	controls/list-selected	controls/list-selected.png	SelectionComboBox.qml, ChipGroup.qml, VoicePage.qml, host_qt.py	selected	list row under its text	PENDING local assertion
+windows	controls/list-disabled	controls/list-disabled.png	SelectionComboBox.qml, ChipGroup.qml, VoicePage.qml, host_qt.py	disabled	list row under its text	PENDING local assertion
+windows	controls/slider-track	controls/slider-track.png	VoicePage.qml	normal	slider track or moving thumb	PENDING local assertion
+windows	controls/slider-thumb	controls/slider-thumb.png	VoicePage.qml	normal	slider track or moving thumb	PENDING local assertion
+windows	controls/checkbox-off	controls/checkbox-off.png	host_qt.py	off	checkbox indicator	PENDING local assertion
+windows	controls/checkbox-on	controls/checkbox-on.png	host_qt.py	on	checkbox indicator	PENDING local assertion
+windows	controls/checkbox-disabled	controls/checkbox-disabled.png	host_qt.py	disabled	checkbox indicator	PENDING local assertion
+windows	controls/radio-off	controls/radio-off.png	ChipGroup.qml, host_qt.py	off	radio indicator	PENDING local assertion
+windows	controls/radio-on	controls/radio-on.png	ChipGroup.qml, host_qt.py	on	radio indicator	PENDING local assertion
+windows	controls/radio-disabled	controls/radio-disabled.png	ChipGroup.qml, host_qt.py	disabled	radio indicator	PENDING local assertion
+windows	mapping/card-normal	mapping/card-normal.png	MappingCard.qml	normal	mapping card frame	PENDING local assertion
+windows	mapping/card-hover	mapping/card-hover.png	MappingCard.qml	hover	mapping card frame	PENDING local assertion
+windows	mapping/card-selected	mapping/card-selected.png	MappingCard.qml	selected	mapping card frame	PENDING local assertion
+windows	mapping/keycap	mapping/keycap.png	MappingCard.qml	normal	mapping card keycap label surround	PENDING local assertion
+windows	mapping/chip-normal	mapping/chip-normal.png	MappingAppsBar.qml	normal	application context chip	PENDING local assertion
+windows	mapping/chip-selected	mapping/chip-selected.png	MappingAppsBar.qml	selected	application context chip	PENDING local assertion
+windows	device/hero-bg	device/hero-bg.png	DevicePage.qml	normal	hero surface behind device	PENDING local assertion
+windows	device/rc003	device/rc003.png	DevicePage.qml, ButtonsPage.qml	normal	remote photo canvas aligned with program hotspots	PENDING local assertion
+windows	device/rc001	device/rc001.png	DevicePage.qml, ButtonsPage.qml	normal	remote photo canvas aligned with program hotspots	PENDING local assertion
+windows	device/chromecast	device/chromecast.png	DevicePage.qml, ButtonsPage.qml	normal	remote photo canvas aligned with program hotspots	PENDING local assertion
+windows	menu/item-normal	menu/item-normal.png	main.qml	normal	tray menu row outside label	PENDING local assertion
+windows	menu/item-hover	menu/item-hover.png	main.qml	hover	tray menu row outside label	PENDING local assertion
+windows	menu/item-disabled	menu/item-disabled.png	main.qml	disabled	tray menu row outside label	PENDING local assertion
+windows	voice/mode-bg	voice/mode-bg.png	native_assets.py	normal	native mode or level DIB exterior around program backing	W-DIB (mode synthetic)
+windows	voice/level-bg	voice/level-bg.png	native_assets.py	normal	native mode or level DIB exterior around program backing	PENDING local assertion
+windows	voice/page-meter-bg	voice/page-meter-bg.png	VoicePage.qml	normal	meter panel frame	PENDING local assertion
+windows	icons/device	icons/device.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/buttons	icons/buttons.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/voice	icons/voice.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/pointer	icons/pointer.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/settings	icons/settings.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/link	icons/link.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/refresh	icons/refresh.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/plus	icons/plus.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/previous	icons/previous.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/next	icons/next.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/chevron-down	icons/chevron-down.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	W-CHEVRON (program fallback)
+windows	icons/chevron-up	icons/chevron-up.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/close	icons/close.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/minimize	icons/minimize.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/maximize	icons/maximize.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/restore	icons/restore.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/external	icons/external.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/check	icons/check.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/help	icons/help.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/move-vertical	icons/move-vertical.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/drag-handle	icons/drag-handle.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+windows	icons/globe	icons/globe.png	SvgIcon.qml	normal	icon box at its device, nav, toolbar, combo, or title host	PENDING local assertion
+android	surfaces/page-bg	surfaces/page-bg.png	MainActivity.kt	normal	outside page panels and foreground controls	PENDING local assertion
+android	surfaces/header	surfaces/header.png	MainActivity.kt	normal	connection header around its controls	A-PAGES (header pixel only)
+android	surfaces/panel	surfaces/panel.png	SkinSettings.kt	normal	appearance interior between rows	A-PANEL
+android	surfaces/dialog	surfaces/dialog.png	SkinVisuals.kt	normal	dialog frame around title and body backing	PENDING local assertion
+android	surfaces/library-group	surfaces/library-group.png	MainActivity.kt	normal	action library group surface	PENDING local assertion
+android	controls/key-normal	controls/key-normal.png	RemoteStyle.kt	normal	action or pointer control label surround	PENDING local assertion
+android	controls/key-pressed	controls/key-pressed.png	RemoteStyle.kt	pressed	action or pointer control label surround	PENDING local assertion
+android	controls/key-disabled	controls/key-disabled.png	RemoteStyle.kt	disabled	action or pointer control label surround	PENDING local assertion
+android	controls/button-normal	controls/button-normal.png	SkinVisuals.kt	normal	button fill outside label backing	A-INK (program text)
+android	controls/button-pressed	controls/button-pressed.png	SkinVisuals.kt	pressed	button fill outside label backing	PENDING local assertion
+android	controls/button-disabled	controls/button-disabled.png	SkinVisuals.kt	disabled	button fill outside label backing	PENDING local assertion
+android	controls/field-normal	controls/field-normal.png	SkinVisuals.kt	normal	input frame around protected field	PENDING local assertion
+android	controls/field-focused	controls/field-focused.png	SkinVisuals.kt	focused	input frame around protected field	PENDING local assertion
+android	surfaces/device-card-normal	surfaces/device-card-normal.png	MainActivity.kt	normal	device card fill around label and icon	PENDING local assertion
+android	surfaces/device-card-selected	surfaces/device-card-selected.png	MainActivity.kt	selected	device card fill around label and icon	PENDING local assertion
+android	surfaces/library-divider	surfaces/library-divider.png	MainActivity.kt	normal	library section divider	PENDING local assertion
+android	surfaces/notice	surfaces/notice.png	MainActivity.kt	normal	notification background around text	PENDING local assertion
+android	controls/list-normal	controls/list-normal.png	SkinSettings.kt	normal	installed skin row around name and actions	PENDING local assertion
+android	controls/list-selected	controls/list-selected.png	SkinSettings.kt	selected	installed skin row around name and actions	PENDING local assertion
+android	direction/ring-normal	direction/ring-normal.png	DirectionRing.kt	normal	annulus or active sector	A-RING
+android	direction/ring-pressed	direction/ring-pressed.png	DirectionRing.kt	pressed	annulus or active sector	A-RING
+android	direction/ring-disabled	direction/ring-disabled.png	DirectionRing.kt	disabled	annulus or active sector	PENDING local assertion
+android	direction/well	direction/well.png	DirectionRing.kt	normal	center well behind the cap	A-RING
+android	direction/arrow-up	direction/arrow-up.png	DirectionRing.kt	normal	anchored directional mark at its individual position	PENDING local assertion
+android	direction/arrow-left	direction/arrow-left.png	DirectionRing.kt	normal	anchored directional mark at its individual position	PENDING local assertion
+android	direction/arrow-right	direction/arrow-right.png	DirectionRing.kt	normal	anchored directional mark at its individual position	PENDING local assertion
+android	direction/arrow-down	direction/arrow-down.png	DirectionRing.kt	normal	anchored directional mark at its individual position	PENDING local assertion
+android	direction/stick-cap-normal	direction/stick-cap-normal.png	DirectionRing.kt	normal	moving cap and program outline	PENDING local assertion
+android	direction/stick-cap-pressed	direction/stick-cap-pressed.png	DirectionRing.kt	pressed	moving cap and program outline	PENDING local assertion
+android	direction/stick-cap-disabled	direction/stick-cap-disabled.png	DirectionRing.kt	disabled	moving cap and program outline	PENDING local assertion
+android	touchpad/surface	touchpad/surface.png	MainActivity.kt	normal	touchpad drawing area	PENDING local assertion
+android	dock/background	dock/background.png	RemoteStyle.kt	normal	dock outside voice and send buttons	PENDING local assertion
+android	dock/voice-normal	dock/voice-normal.png	MainActivity.kt	normal	voice row outside text and glyph backing	PENDING local assertion
+android	dock/voice-active	dock/voice-active.png	MainActivity.kt	active	voice row outside text and glyph backing	PENDING local assertion
+android	dock/voice-disabled	dock/voice-disabled.png	MainActivity.kt	disabled	voice row outside text and glyph backing	PENDING local assertion
+android	dock/send-normal	dock/send-normal.png	MainActivity.kt	normal	send row outside text and glyph backing	PENDING local assertion
+android	dock/send-pressed	dock/send-pressed.png	MainActivity.kt	pressed	send row outside text and glyph backing	PENDING local assertion
+android	dock/send-disabled	dock/send-disabled.png	MainActivity.kt	disabled	send row outside text and glyph backing	PENDING local assertion
+android	dock/connect-normal	dock/connect-normal.png	MainActivity.kt	normal	header connect button surround	PENDING local assertion
+android	dock/connect-pressed	dock/connect-pressed.png	MainActivity.kt	pressed	header connect button surround	PENDING local assertion
+android	dock/connect-disabled	dock/connect-disabled.png	MainActivity.kt	disabled	header connect button surround	PENDING local assertion
+android	dock/stop-normal	dock/stop-normal.png	MainActivity.kt	normal	stop button frame and program stop mark	PENDING local assertion
+android	dock/stop-pressed	dock/stop-pressed.png	MainActivity.kt	pressed	stop button frame and program stop mark	PENDING local assertion
+android	dock/stop-disabled	dock/stop-disabled.png	MainActivity.kt	disabled	stop button frame and program stop mark	PENDING local assertion
+android	dock/tab-normal	dock/tab-normal.png	RemoteStyle.kt	normal	top tab below connection header	PENDING local assertion
+android	dock/tab-selected	dock/tab-selected.png	RemoteStyle.kt	selected	top tab below connection header	PENDING local assertion
+android	icons/nav-direction	icons/nav-direction.png	RemoteStyle.kt	normal	top navigation icon at regular font scale	PENDING local assertion
+android	icons/nav-touchpad	icons/nav-touchpad.png	RemoteStyle.kt	normal	top navigation icon at regular font scale	PENDING local assertion
+android	icons/nav-library	icons/nav-library.png	RemoteStyle.kt	normal	top navigation icon at regular font scale	PENDING local assertion
+android	icons/nav-devices	icons/nav-devices.png	RemoteStyle.kt	normal	top navigation icon at regular font scale	PENDING local assertion
+android	icons/computer	icons/computer.png	MainActivity.kt, RemoteStyle.kt	normal	center of target card emblem	PENDING local assertion
+android	icons/mic	icons/mic.png	MainActivity.kt, RemoteStyle.kt	normal	voice glyph box beside label	A-MIC (program fallback)
+android	icons/send	icons/send.png	MainActivity.kt, RemoteStyle.kt	normal	send glyph box beside label	PENDING local assertion
+android	icons/stop	icons/stop.png	MainActivity.kt, RemoteStyle.kt	normal	program stop marker over artwork	A-STOP (semantic overlay)
+android	controls/switch-track-off	controls/switch-track-off.png	SkinVisuals.kt	off	switch track or thumb	PENDING local assertion
+android	controls/switch-track-on	controls/switch-track-on.png	SkinVisuals.kt	on	switch track or thumb	PENDING local assertion
+android	controls/switch-track-disabled	controls/switch-track-disabled.png	SkinVisuals.kt	disabled	switch track or thumb	PENDING local assertion
+android	controls/switch-thumb	controls/switch-thumb.png	SkinVisuals.kt	normal, disabled	switch track or thumb	PENDING local assertion
+android	controls/switch-thumb-disabled	controls/switch-thumb-disabled.png	SkinVisuals.kt	disabled	switch track or thumb	PENDING local assertion
+android	controls/radio-off	controls/radio-off.png	SkinVisuals.kt	off	radio backing and program checked mark	PENDING local assertion
+android	controls/radio-on	controls/radio-on.png	SkinVisuals.kt	on	radio backing and program checked mark	PENDING local assertion
+android	controls/radio-disabled	controls/radio-disabled.png	SkinVisuals.kt	disabled	radio backing and program checked mark	PENDING local assertion
+android	controls/slider-track	controls/slider-track.png	MainActivity.kt	normal, disabled	slider track or thumb in actual device setting	PENDING local assertion
+android	controls/slider-thumb	controls/slider-thumb.png	MainActivity.kt	normal, disabled	slider track or thumb in actual device setting	PENDING local assertion
+android	controls/slider-track-disabled	controls/slider-track-disabled.png	MainActivity.kt	disabled	slider track or thumb in actual device setting	PENDING local assertion
+android	controls/slider-thumb-disabled	controls/slider-thumb-disabled.png	MainActivity.kt	disabled	slider track or thumb in actual device setting	PENDING local assertion
+windows	palette	palette.png	Tokens.qml, host_qt.py	normal	program colors across consumers	PENDING local assertion
+android	palette	palette.png	RemoteStyle.kt, SkinVisuals.kt	normal	program colors across consumers	PENDING local assertion
+windows	app/icon	app/icon.png	main.qml, qt_settings_app.py	normal	window mark and icon	EVA 08 integration (taskbar needs live QA)
+windows	app/title	app/title.png	ClickPilotWordmark.qml	normal	visible title bar	EVA 08 integration (taskbar needs live QA)
+windows	app/taskbar	app/taskbar.png	qt_settings_app.py	normal	Windows taskbar icon	EVA 08 integration (taskbar needs live QA)
+windows	app/badge	app/badge.png	taskbar_art.py	normal	native taskbar overlay	EVA 08 integration (taskbar needs live QA)

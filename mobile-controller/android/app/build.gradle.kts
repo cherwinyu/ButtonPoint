@@ -1,0 +1,105 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+val realtimeQa = providers.gradleProperty("clickpilotRealtimeQa").orNull == "true"
+val axonPointer = providers.gradleProperty("clickpilotAxonPointer").map { it.toBooleanStrict() }.orElse(false)
+val publicSource = rootProject.file("../../.clickpilot-public-source").isFile
+val skinAssets = layout.buildDirectory.dir("generated/clickPilotSkinAssets")
+val prepareSkinAssets by tasks.registering(Sync::class) {
+    val registry = rootProject.file("../../apps/windows/rc003/src/motedeck/assets/skin-spec/registry-v1.json")
+    val template = rootProject.file("../../skin-spec/bundled/ClickPilot-Skin-Template-Android.zip")
+    val windowsTemplate = rootProject.file("../../skin-spec/bundled/ClickPilot-Skin-Template-Windows.zip")
+    val eva08 = rootProject.file("../../skin-spec/examples/ClickPilot-Skin-EVA-08-Android.clickpilotskin")
+    val eva08Sharing = rootProject.file("../../skin-spec/examples/ClickPilot-Skin-EVA-08-Dual.clickpilotskin")
+    val sources = listOf(registry, template, windowsTemplate) + if (publicSource) emptyList() else listOf(eva08, eva08Sharing)
+    from(sources) { into("skin-spec") }
+    into(skinAssets)
+    doFirst {
+        check(sources.all { it.isFile }) { "Required ClickPilot skin inputs are missing" }
+    }
+}
+
+android {
+    namespace = "com.clickpilot.mobile"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "com.clickpilot.mobile"
+        manifestPlaceholders["clickPilotLabel"] = "ClickPilot Mobile"
+        minSdk = 26
+        targetSdk = 35
+        buildConfigField("boolean", "AXON_POINTER_CANDIDATE", axonPointer.get().toString())
+        buildConfigField("boolean", "AXON_STOP_QA", "false")
+        buildConfigField("boolean", "PRIVATE_BUILTIN_SKINS", (!publicSource).toString())
+        versionCode = 33
+        versionName = "0.2.20-prototype"
+    }
+    buildTypes {
+        debug {
+            buildConfigField("boolean", "AXON_STOP_QA", providers.gradleProperty("clickpilotAxonStopQa")
+                .map { it.toBooleanStrict() }.orElse(false).get().toString())
+            // Local and CI previews must not claim the production package ID.
+            applicationIdSuffix = if (realtimeQa) ".realtimeqa76" else ".debug"
+            versionNameSuffix = if (axonPointer.get()) "-axon-dev" else "-dev"
+            manifestPlaceholders["clickPilotLabel"] = if (realtimeQa) "ClickPilot Realtime QA" else "@string/debug_app_name"
+        }
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    bundle.language.enableSplit = false
+    testOptions.unitTests.isIncludeAndroidResources = true
+    testOptions.unitTests.all {
+        val fixtures = rootProject.file("../../skin-spec/fixtures")
+        val dualEva08 = rootProject.file("../../skin-spec/examples/ClickPilot-Skin-EVA-08-Dual.clickpilotskin")
+        it.systemProperty("clickpilot.skin.fixtures", fixtures.absolutePath)
+        it.inputs.files(fileTree(fixtures))
+        if (!publicSource) {
+            it.systemProperty("clickpilot.skin.dualEva08", dualEva08.absolutePath)
+            it.inputs.file(dualEva08)
+        }
+    }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = "17" }
+    sourceSets["main"].assets.srcDir(rootProject.file("../../apps/windows/rc003/src/motedeck/mobile_controller/shared"))
+    sourceSets["main"].assets.srcDir(skinAssets)
+}
+tasks.named("preBuild") { dependsOn(prepareSkinAssets) }
+
+if (publicSource) {
+    val verifyPublicDistribution by tasks.registering(Exec::class) {
+        val publicRoot = rootProject.file("../..")
+        val python = providers.environmentVariable("CLICKPILOT_PYTHON")
+            .orElse(if (System.getProperty("os.name").startsWith("Windows")) "python.exe" else "python3")
+        workingDir(publicRoot)
+        commandLine(python.get(), publicRoot.resolve("tools/check_public_source.py").absolutePath)
+    }
+    tasks.matching { it.name.matches(Regex("(package|sign)(Debug|Release)(Bundle)?")) }.configureEach {
+        dependsOn(verifyPublicDistribution)
+    }
+}
+
+val lockedApplicationClasspaths = setOf(
+    "debugCompileClasspath", "debugRuntimeClasspath",
+    "debugUnitTestCompileClasspath", "debugUnitTestRuntimeClasspath",
+    "releaseCompileClasspath", "releaseRuntimeClasspath",
+)
+configurations.configureEach {
+    if (name in lockedApplicationClasspaths) {
+        resolutionStrategy.activateDependencyLocking()
+    }
+}
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2025.04.01"))
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+}

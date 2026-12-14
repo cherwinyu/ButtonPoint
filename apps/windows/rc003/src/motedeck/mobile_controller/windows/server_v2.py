@@ -1,0 +1,251 @@
+"""Continuous v2 accept. Each connection has its own decoder, session, and queue."""
+
+from __future__ import annotations
+
+import socket
+import threading
+import time
+
+from ..control.protocol_v2 import SERVICE_UUID, Decoder, ProtocolError, canonical_address
+from .control_service import ControlService
+
+__all__ = ["SERVICE_UUID", "ServerV2", "SocketStream", "adapt_stream", "release_stream"]
+
+
+def release_stream(stream) -> None:
+    """Unblock a connection's reads and writes. Production and tests share this closer."""
+
+    wake = getattr(stream, "release_readers", None)
+    if callable(wake):
+        wake()
+        return
+    conn = getattr(stream, "conn", None)
+    if conn is not None:
+        try:
+            conn.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        try:
+            conn.close()
+        except OSError:
+            pass
+        return
+    close = getattr(stream, "close", None)
+    if callable(close):
+        try:
+            close()
+        except OSError:
+            pass
+
+
+def adapt_stream(stream):
+    """Accepted sockets and test doubles close through the same adapter."""
+
+    if isinstance(stream, socket.socket):
+        return SocketStream(stream)
+    return stream
+
+
+class SocketStream:
+    def __init__(self, conn) -> None:
+        self.conn = conn
+
+    def recv(self, size):
+        try:
+            return self.conn.recv(size)
+        except OSError:
+            return b""
+
+    def sendall(self, data) -> None:
+        self.conn.sendall(data)
+
+    def close(self) -> None:
+        release_stream(self)
+
+
+class ServerV2:
+    def __init__(self, service: ControlService, *, clock=time.monotonic) -> None:
+        self.service = service
+        self.clock = clock
+        self.sessions = []
+        self._stop = threading.Event()
+        self._thread = None
+        self._listener = None
+
+    def start(self, listener) -> None:
+        if self._thread is not None:
+            raise RuntimeError("already_started")
+        self._listener = listener
+        listener.listen()
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._accept, name="clickpilot-mobile-v2", daemon=True)
+        self._thread.start()
+
+    def close(self) -> None:
+        self._stop.set()
+        listener = self._listener
+        if listener is not None:
+            try:
+                listener.close()
+            except OSError:
+                pass
+        for session in list(self.sessions):
+            session.close()
+
+    def open(self, stream, phone_id: str) -> "Session":
+        session = Session(self, stream, canonical_address(phone_id))
+        self.sessions.append(session)
+        return session
+
+    def _accept(self) -> None:
+        while not self._stop.is_set():
+            try:
+                stream, phone = self._listener.accept()
+            except TimeoutError:
+                continue
+            except OSError:
+                if self._stop.is_set():
+                    return
+                continue
+            try:
+                phone_id = canonical_address(phone)
+            except ProtocolError:
+                try:
+                    stream.close()
+                except OSError:
+                    pass
+                continue
+            session = self.open(adapt_stream(stream), phone_id)
+            threading.Thread(
+                target=session.run, name=f"clickpilot-v2-{phone_id}", daemon=True
+            ).start()
+
+
+class Session:
+    def __init__(self, server: ServerV2, stream, phone_id: str) -> None:
+        self.server = server
+        self.stream = stream
+        self.phone_id = phone_id
+        self.decoder = Decoder()
+        self.link = None
+        self._closed = False
+        self._running = False
+        self._local_stop = threading.Event()
+
+    def pump(self) -> None:
+        while not self._closed:
+            try:
+                chunk = self.stream.recv(8192)
+            except (BlockingIOError, TimeoutError):
+                return
+            if not chunk:
+                self.close()
+                return
+            try:
+                frames = self.decoder.feed(chunk)
+            except ProtocolError:
+                self.close()
+                return
+            for message in frames:
+                self._dispatch(message)
+            if not frames:
+                return
+
+    def run(self) -> None:
+        """Block in recv. A side thread still applies leases and the single writer."""
+
+        self._running = True
+        self._local_stop = threading.Event()
+        self._deadline = threading.Thread(target=self._apply_deadlines, name="clickpilot-v2-deadline", daemon=True)
+        self._writer = threading.Thread(target=self._write_queued, name="clickpilot-v2-writer", daemon=True)
+        self._deadline.start()
+        self._writer.start()
+        try:
+            while not self._closed and not self.server._stop.is_set():
+                try:
+                    chunk = self.stream.recv(8192)
+                except TimeoutError:
+                    continue
+                except OSError:
+                    self.close()
+                    return
+                if not chunk:
+                    self.close()
+                    return
+                try:
+                    frames = self.decoder.feed(chunk)
+                except ProtocolError:
+                    self.close()
+                    return
+                for message in frames:
+                    self._dispatch(message)
+                    if self._closed:
+                        return
+        except Exception:
+            self.close()
+        finally:
+            self._local_stop.set()
+            if self.link is not None:
+                self.link.wake.set()
+            for thread in (getattr(self, "_writer", None), getattr(self, "_deadline", None)):
+                if thread is not None and thread is not threading.current_thread():
+                    thread.join(1)
+
+    def _closed_by_service(self) -> None:
+        self._local_stop.set()
+        release_stream(self.stream)
+
+    def _apply_deadlines(self) -> None:
+        while not self._closed and not self._local_stop.is_set():
+            try:
+                self.server.service.pump_deadlines()
+            except Exception:
+                return
+            self._local_stop.wait(0.01)
+
+    def _write_queued(self) -> None:
+        while not self._closed and not self._local_stop.is_set():
+            link = self.link
+            if link is None:
+                self._local_stop.wait(0.01)
+                continue
+            link.writer_active = True
+            link.wake.wait(0.05)
+            try:
+                self.server.service.flush_link(link)
+            except Exception:
+                self.close()
+                return
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        if self.link is not None:
+            self.server.service.close_link(self.link)
+        release_stream(self.stream)
+
+    def _dispatch(self, message: dict) -> None:
+        service = self.server.service
+        try:
+            if self.link is None:
+                if message.get("type") != "hello":
+                    self.close()
+                    return
+                self.link = service.accept_hello(self.phone_id, message)
+                self.link.deliver = self.stream.sendall
+                self.link.on_close = self._closed_by_service
+                self.link.writer_active = self._running
+                if self._running:
+                    self.link.wake.set()
+                else:
+                    service.flush_link(self.link)
+                if self.link.closed:
+                    self.close()
+                return
+            service.receive(self.link, message)
+        except ProtocolError:
+            self.close()
+            return
+        if self.link is not None and not self.link.writer_active:
+            service.flush_link(self.link)

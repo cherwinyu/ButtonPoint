@@ -1,0 +1,34 @@
+.build/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+apps/windows/rc003/build/cython-stage/
+apps/windows/rc003/build/cython-work/
+
+# Local project-control records are not part of the public source release.
+/docs/**
+!/docs/README.md
+!/docs/guides/
+!/docs/guides/*.md
+!/docs/development/
+!/docs/development/*.md
+!/docs/development/modules/
+!/docs/development/modules/*.md
+!/docs/history/
+!/docs/history/README.md
+!/docs/history/audits/
+!/docs/history/audits/*.md
+!/docs/history/upstream/
+!/docs/history/upstream/*.md
+!/docs/history/upstream/*.tsv
+!/docs/history/validation/
+!/docs/history/validation/*.md
+!/docs/screenshots/
+!/docs/screenshots/*.png
+!/docs/screenshots/*.jpg
+
+# Local QA records and source backup stay outside version control.
+/ClickPilot-QA/
+/clickpilot-voice-fix-20261116-1913/

@@ -1,0 +1,113 @@
+ClickPilot skin templates / ClickPilot 皮肤模板
+=============================================
+
+ENGLISH
+
+1. Save the official Windows, Android or dual-platform ZIP. Extract it.
+2. Open guides/windows-map.png or guides/android-map.png and subsequent map
+   pages. The guides/*-page-*.png diagrams locate common artwork in the app.
+   guides/slots.tsv lists each file's on-screen location, drawing component,
+   size, scaling rule, safe area, and state. The semantic_policy column
+   identifies text, focus, and status marks drawn by the program.
+   The untouched template uses transparent canvases so the application draws
+   its original look, including the original remote photos. The atlas shows
+   example artwork. Replace one canvas to override only that slot. The approved
+   RC003 photo starter is in guides/approved-photo-starter/ (Windows); align it
+   with the hotspot guide before replacing device/rc003.png.
+3. Choose a PNG under windows/light, windows/dark, android/light or
+   android/dark. Open it in Photoshop, GIMP, Paint.NET or a phone image editor
+   with PNG and alpha support. Replace the same file at the original canvas
+   size. Use static sRGB PNG with transparency where needed. Program text,
+   input areas, and connection and recording state are drawn separately.
+4. Leave skin.json in place. Keep the base state (usually normal, off for
+   switches/radios) if you include its state variations. To ship a partial
+   skin, remove the other PNG files or platform folders. Keep at least one
+   base PNG or valid palette.png on each platform you want to support.
+   A Windows package can also contain only a window title.
+5. Compress all extracted contents, or the single folder enclosing them, as
+   ZIP. On Windows use Compress to ZIP or choose ZIP in the 7-Zip dialog.
+   On Android use your file manager's ZIP/compress command. Select .zip in
+   ClickPilot, or use the equivalent .clickpilotskin extension.
+6. Open Appearance and skins in Windows Settings or in Android's Devices
+   settings. Pick Import skin, select the ZIP and inspect the result.
+   Select an installed skin and Apply. For a same-name update, choose Replace
+   or Save separately. Use Update to target a selected entry explicitly.
+   Use Previous version to recover the previous revision or Restore default
+   to return to the built-in appearance. Delete after switching away.
+7. For colors, copy the matching palette.png from guides/optional-palettes/
+   into the platform/theme folder. See guides/palette-guide.png. Each of palette.png's sixteen
+   32 × 32 cells must be opaque and a uniform sRGB color. The app reports
+   cells that fail contrast. Use guides/nine-slice.png when painting edges.
+   Keep remote buttons aligned with guides/hotspots-*.png and keep Android's
+   arrows centered on their own images. Guide marks belong only in guides/.
+8. Windows has four optional PNGs under each theme's app/ folder. Use icon.png
+   (128 × 128), title.png (512 × 128), taskbar.png (128 × 128), and badge.png
+   (64 × 64). Blank images use the fallback appearance. Import the entire
+   package to apply these images. To set the Windows caption as well, add
+   "appearance":{"windows":{"windowTitle":"ClickPilot Control Room"}} to
+   skin.json as another root field. Use plain text up to 80 characters. The caption
+   is used by Windows. The visible title bar shows usable art for its theme,
+   then the caption text, then the built-in wordmark.
+   "editorial":true in the same Windows object selects the editorial
+   device page for themes that supply a palette.
+
+Troubleshooting:
+- No usable assets: check windows/ or android/, light/dark, and the exact
+  filenames. Include a normal or off image when using its states.
+- Missing or invalid manifest: copy skin.json again and make a ZIP with only
+  one enclosing folder at most.
+- Wrong image size or corrupt PNG: reopen the original file, set its canvas
+  back to the documented size and export a static PNG. Pick sRGB in the editor.
+- Unsafe or duplicate paths: remove nested archives, shortcuts and duplicate
+  paths ignoring case. Compress again. Ordinary folder entries are allowed.
+- Appearance fails to apply: the previous appearance is kept. Try Restore
+  default and retry the import. A restart can recover damaged installed files.
+
+简体中文
+
+1. 下载 Windows、Android 或双端官方模板 ZIP 并解压。
+2. 打开 guides/windows-map.png 或 guides/android-map.png 及后续标注图。
+   guides/*-page-*.png 是分页面位置图。guides/slots.tsv 列出全部素材文件、
+   界面位置、绘制组件、尺寸、缩放、安全区和状态。semantic_policy 列说明
+   哪些文字、焦点和状态标记由程序绘制。
+   未编辑的透明画布会保留程序原版绘制及遥控器照片。图集展示的是参考画法。
+   单独替换一张画布即可自定义该槽位。已授权的 RC003 照片见
+   guides/approved-photo-starter/，替换前请核对热点位置。
+3. 在 windows/light、windows/dark、android/light、android/dark 中找到对应
+   PNG。用 Photoshop、GIMP、Paint.NET 或支持 PNG 和透明度的手机绘图软件编辑。
+   保留文件名、路径和画布尺寸，以静态 sRGB PNG 导出。文字、操作热区、实际连接和
+   录音状态继续由程序绘制。
+4. 保留原始 skin.json。使用状态图时保留其基础图，通常是 normal，开关及单选是
+   off。可删除不使用的平台目录或图片，但本平台须保留至少一张基础图或有效色卡。
+   Windows 也可导入仅包含窗口标题的皮肤包。
+5. 把解压内容或唯一一层外层文件夹压缩成 ZIP。Windows 可用系统的 ZIP 压缩菜单，
+   或在 7-Zip 中选择 ZIP。Android 可用文件管理器的压缩功能。
+6. 在 Windows 设置或 Android 的设备设置中打开“外观与皮肤”，选择“导入皮肤”
+   后检查反馈。已安装皮肤可选择并应用。“更新”会指定更新所选皮肤。同名时可选择
+   “替换已有”或“另存新皮肤”。可恢复上一版本或恢复默认外观。先切换再删除。
+7. 修改颜色时，先从 guides/optional-palettes/ 复制对应平台和主题的 palette.png
+   到运行目录。色卡的 16 格各为 32 × 32px，须为不透明纯色。参考 guides/palette-guide.png
+   并按提示调整对比度。参考 guides/nine-slice.png 绘制边缘，参考热点图保持遥控器
+   按键位置，箭头在各自的画布中居中。标注图请保留在 guides/ 中。
+8. Windows 每套深浅素材的 app/ 目录可放四张图片：icon.png (128 × 128)、
+   title.png (512 × 128)、taskbar.png (128 × 128) 和 badge.png (64 × 64)。
+   透明占位图会使用回退外观。将素材随整个皮肤包导入。如需自定义 Windows
+   窗口标题，可在 skin.json 根对象增加
+   "appearance":{"windows":{"windowTitle":"ClickPilot 控制室"}}。系统窗口标题使用该文字。
+   可见标题栏优先显示当前主题可用的标题图，其次显示窗口标题文字，最后显示默认字标。
+   标题使用不超过 80 个字符的单行纯文本。
+   在同一个 windows 对象加入 "editorial":true，可让提供色卡的主题
+   使用编辑式设备页外观。
+
+常见问题：
+- 无可用素材：核对平台、浅深色目录和文件名，并加入 normal 或 off 基础图。
+- 清单错误：重新复制原始 skin.json，确认 ZIP 最多有一层外包装目录。
+- 图片无法识别或尺寸错误：恢复原画布尺寸并重新导出静态 sRGB PNG。
+- 不安全或重复路径：移除嵌套压缩包、快捷方式和忽略大小写后重名的文件，再压缩。
+- 应用失败：当前外观保留，可先恢复默认再重试。若已安装文件损坏，可重新启动应用。
+
+ClickPilot contributors. The programmatically drawn template and example art
+are covered by GPL-3.0-only. See LICENSE.txt. Remote artwork uses schematic
+drawings from ClickPilot's normalized hotspot data. Device names identify
+compatibility. The ClickPilot brand and third-party marks remain protected.
+Project / 项目: ClickPilot
