@@ -10,8 +10,8 @@ PowerShell script is what actually gates a real Windows build.
 import ast
 import hashlib
 import re
-import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -289,17 +289,30 @@ class NoElevationOrAutoDriverTests(unittest.TestCase):
 
 
 class NoBinariesCommittedTests(unittest.TestCase):
+    @staticmethod
+    def _tracked_rc003_paths(repository_root):
+        paths = subprocess.run(
+            ["git", "ls-files", "-z", "--", "apps/windows/rc003"],
+            cwd=repository_root, check=True, capture_output=True,
+        ).stdout.decode("utf-8")
+        return paths.removesuffix("\0").split("\0") if paths else []
+
+    def test_tracked_path_protocol_preserves_chinese_with_git_quoting_enabled(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            name = "apps/windows/rc003/语音 测试.exe"
+            path = root / name
+            path.parent.mkdir(parents=True)
+            path.touch()
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "core.quotePath", "true"], cwd=root, check=True)
+            subprocess.run(["git", "add", "--", "apps/windows/rc003"], cwd=root, check=True)
+            self.assertEqual(self._tracked_rc003_paths(root), [name])
+
     def test_no_forbidden_binary_extensions_under_rc003(self):
         rc003_root = _PACKAGE_ROOT.parents[1]
         repository_root = rc003_root.parents[2]
-        tracked = subprocess.run(
-            ["git", "ls-files", "--", "apps/windows/rc003"],
-            cwd=repository_root,
-            env=os.environ.copy(),
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout.splitlines()
+        tracked = self._tracked_rc003_paths(repository_root)
         self.assertTrue(tracked, "private RC003 tracked-file scan must not be empty")
         self.assertIn("apps/windows/rc003/src/motedeck/config.py", tracked)
         allowed_playback = "apps/windows/rc003/src/motedeck/playback_unmute_sink.dll"

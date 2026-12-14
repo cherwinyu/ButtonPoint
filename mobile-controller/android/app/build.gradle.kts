@@ -32,8 +32,8 @@ android {
         buildConfigField("boolean", "AXON_POINTER_CANDIDATE", axonPointer.get().toString())
         buildConfigField("boolean", "AXON_STOP_QA", "false")
         buildConfigField("boolean", "PRIVATE_BUILTIN_SKINS", (!publicSource).toString())
-        versionCode = 33
-        versionName = "0.2.20-prototype"
+        versionCode = 34
+        versionName = "0.2.21-prototype"
     }
     buildTypes {
         debug {

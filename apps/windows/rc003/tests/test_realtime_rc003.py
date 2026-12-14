@@ -5,7 +5,7 @@ import threading
 import unittest
 from unittest import mock
 
-from motedeck import realtime_rc003
+from motedeck import app_voice_config, ime_capture_switch, realtime_rc003
 from motedeck.atvv_session import AudioStarted, AudioStopped, MicButtonPressed
 from motedeck.mobile_controller.windows.voice import VoiceError
 
@@ -272,6 +272,108 @@ class ApplicationEntryTests(wiring._AppWiringTestCase):
         app._on_control_event(AudioStopped())
         self.assertEqual(len(self.core.jobs), 1)
         self.assertEqual(self.core.jobs[0].ends, [False])
+
+    def _schedule_previous_route_restore(self):
+        snapshot = ime_capture_switch.CaptureSnapshot(
+            cable_endpoint="test-cable", restore_roles={123: {"console"}},
+        )
+        self.app._ime_capture_snapshot = snapshot
+        with mock.patch.object(app_voice_config.threading, "Timer", side_effect=
+                               lambda _seconds, callback: wiring._ManualTimer(callback)) as timer:
+            self.assertTrue(self.app._defer_ime_capture_restore_locked())
+        self.assertEqual(timer.call_args.args[0], 2.0)
+        return snapshot, self.app._ime_capture_restore_timer
+
+    def _restore_previous_route(self, timer):
+        restore = type(self.app)._restore_ime_capture_switch_locked.__get__(self.app)
+        result = ime_capture_switch.ProcessSwitchResult(123, "qa", True, "ok", (("console", "ok"),))
+        with mock.patch.object(self.app, "_restore_ime_capture_switch_locked", restore), \
+                mock.patch.object(ime_capture_switch, "restore_ime_capture",
+                                  return_value=([123], [], [result])):
+            timer.fire()
+
+    def test_restore_wait_rejects_current_gesture_even_after_callback_succeeds(self):
+        app = self.app
+        snapshot, timer = self._schedule_previous_route_restore()
+        with mock.patch.object(app._voice_mode_toast, "show") as toast, \
+                mock.patch.object(app._voice_shortcut, "apply") as legacy_key, \
+                mock.patch.object(app._voice_audio, "open") as legacy_output:
+            app._on_button_event("mic", True)
+            owner = app._voice_press_snapshot.owner
+            app._on_control_event(MicButtonPressed())
+            app._on_button_event("mic", True)
+            app._on_pcm_frame([42])
+            toast.assert_called_once()
+            self.assertIn("上一段仍在收尾", toast.call_args.args[0])
+            self.assertIs(app._ime_capture_snapshot, snapshot)
+            self.assertIs(app._ime_capture_restore_timer, timer)
+            self.assertEqual(self.core.jobs, [])
+            self._restore_previous_route(timer)
+            self.assertIsNone(app._ime_capture_snapshot)
+            self.assertIsNone(app._ime_capture_restore_timer)
+            app._on_control_event(MicButtonPressed())
+            app._on_button_event("mic", True)
+            self.assertEqual(self.core.jobs, [])
+            app._on_button_event("mic", False)
+            app._on_button_event("mic", True)
+            self.assertIsNot(app._voice_press_snapshot.owner, owner)
+            self.assertEqual(len(self.core.jobs), 1)
+            self.assertEqual(self.core.jobs[0].pcm, [])
+            legacy_key.assert_not_called()
+            legacy_output.assert_not_called()
+
+    def test_restore_failure_keeps_route_debt_and_rejects_old_ble_callback(self):
+        app = self.app
+        snapshot, timer = self._schedule_previous_route_restore()
+        old_generation = app._ble_callback_generation
+        with mock.patch.object(app, "_restore_ime_capture_switch_locked", return_value=False):
+            app._on_control_event(MicButtonPressed(), _ble_generation=old_generation)
+            self.assertIsNotNone(app._voice_press_snapshot.owner)
+            timer.fire()
+        self.assertIs(app._ime_capture_snapshot, snapshot)
+        self.assertFalse(app._accept_ble_events)
+        self.assertGreater(app._ble_callback_generation, old_generation)
+        app._on_control_event(MicButtonPressed(), _ble_generation=old_generation)
+        self.assertEqual(self.core.jobs, [])
+
+    def test_cancelled_restore_does_not_release_route_or_admit_new_gesture(self):
+        app = self.app
+        snapshot, timer = self._schedule_previous_route_restore()
+        app._config["voice_cycle_toast_theme"] = wiring.config.VOICE_CYCLE_TOAST_OFF
+        with mock.patch.object(app._voice_mode_toast, "show") as toast, \
+                mock.patch.object(app, "_restore_ime_capture_switch_locked", return_value=False) as restore:
+            app._on_button_event("mic", True)
+            app._cancel_deferred_ime_capture_restore_locked()
+            timer.callback()
+            restore.assert_not_called()
+            self.assertIs(app._ime_capture_snapshot, snapshot)
+            app._on_button_event("mic", False)
+            app._on_button_event("mic", True)
+            self.assertEqual(self.core.jobs, [])
+            toast.assert_not_called()
+
+    def test_notice_failure_does_not_admit_or_repeat_rejected_press(self):
+        app = self.app
+        self._schedule_previous_route_restore()
+        with mock.patch.object(app._voice_mode_toast, "show", side_effect=RuntimeError) as toast:
+            app._on_button_event("mic", True)
+            app._on_control_event(MicButtonPressed())
+            toast.assert_called_once()
+        self.assertEqual(self.core.jobs, [])
+
+    def test_delayed_classifier_cannot_restart_rejected_press_after_restore(self):
+        app = self.app
+        timers = self._enable_tap_classifier()
+        app._on_button_event("mic", True)
+        classifier = timers.pop(0)
+        _snapshot, restore_timer = self._schedule_previous_route_restore()
+        with mock.patch.object(app._voice_mode_toast, "show") as toast:
+            classifier.fire()
+            toast.assert_called_once()
+            self.assertEqual(self.core.jobs, [])
+            self._restore_previous_route(restore_timer)
+            classifier.callback()
+            self.assertEqual(self.core.jobs, [])
 
     def test_input_shutdown_revokes_real_candidate_and_rejects_stale_pcm(self):
         app = self.app

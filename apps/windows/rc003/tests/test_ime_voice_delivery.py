@@ -11,6 +11,7 @@ import math
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 from motedeck import app as app_module
 from motedeck import bridge_runtime_status
@@ -470,6 +471,7 @@ class _BlockingPlaybackSink:
         self.close_calls = 0
         self._gate = threading.Event()
         self._write_started = threading.Event()
+        self.timed_out = threading.Event()
 
     def allow(self):
         self._gate.set()
@@ -478,6 +480,7 @@ class _BlockingPlaybackSink:
         self._write_started.set()
         self.timeline.append(("write_wait", tuple(samples)))
         if not self._gate.wait(3.0):
+            self.timed_out.set()
             raise TimeoutError("blocking sink was not released")
         self.write_calls.append(samples)
         self.timeline.append(("written", tuple(samples)))
@@ -499,6 +502,21 @@ class ImeVoiceDeliveryReviewBTests(_ImeVoiceSimulationTiming, _app_wiring.VoiceR
             flush.join(timeout)
             self.assertFalse(flush.is_alive())
 
+    def _release_while_sink_blocked(self):
+        # Advance the fixture's tail without joining the flush that needs the
+        # test thread to open the sink gate.
+        with patch.object(self, "_wait_ime_output_flush", self._fire_ime_release_tail_timers):
+            self.app._on_button_event("mic", False, event_source="hid")
+
+    def _finish_blocked_write(self, sink):
+        sink.allow()
+        thread = self.app._ime_voice_preroll_thread
+        if thread is not None:
+            thread.join(3.0)
+            self.assertFalse(thread.is_alive(), "preroll did not finish after opening the sink")
+        self._fire_ime_release_tail_timers()
+        self._wait_flush()
+
     def test_key_up_waits_for_blocking_sink_writes(self):
         sink = _BlockingPlaybackSink()
         self.app._voice_audio.sink = sink
@@ -507,24 +525,37 @@ class ImeVoiceDeliveryReviewBTests(_ImeVoiceSimulationTiming, _app_wiring.VoiceR
         prefix = [_frame(11), _frame(12), _frame(13), _frame(14)]
         down_patch, up_patch = self._patch_voice_keys(calls)
         with down_patch, up_patch:
-            self.app._on_button_event("mic", True, event_source="hid")
-            for frame in prefix:
-                self.app._on_pcm_frame(frame)
-            timers.pop(0).fire()
-            self._ime_settle_timers.pop(0).fire()
-            self.assertTrue(sink._write_started.wait(2.0))
-            self.app._on_button_event("mic", False, event_source="hid")
-            time.sleep(0.05)
-            self.assertNotIn(("up", ("ralt",)), calls)
-            self.assertEqual(sink.write_calls, [])
-            sink.allow()
-            thread = self.app._ime_voice_preroll_thread
-            if thread is not None:
-                thread.join(3.0)
-            self._wait_flush()
+            try:
+                self.app._on_button_event("mic", True, event_source="hid")
+                for frame in prefix:
+                    self.app._on_pcm_frame(frame)
+                timers.pop(0).fire()
+                self._ime_settle_timers.pop(0).fire()
+                self.assertTrue(sink._write_started.wait(2.0))
+                self._release_while_sink_blocked()
+                self.assertFalse(sink.timed_out.is_set())
+                self.assertNotIn(("up", ("ralt",)), calls)
+                self.assertEqual(sink.write_calls, [])
+            finally:
+                self._finish_blocked_write(sink)
             self.assertIn(("up", ("ralt",)), calls)
         for frame in prefix:
             self.assertIn(tuple(frame), self._written())
+
+    def test_blocking_sink_is_released_when_start_assertion_fails(self):
+        sink = _BlockingPlaybackSink()
+        with patch(f"{__name__}._BlockingPlaybackSink", return_value=sink), \
+                patch.object(sink._write_started, "wait", return_value=False):
+            with self.assertRaisesRegex(AssertionError, "False is not true"):
+                self.test_key_up_waits_for_blocking_sink_writes()
+        self.assertTrue(sink._gate.is_set())
+        self.assertFalse(sink.timed_out.is_set())
+        preroll = self.app._ime_voice_preroll_thread
+        self.assertTrue(preroll is None or not preroll.is_alive())
+        down_patch, up_patch = self._patch_voice_keys([])
+        with down_patch, up_patch:
+            self.app._on_button_event("mic", False, event_source="hid")
+            self._wait_flush()
 
     def test_audio_stopped_while_hid_held_does_not_end_hold(self):
         timers = self._use_manual_press_timers()
@@ -604,36 +635,79 @@ class ImeVoiceDeliveryReviewBTests(_ImeVoiceSimulationTiming, _app_wiring.VoiceR
 
     def test_consecutive_long_presses_write_each_prefix_once_with_paired_keys(self):
         """Blocking sink + timeline: second prefix is written after the first KEY_UP."""
+        self._check_consecutive_presses(preroll_running=False)
 
+    def test_consecutive_long_presses_release_while_preroll_is_running(self):
+        self._check_consecutive_presses(preroll_running=True)
+
+    def _check_consecutive_presses(self, *, preroll_running):
         sink = _BlockingPlaybackSink()
         self.app._voice_audio.sink = sink
+        release_returned = threading.Event()
+        pacing_started = threading.Event()
+        if preroll_running:
+            def hold_preroll(_seconds):
+                pacing_started.set()
+                release_returned.wait(2.0)
+
+            self.app._ime_voice_min_preroll_seconds = 0.0
+            self.app._ime_voice_preroll_sleep = hold_preroll
         timers = self._use_manual_press_timers()
         calls = []
         first = [_frame(81), _frame(82), _frame(83), _frame(84)]
         second = [_frame(91), _frame(92), _frame(93), _frame(94)]
         down_patch, up_patch = self._patch_voice_keys(calls)
-        with down_patch, up_patch:
-            self.app._on_button_event("mic", True, event_source="hid")
-            for frame in first:
-                self.app._on_pcm_frame(frame)
-            timers.pop(0).fire()
-            self._ime_settle_timers.pop(0).fire()
-            self.assertTrue(sink._write_started.wait(2.0))
-            self.app._on_button_event("mic", False, event_source="hid")
-            self.app._on_button_event("mic", True, event_source="hid")
-            for frame in second:
-                self.app._on_pcm_frame(frame)
-            self.assertEqual(
-                calls,
-                [("down", ("ralt",))],
-                "must not KEY_UP before first prefix is written",
-            )
-            self.assertEqual(sink.write_calls, [])
-            sink.allow()
-            thread = self.app._ime_voice_preroll_thread
-            if thread is not None:
-                thread.join(3.0)
-            self._wait_flush()
+        flush = self.app._voice_audio.flush
+
+        def trace_flush(reason):
+            result = flush(reason)
+            sink.timeline.append(("flush", result.completed, result.error))
+            return result
+
+        def trace_key(direction, send):
+            def capture(tokens):
+                sink.timeline.append((direction, tokens))
+                return send(tokens)
+            return capture
+
+        with down_patch as key_down, up_patch as key_up, \
+                patch.object(self.app._voice_audio, "flush", side_effect=trace_flush):
+            key_down.side_effect = trace_key("down", key_down.side_effect)
+            key_up.side_effect = trace_key("up", key_up.side_effect)
+            try:
+                self.app._on_button_event("mic", True, event_source="hid")
+                for frame in first:
+                    self.app._on_pcm_frame(frame)
+                timers.pop(0).fire()
+                self._ime_settle_timers.pop(0).fire()
+                self.assertTrue(sink._write_started.wait(2.0))
+                preroll = self.app._ime_voice_preroll_thread
+                self.assertIsNotNone(preroll)
+                if preroll_running:
+                    self.assertTrue(pacing_started.wait(2.0))
+                    self.assertTrue(preroll.is_alive())
+                else:
+                    preroll.join(1.0)
+                    self.assertFalse(preroll.is_alive())
+                self._release_while_sink_blocked()
+                release_returned.set()
+                self.app._on_button_event("mic", True, event_source="hid")
+                for frame in second:
+                    self.app._on_pcm_frame(frame)
+                self.assertEqual(
+                    list(map(tuple, self.app._ime_voice_capture_frames)),
+                    list(map(tuple, second)),
+                )
+                self.assertFalse(sink.timed_out.is_set())
+                self.assertEqual(
+                    calls,
+                    [("down", ("ralt",))],
+                    "must not KEY_UP before first prefix is written",
+                )
+                self.assertEqual(sink.write_calls, [])
+            finally:
+                release_returned.set()
+                self._finish_blocked_write(sink)
             written_after_first = [tuple(frame) for frame in sink.write_calls]
             for frame in first:
                 self.assertEqual(written_after_first.count(tuple(frame)), 1)
@@ -641,7 +715,6 @@ class ImeVoiceDeliveryReviewBTests(_ImeVoiceSimulationTiming, _app_wiring.VoiceR
                 any(tuple(frame) in written_after_first for frame in second)
             )
             self.assertEqual(calls, [("down", ("ralt",)), ("up", ("ralt",))])
-            sink.timeline.append(("first_key_up",))
             self.assertGreaterEqual(len(timers), 1)
             timers.pop(0).fire()
             self._complete_ime_settle_and_preroll()
@@ -660,9 +733,13 @@ class ImeVoiceDeliveryReviewBTests(_ImeVoiceSimulationTiming, _app_wiring.VoiceR
                 ("up", ("ralt",)),
             ],
         )
-        up_index = sink.timeline.index(("first_key_up",))
+        up_index = sink.timeline.index(("up", ("ralt",)))
+        flush_index = sink.timeline.index(("flush", True, None))
+        second_down_index = sink.timeline.index(("down", ("ralt",)), up_index + 1)
+        self.assertLess(flush_index, up_index)
+        self.assertLess(up_index, second_down_index)
         first_written = [
-            event[1] for event in sink.timeline[:up_index] if event[0] == "written"
+            event[1] for event in sink.timeline[:flush_index] if event[0] == "written"
         ]
         second_written = [
             event[1] for event in sink.timeline[up_index:] if event[0] == "written"

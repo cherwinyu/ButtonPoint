@@ -945,6 +945,79 @@ def _real_async_key_state_observation(
     return bool(state & 0x8000)
 
 
+def _right_ctrl_owner():
+    """Only a continuously observed, physically free key can authorize a retry."""
+    vk = win32_keys.VK_CODES["rctrl"]
+    raw = raw_input_windows.physical_key_release_token(vk)
+    hook = voice_key_physicalizer_windows.snapshot_physical_release_guard(vk)
+    if (raw is None and hook is None) or _physical_key_is_down(vk):
+        return None
+    if raw_input_windows.physical_key_has_ambiguous_owners(vk):
+        # Do not reject an otherwise free key based on device history. Keep
+        # native preflight and the matching UP, but never inject an extra UP.
+        raw = None
+    # The hook's callback revision is specific to right Alt. Ctrl continuity
+    # is tracked by Raw Input's per-key revision, not by unrelated Alt edges.
+    return raw, (hook.generation, hook.installation_epoch) if hook is not None else None
+
+
+@dataclass
+class RightCtrlRelease:
+    """One tracked, marked voice hold. The shortcut lock serializes all calls."""
+
+    owner: tuple
+    attempted: bool = False
+    retries: int = 0
+
+    @classmethod
+    def begin(cls):
+        if _linux_native_owner is not None:
+            return None
+        owner = _right_ctrl_owner()
+        if owner is not None:
+            return cls(owner)
+        vk = win32_keys.VK_CODES["rctrl"]
+        if (raw_input_windows.physical_keyboard_tracking_available()
+                or voice_key_physicalizer_windows.physical_key_tracking_available(vk)):
+            if _physical_key_is_down(vk):
+                raise PhysicalKeyInUseError("right Ctrl already held")
+            return cls((None, None))
+        # No tracker at all: the native tracked-hold preflight rejects this.
+        # Synthetic transports that bypass that preflight need no Windows probe.
+        return None
+
+    def _observe(self):
+        vk = win32_keys.VK_CODES["rctrl"]
+        try:
+            before = _right_ctrl_owner()
+            down = _real_async_key_state_observation(vk)
+            if before != _right_ctrl_owner() or (before is None and _physical_key_is_down(vk)):
+                down = None
+        except Exception:
+            before, down = None, None
+        _trace_voice_release_postcondition(
+            "observation_unknown" if down is None else "still_down" if down else "released",
+            vk=vk, retry_count=self.retries,
+        )
+        return down, before
+
+    def release(self, send_up: Callable[[], None]) -> None:
+        if self.attempted or (self.owner != (None, None) and _right_ctrl_owner() != self.owner):
+            down, owner = self._observe()
+            if down is False:
+                return
+            # Raw Input tracks individual changes to this side of Ctrl. A hook
+            # alone can show the current state but cannot prove continuity.
+            if (down is not True or owner != self.owner or self.owner[0] is None
+                    or self.retries >= 2 or _right_ctrl_owner() != owner):
+                raise InputCleanupIncompleteError("right Ctrl retry not authorized")
+            self.retries += 1
+        self.attempted = True
+        send_up()  # The normal transport still checks both physical trackers.
+        if self._observe()[0] is not False:
+            raise InputCleanupIncompleteError("right Ctrl release not confirmed")
+
+
 def _wait_for_logical_key_up(
     vk_code: int,
     *,

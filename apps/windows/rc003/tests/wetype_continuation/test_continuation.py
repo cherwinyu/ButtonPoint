@@ -2,6 +2,7 @@
 import array
 import asyncio
 import json
+import logging
 import os
 import threading
 import time
@@ -44,15 +45,83 @@ class Witness:
     def same_target_fast(self): return self.focus
 
 
+def _close_bridge(host):
+    continuation = host._wetype_auto
+    with ExitStack() as cleanup:
+        if continuation is not None:
+            cleanup.callback(continuation.shutdown)
+        cleanup.callback(_close_bridge_audio, host._voice_audio)
+        with host._voice_shortcut.lock:
+            if continuation is not None:
+                continuation.invalidate()
+            host._cancel_voice_hold_watchdog_locked()
+
+
+def _close_bridge_audio(audio):
+    if not audio.stop_writer():
+        raise AssertionError("continuation fixture audio writer did not stop")
+    audio.close_sink()
+
+
+@contextmanager
+def _observe_trace_close(trace_type):
+    close = Mock(wraps=trace_type.close)
+
+    def observed(trace):
+        return close(trace)
+
+    # A Python descriptor binds the instance for both source and Cython classes.
+    with patch.object(trace_type, "close", observed):
+        yield close
+
+
 @contextmanager
 def bridge(tmp_path, hold_key="ralt", detect_hold=None, preferences=None, *, seed=True, composition=False):
-    from motedeck import config, hotkey, voice_network
+    from motedeck import (
+        config, diagnostic_trace, element_navigation_runtime, logging_setup,
+        voice_key_physicalizer_windows, win32_input,
+    )
     from motedeck.app import RC003App
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    with patch.dict(os.environ, REMOTE_MIC_ISOLATED_TEST="1", RC003_DISABLE_LIVE_INPUT="1",
-                    CLICKPILOT_WETYPE_AUTO_CONTINUATION="0"):
-        h = RC003App()
+
+    # The source-only sandbox has a fixed root. Override the resolver before
+    # construction and keep the override active until every owned worker stops.
+    root = tmp_path / "config"
+    root.mkdir(parents=True, exist_ok=True)
+    logger = logging.Logger("continuation-fixture")
+    logger.addHandler(logging.NullHandler())
+    with ExitStack() as owned:
+        owned.enter_context(patch.dict(
+            os.environ, REMOTE_MIC_ISOLATED_TEST="1", RC003_DISABLE_LIVE_INPUT="1",
+            CLICKPILOT_WETYPE_AUTO_CONTINUATION="0",
+        ))
+        owned.enter_context(patch.object(config, "config_root", return_value=root))
+        owned.enter_context(patch.object(logging_setup, "get_logger", return_value=logger))
+        for module in (win32_input, voice_key_physicalizer_windows, element_navigation_runtime):
+            owned.enter_context(patch.object(module, "_diagnostic_trace", None))
+        loop = asyncio.new_event_loop()
+        owned.callback(loop.close)
+        asyncio.set_event_loop(loop)
+        owned.callback(asyncio.set_event_loop, None)
+
+        make_trace = diagnostic_trace.DiagnosticTrace
+
+        def own_trace(*args, **kwargs):
+            trace = make_trace(*args, **kwargs)
+            owned.callback(trace.close)
+            return trace
+
+        # Register the trace as soon as it exists, even if RC003App fails later
+        # in __init__ before returning an application to the fixture.
+        with patch.object(diagnostic_trace, "DiagnosticTrace", side_effect=own_trace):
+            host = RC003App()
+        owned.callback(_close_bridge, host)
+        yield _start_bridge(host, tmp_path, hold_key, detect_hold, preferences,
+                            seed=seed, composition=composition)
+
+
+def _start_bridge(h, tmp_path, hold_key, detect_hold, preferences, *, seed, composition):
+    from motedeck import config, hotkey, voice_network
+
     h._config = dict(h._config, voice_hotkey_source="manual", voice_cycle_short_press=False,
                      ime_capture_switch=False, playback_unmute_on_voice=False,
                      output_endpoint_name="CABLE Input (VB-Audio Virtual Cable)",
@@ -127,16 +196,7 @@ def bridge(tmp_path, hold_key="ralt", detect_hold=None, preferences=None, *, see
     ctx.messages.clear()
     ctx.notice_times.clear()
     ctx.stages.clear()
-    try:
-        yield ctx
-    finally:
-        with h._voice_shortcut.lock:
-            p.invalidate()
-            h._cancel_voice_hold_watchdog_locked()
-        h._voice_audio.stop_writer()
-        p.shutdown()
-        loop.close()
-        asyncio.set_event_loop(None)
+    return ctx
 
 
 def long_buffer_and_inflight_frames_arrive_in_order(bridge):
@@ -220,6 +280,98 @@ def recovery_has_at_most_one_guarded_retry(gap):
     assert 2.17 <= state.down[0] <= 2.20
     assert len(state.down)==2 and 6.5 <= state.down[1] < 6.51
     assert state.up==1 and 5.94 <= state.cycle[0] < 5.96
+
+
+class ContinuationFixtureIsolationTests(unittest.TestCase):
+    def test_fixture_does_not_use_the_shared_config_or_bindings(self):
+        from motedeck import config, dev_session, key_mapping
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shared = root / "simulated-shared-sandbox"
+            shared.mkdir()
+            hostile_config = config.config_path(shared)
+            hostile_bindings = config.key_bindings_path(shared)
+            config_bytes = b'{"remote_recording_limit_seconds": -123}\n'
+            bindings_bytes = b'{"bindings": {"mic": {"kind": "escape", "keys": []}}}\n'
+            hostile_config.write_bytes(config_bytes)
+            hostile_bindings.write_bytes(bindings_bytes)
+            with self.assertRaises(config.ConfigFormatError):
+                config.load_config(hostile_config)
+            saved_mic = config.load_key_bindings(hostile_bindings)["bindings"]["mic"]
+            self.assertEqual(key_mapping.ButtonAction.from_dict(saved_mic).kind,
+                             key_mapping.ActionKind.ESCAPE)
+
+            with (
+                patch.object(dev_session, "isolated_root", return_value=shared) as shared_root,
+                patch.object(config, "load_config", wraps=config.load_config) as load_config,
+                patch.object(config, "load_key_bindings", wraps=config.load_key_bindings) as load_bindings,
+            ):
+                for label in ("first", "second", "first"):
+                    with self.subTest(label=label), tempfile.TemporaryDirectory(
+                        prefix=label + "-", dir=root
+                    ) as fixture:
+                        path = Path(fixture)
+                        with bridge(path, seed=False) as c:
+                            self.assertEqual(config.config_root(), path / "config")
+                            self.assertEqual(c.host._config_root, config.config_root())
+                            load_config.assert_called_with(path / "config" / config.CONFIG_FILENAME)
+                            load_bindings.assert_called_with(path / "config" / config.KEY_BINDINGS_FILENAME)
+                            self.assertNotEqual(c.host._bindings["bindings"]["mic"], saved_mic)
+                        self.assertTrue(c.host._event_loop.is_closed())
+                shared_root.assert_not_called()
+            self.assertEqual(hostile_config.read_bytes(), config_bytes)
+            self.assertEqual(hostile_bindings.read_bytes(), bindings_bytes)
+
+    def test_constructor_failure_releases_the_owned_loop_and_trace(self):
+        from motedeck import config, diagnostic_trace, win32_input
+        from motedeck.app import RC003App
+
+        observed = {}
+
+        def fail_after_trace(app):
+            observed.update(loop=asyncio.get_event_loop(), trace=app._diagnostic_trace)
+            raise RuntimeError("synthetic constructor failure")
+
+        saved_root = config.config_root
+        saved_trace = win32_input._diagnostic_trace
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(RC003App, "_record_device_diagnostic_context", fail_after_trace),
+            _observe_trace_close(diagnostic_trace.DiagnosticTrace) as close_trace,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "synthetic constructor failure"):
+                with bridge(Path(directory), seed=False):
+                    self.fail("fixture yielded a partially initialized bridge")
+        self.assertTrue(observed["loop"].is_closed())
+        close_trace.assert_called_once_with(observed["trace"])
+        self.assertIs(config.config_root, saved_root)
+        self.assertIs(win32_input._diagnostic_trace, saved_trace)
+
+    def test_close_failure_still_closes_trace_and_event_loop_and_removes_patches(self):
+        from motedeck import config, diagnostic_trace, win32_input
+
+        saved_root = config.config_root
+        saved_trace = win32_input._diagnostic_trace
+
+        close_audio = _close_bridge_audio
+
+        def close_audio_then_fail(audio):
+            close_audio(audio)
+            raise RuntimeError("synthetic close failure")
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            _observe_trace_close(diagnostic_trace.DiagnosticTrace) as close_trace,
+            patch(f"{__name__}._close_bridge_audio", side_effect=close_audio_then_fail),
+            self.assertRaisesRegex(RuntimeError, "synthetic close failure"),
+            bridge(Path(directory), seed=False) as c,
+        ):
+            host = c.host
+        self.assertTrue(host._event_loop.is_closed())
+        close_trace.assert_called_once_with(host._diagnostic_trace)
+        self.assertIs(config.config_root, saved_root)
+        self.assertIs(win32_input._diagnostic_trace, saved_trace)
 
 
 class ContinuationTests(unittest.TestCase):

@@ -24,6 +24,7 @@ PHONE = "001122334455"
 OTHER = "AABBCCDDEEFF"
 LEFT = "010101010101"
 RIGHT = "020202020202"
+HOST_EDITOR = "pair-test-editor"
 
 
 class Clock:
@@ -119,6 +120,7 @@ def announce_requests(service):
     original = service.receive
 
     def receive(link, message):
+        previous_voice = service._voice_bindings.get(link.phone_id)
         original(link, message)
         if message.get("type") == "control_request":
             ident = message.get("requestId")
@@ -126,6 +128,13 @@ def announce_requests(service):
             print(f"REQUEST {ident} {request.state.value if request is not None else 'missing'}", flush=True)
         elif message.get("type") == "control_decision":
             print(f"PHONE_DECISION {service.computer_id} {message['requestId']} {message['decision']}", flush=True)
+        elif message.get("type") == "voice_start":
+            binding = service._voice_bindings.get(link.phone_id)
+            if binding is not None and binding is not previous_voice:
+                assert service.arm_external_ime(
+                    binding.phone_id, binding.recording_id, binding.epoch, binding.connection_id,
+                    original_editor=HOST_EDITOR,
+                )
 
     service.receive = receive
 
@@ -195,10 +204,14 @@ def main():
                 time.sleep(0.02)
             for recording_id, item in list(left.book.voice_holds.items()):
                 if item.local_settled and not item.ime_settled:
-                    left.confirm_external_ime(PHONE, recording_id, item.epoch, item.connection_id)
+                    left.confirm_external_ime(
+                        PHONE, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+                    )
             print(f"RELEASED open={len(left.book._open_holds(PHONE))}", flush=True)
         elif command.startswith("STEP "):
             clock.step(float(command.split()[1]))
+            left.pump_deadlines()
+            right.pump_deadlines()
             states = ",".join(item.state.value for item in left.book.requests.values())
             print(f"STEPPED {states}", flush=True)
         elif command.startswith("PROFILE "):

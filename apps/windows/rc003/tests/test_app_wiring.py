@@ -5514,6 +5514,8 @@ class VoiceMappingProductBoundaryTests(_AppWiringTestCase):
         tokens = DEFAULT_VOICE_TOKENS if slot == 1 else ("rctrl",)
         calls = []
         with mock.patch.object(
+            win32_input, "_real_async_key_state_observation", return_value=False,
+        ) as key_state, mock.patch.object(
             win32_input, "send_voice_key_combo_down",
             side_effect=lambda value: calls.append(("down", value)),
         ), mock.patch.object(
@@ -5562,6 +5564,8 @@ class VoiceMappingProductBoundaryTests(_AppWiringTestCase):
             written = list(getattr(self.app._voice_audio.sink, "write_calls", []) or [])
             self.assertNotIn((456, -456), [tuple(frame) for frame in written])
         self.assertEqual(calls, [("down", tokens), ("up", tokens)])
+        if slot == 2:
+            key_state.assert_called_once_with(0xA3)
         self.assertFalse(self.app._voice_shortcut.controller.active)
         self.assertFalse(gesture.active)
 

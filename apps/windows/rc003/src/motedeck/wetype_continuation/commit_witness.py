@@ -35,19 +35,28 @@ def last_input_tick():
     return info.tick if ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info)) else None
 
 
-def target():
+def focus_sample():
+    """Keep a positive no-focus observation distinct from an unsafe or failed query."""
     if os.name != "nt":
         return None
     user = ctypes.windll.user32
     user.GetForegroundWindow.restype = wintypes.HWND
     window = user.GetForegroundWindow()
+    if not window:
+        return None
     pid = wintypes.DWORD()
     thread_id = user.GetWindowThreadProcessId(wintypes.HWND(window), ctypes.byref(pid))
     info = GuiThreadInfo(size=ctypes.sizeof(GuiThreadInfo))
-    if (not thread_id or not user.GetGUIThreadInfo(thread_id, ctypes.byref(info))
-            or not info.focus or info.flags & 0x1E):
+    if (not thread_id or not pid.value or not user.GetGUIThreadInfo(thread_id, ctypes.byref(info))
+            or info.flags & 0x1E or user.GetForegroundWindow() != window
+            or (not info.focus and info.active != window)):
         return None
     return window, pid.value, info.focus
+
+
+def target():
+    sample = focus_sample()
+    return sample if sample and sample[2] else None
 
 
 def browser(pid):

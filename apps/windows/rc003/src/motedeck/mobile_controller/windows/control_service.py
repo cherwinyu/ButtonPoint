@@ -125,6 +125,17 @@ class PhysicalFacts:
     can_consume: bool
 
 
+@dataclass
+class _VoiceBinding:
+    phone_id: str
+    recording_id: str
+    epoch: int
+    connection_id: str
+    job: object
+    original_editor: Optional[str] = None
+    disconnected: bool = False
+
+
 class ControlService:
     def __init__(
         self,
@@ -159,7 +170,7 @@ class ControlService:
         self._save_admission = save_admission
         self.arbiter = InputArbiter(backend, voice)
         self.names = dict(names or {})
-        self._voice_bindings: dict[str, tuple] = {}
+        self._voice_bindings: dict[str, _VoiceBinding] = {}
         self.confirm_mode = confirm_mode
         self.interval_seconds = float(interval_seconds)
         self.links: dict[str, Link] = {}
@@ -453,7 +464,7 @@ class ControlService:
             if key[0] not in self.book.requests:
                 self._revoke_expected.pop(key)
         # Async v1 revoke can still use its most recent local/IME proof.
-        bound = {item[1] for item in self._voice_bindings.values()}
+        bound = {item.recording_id for item in self._voice_bindings.values()}
         for recording, hold in list(self.book.voice_holds.items()):
             if hold.local_settled and hold.ime_settled and recording not in bound:
                 self.book.voice_holds.pop(recording)
@@ -539,8 +550,15 @@ class ControlService:
                 and not self._barrier_blocks(link.phone_id)
             ):
                 self.book.settle_voice(link.phone_id, self.clock(), link.recording_id)
-            if link.control_connection_id and not self._barrier_blocks(link.phone_id):
-                self.book.disconnect(link.phone_id, self.computer_id, link.control_connection_id)
+            if link.control_connection_id:
+                if not self._barrier_blocks(link.phone_id):
+                    self.book.disconnect(link.phone_id, self.computer_id, link.control_connection_id)
+                else:
+                    binding = self._voice_bindings.get(link.phone_id)
+                    if binding is not None and (binding.epoch, binding.connection_id) == (
+                        link.control_epoch, link.control_connection_id,
+                    ):
+                        binding.disconnected = True
             elif not link.control_connection_id:
                 phone = self.book.phones.get(link.phone_id)
                 computer = self.book.computers.get(self.computer_id)
@@ -652,23 +670,23 @@ class ControlService:
             return None
 
     def _bind_voice(self, phone_id: str, recording_id: str, epoch: int, connection_id: str, job) -> None:
-        binding = (phone_id, recording_id, epoch, connection_id, job)
+        binding = _VoiceBinding(phone_id, recording_id, epoch, connection_id, job)
         self._voice_bindings[phone_id] = binding
         threading.Thread(
             target=self._watch_voice, args=(binding,), name="clickpilot-voice-end", daemon=True
         ).start()
 
-    def _watch_voice(self, binding) -> None:
-        job = binding[4]
-        closed = getattr(job, "closed", None)
+    def _watch_voice(self, binding: _VoiceBinding) -> None:
+        closed = getattr(binding.job, "closed", None)
         if closed is not None:
             closed.wait()
         with self._lock:
             self._note_local_end(binding)
 
-    def _note_local_end(self, binding) -> None:
-        phone_id, recording_id, epoch, connection_id, job = binding
-        if self._voice_bindings.get(phone_id) is not binding or not self._job_finished(job):
+    def _note_local_end(self, binding: _VoiceBinding) -> None:
+        phone_id, recording_id = binding.phone_id, binding.recording_id
+        epoch, connection_id = binding.epoch, binding.connection_id
+        if self._voice_bindings.get(phone_id) is not binding or not self._job_finished(binding.job):
             return
         hold = self.book.voice_holds.get(recording_id)
         if (
@@ -686,14 +704,33 @@ class ControlService:
             for view in views:
                 self._project(view, self._captured.get(view.get("requestId"), ()))
         self._maybe_complete_legacy_revoke(phone_id, epoch, connection_id)
+        self._retire_disconnected_voice(binding)
+
+    def _retire_disconnected_voice(self, binding: _VoiceBinding) -> None:
+        hold = self.book.voice_holds.get(binding.recording_id)
+        if hold is not None and hold.local_settled and hold.ime_settled:
+            self._release_disconnected_voice_generation(binding)
+
+    def _release_disconnected_voice_generation(self, binding: _VoiceBinding) -> None:
+        if not binding.disconnected:
+            return
+        if self.book.release_generation(
+            binding.phone_id, self.computer_id, binding.epoch, binding.connection_id,
+        ):
+            if self._link_for(binding.phone_id) is None:
+                self.book.disconnect(binding.phone_id, self.computer_id, binding.connection_id)
+            self._publish_current()
 
     def _maybe_complete_legacy_revoke(self, phone_id: str, epoch: int, connection_id: str) -> None:
         """v1 has no wire ACK. Finish revoke only after this job and its external output end."""
 
         binding = self._voice_bindings.get(phone_id)
-        if binding is None or binding[2] != epoch or binding[3] != connection_id or not self._job_finished(binding[4]):
+        if (
+            binding is None or binding.epoch != epoch or binding.connection_id != connection_id
+            or not self._job_finished(binding.job)
+        ):
             return
-        hold = self.book.voice_holds.get(binding[1])
+        hold = self.book.voice_holds.get(binding.recording_id)
         if (
             hold is None or hold.phone_id != phone_id or hold.epoch != epoch
             or hold.connection_id != connection_id or not (hold.local_settled and hold.ime_settled)
@@ -729,12 +766,64 @@ class ControlService:
         binding = self._voice_bindings.get(phone_id)
         if binding is None:
             return
-        self._issue_cancel(binding[4])
-        if self._still_admitted(binding[4]):
+        self._issue_cancel(binding.job)
+        if self._still_admitted(binding.job):
             raise RuntimeError("admitted_job")
 
-    def confirm_external_ime(self, phone_id: str, recording_id: str, epoch: int, connection_id: str) -> None:
+    def _external_ime_binding(
+        self, phone_id: str, recording_id: str, epoch: int, connection_id: str
+    ) -> Optional[_VoiceBinding]:
+        binding = self._voice_bindings.get(phone_id)
+        hold = self.book.voice_holds.get(recording_id)
+        phone = self.book.phones.get(phone_id)
+        computer = self.book.computers[self.computer_id]
+        if (
+            binding is None or hold is None or phone is None or hold.ime_settled
+            or (binding.recording_id, binding.epoch, binding.connection_id) != (recording_id, epoch, connection_id)
+            or (hold.phone_id, hold.computer_id, hold.epoch, hold.connection_id)
+            != (phone_id, self.computer_id, epoch, connection_id)
+            or (phone.active_peer, phone.control_epoch, phone.connection_id) != (self.computer_id, epoch, connection_id)
+            or (computer.active_peer, computer.control_epoch, computer.connection_id) != (phone_id, epoch, connection_id)
+        ):
+            return None
+        return binding
+
+    def arm_external_ime(
+        self, phone_id: str, recording_id: str, epoch: int, connection_id: str, *, original_editor: str
+    ) -> bool:
+        """Bind the original editor observed by a trusted in-process host adapter.
+
+        The adapter must identify the actual editor for this recording, rather
+        than the window alone. Wire messages and local job events cannot arm
+        this interface. An editor registered during capture cannot be replaced.
+        """
+
         with self._lock:
+            binding = self._external_ime_binding(phone_id, recording_id, epoch, connection_id)
+            if (
+                binding is None or binding.original_editor is not None
+                or type(original_editor) is not str or not original_editor
+                or binding.disconnected
+                or not self._still_admitted(binding.job)
+                or getattr(getattr(binding.job, "release", None), "is_set", lambda: False)()
+                or self.book.voice_holds[recording_id].local_settled
+            ):
+                return False
+            binding.original_editor = original_editor
+            return True
+
+    def confirm_external_ime(
+        self, phone_id: str, recording_id: str, epoch: int, connection_id: str, *, observed_editor: str
+    ) -> bool:
+        """Consume one trusted observation of external completion for the original editor."""
+
+        with self._lock:
+            binding = self._external_ime_binding(phone_id, recording_id, epoch, connection_id)
+            if (
+                binding is None or binding.original_editor is None
+                or type(observed_editor) is not str or observed_editor != binding.original_editor
+            ):
+                return False
             views = self.book.confirm_ime(
                 phone_id, self.clock(),
                 recording_id=recording_id, epoch=epoch, connection_id=connection_id,
@@ -742,6 +831,8 @@ class ControlService:
             for view in views:
                 self._project(view, self._captured.get(view.get("requestId"), ()))
             self._maybe_complete_legacy_revoke(phone_id, epoch, connection_id)
+            self._retire_disconnected_voice(binding)
+            return True
 
     def note_shown(
         self, shown: bool, request_id: Optional[str] = None, display_generation: Optional[int] = None
@@ -1635,6 +1726,7 @@ class ControlService:
                 continue
             closed = getattr(job, "closed", None)
             started = getattr(job, "capture_started", None)
+            # Closed is set after the job finishes route cleanup, even after a retry.
             if started is None or started or closed is None or not closed.is_set():
                 continue
             self._pump_link_voice(link)
@@ -1645,6 +1737,14 @@ class ControlService:
             link.recording_id = None
             link.voice_job = None
             link.voice_request = None
+            binding = self._voice_bindings.get(link.phone_id)
+            if (
+                binding is not None and binding.recording_id == recording_id
+                and binding.job is job and binding.disconnected
+            ):
+                # Nothing reached the editor. Clear just the disconnected grant.
+                self._voice_bindings.pop(link.phone_id)
+                self._release_disconnected_voice_generation(binding)
 
     def _issue_cancel(self, job) -> None:
         end = getattr(job, "end", None)

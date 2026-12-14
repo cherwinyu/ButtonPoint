@@ -2,6 +2,13 @@
 
 import asyncio
 from collections import deque
+from contextlib import nullcontext
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
 import sys
 import threading
 import time
@@ -10,10 +17,141 @@ import unittest
 from unittest import mock
 import uuid
 
+from motedeck import chromecast_device_windows as device_identity
+from motedeck import chromecast_diagnostics_windows as diagnostics
 from motedeck import chromecast_hid_gatt_windows as gatt, chromecast_hid_worker as worker
+from motedeck import chromecast_hid_tap_windows as tap_driver, remote_selection
+from motedeck.chromecast_buttons import ButtonReceiver
 from motedeck.chromecast_channel import Channel, SessionIdentity
 from motedeck.chromecast_client import Client
 from motedeck.chromecast_pipe_windows import PipeError
+
+
+class PnpCompatibilityTests(unittest.TestCase):
+    _hid = "{00001812-0000-1000-8000-00805f9b34fb}_"
+    _old = r"\\?\HID#VID_18D1&PID_9450&REV_0110#device"
+    _new = r"\\?\BTHLEDEVICE#DEV_VID&0218D1_PID&9451_REV&011B#device"
+    _samples = (
+        (_old, True), (_new, True), (_new.lower(), True),
+        (_hid.upper() + "DEV_VID&0118D1_PID&9451_REV&abcd_001122334455", True),
+        ("vid_18d1&pid_9451&rev_1234&col01", True),
+        ("vid_18d2&pid_9451&rev_011b", False),
+        ("vid_18d1&pid_9452&rev_011b", False),
+        ("vid_18d1&pid_9451", False),
+        ("vid_18d1_pid&9451_rev&011b", False),
+        ("dev_vid&0218d1&pid_9451&rev_011b", False),
+        ("dev_vid&0218d1_pid&9451&rev_011b", False),
+        ("xvid_18d1&pid_9451&rev_011b", False),
+        ("vid_18d1&pid_9451&rev_011b0", False),
+        ("vid_18d1&pid_9451&rev_011b:x", False),
+        # The diagnostic only asks if the path contains a known family string.
+        (_new + "_vid_1234&pid_abcd&rev_1122", True),
+    )
+
+    def test_python_diagnostic_lexical_samples(self):
+        for sample, matches in self._samples:
+            with self.subTest(sample=sample):
+                self.assertEqual(bool(re.search(device_identity.GOOGLE_PNP_PATTERN, sample, re.I)), matches)
+
+    if sys.platform == "win32":
+        def test_windows_powershell_diagnostic_lexical_samples(self):
+            assignment = next(line for line in diagnostics._QUERY.splitlines() if line.startswith("$googlePnp = "))
+            paths = tuple(sample for sample, _ in self._samples)
+            script = f"{assignment}\n$paths = ConvertFrom-Json '{json.dumps(paths)}'\n"
+            script += "@($paths | ForEach-Object { $_ -match $googlePnp }) | ConvertTo-Json -Compress\n"
+            powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+            result = subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", script],
+                                    capture_output=True, text=True, encoding="utf-8", check=True, timeout=15)
+            self.assertEqual(json.loads(result.stdout), [matches for _, matches in self._samples])
+
+    def test_complete_identity_requires_exactly_one_tuple(self):
+        self.assertEqual(device_identity.google_pnp_identity(self._old), (0x18D1, 0x9450, 0x0110))
+        self.assertEqual(device_identity.google_pnp_identity(self._new), (0x18D1, 0x9451, 0x011B))
+        for path in (self._new + "#" + self._new, self._new + "_vid_1234&pid_abcd&rev_1122"):
+            with self.subTest(path=path):
+                self.assertFalse(device_identity.supported_path(path))
+
+        new_service = self._hid + "DEV_VID&0218D1_PID&9451_REV&011B_001122334455"
+        self.assertTrue(device_identity.supported_hid_service(new_service))
+        self.assertFalse(device_identity.supported_hid_service(new_service + "_vid_1234&pid_abcd&rev_1122"))
+        self.assertFalse(device_identity.supported_hid_service(
+            self._hid + "dev_vid&xyz_" + new_service[len(self._hid):]))
+
+    def test_gatt_report_handle_is_specific_to_selected_container_and_verified_revision(self):
+        selected = remote_selection.container_key("00000000-0000-4000-8000-000000000002")
+        other = remote_selection.container_key("00000000-0000-4000-8000-000000000003")
+
+        def lookup(containers):
+            return device_identity.input_handle(
+                selected, enumerate_paths=lambda *, matches: [path for path in containers if matches(path)],
+                resolve=containers.__getitem__)
+
+        self.assertEqual(lookup({self._old: selected, self._new: other}), 0x29)
+        with self.assertRaisesRegex(PipeError, "^input_identity_unconfirmed$"):
+            lookup({self._old: other})
+        for paths in ({self._new: selected}, {self._new: selected, self._old: selected},
+                      {self._old.replace("0110", "0111"): selected}):
+            with self.subTest(paths=paths), self.assertRaisesRegex(PipeError, "^unsupported_layout$"):
+                lookup(paths)
+
+    def test_hid_source_requires_one_host_address_in_selected_container(self):
+        selected_id = "00000000-0000-4000-8000-000000000002"
+        selected = remote_selection.container_key(selected_id)
+        other_id = "00000000-0000-4000-8000-000000000003"
+        service = self._hid + "DEV_VID&0218D1_PID&9451_REV&011B_"
+        first, second = service + "001122334455", service + "001122334466"
+        broken = service + "not_an_address"
+        hidden = service + "011b_vid_1234&pid_abcd&rev_1122_001122334477"
+        containers = {first: selected_id, second: other_id, broken: selected_id, hidden: selected_id}
+        info = r"Device Parameters\WUDFDiagnosticInfo"
+        nodes = {(): tuple(containers)}
+        for name in containers:
+            nodes[(name,)] = ("instance",)
+
+        def read_value(key, name):
+            if name == "ContainerID" and key[1:] == ("instance",):
+                return containers[key[0]], 1
+            self.assertEqual(key[1:], ("instance", info))
+            self.assertEqual(name, "HostPid")
+            return 420, 4
+
+        registry = SimpleNamespace(
+            HKEY_LOCAL_MACHINE=None,
+            OpenKey=lambda root, name: nullcontext((*root, name) if root is not None else ()),
+            QueryInfoKey=lambda key: (len(nodes[key]),),
+            EnumKey=lambda key, index: nodes[key][index],
+            QueryValueEx=read_value,
+        )
+        with mock.patch.dict(sys.modules, {"winreg": registry}):
+            self.assertEqual(tap_driver.selected_host_and_address(selected), (420, "001122334455"))
+            self.assertEqual(tap_driver.selected_host_and_address(remote_selection.container_key(other_id)),
+                             (420, "001122334466"))
+            containers[second] = selected_id
+            with self.assertRaisesRegex(tap_driver.TapError, "^hid_source_unconfirmed$"):
+                tap_driver.selected_host_and_address(selected)
+
+    def test_verified_layout_still_requires_live_selected_nonce_and_reply(self):
+        selected, generation, radio = ("a" * 64, "b" * 64, "c" * 64)
+        receiver = ButtonReceiver(selected, generation, radio, 1.0)
+        receiver.api_result(selected, generation, success=True, services=0, input_attribute=0x29, now=1.1)
+
+        def feed(direction, handle, att, now, *, run=generation):
+            l2cap = struct.pack("<HH", len(att), 4) + att
+            return receiver.feed(radio, run, direction, struct.pack("<HH", handle | 0x2000, len(l2cap)) + l2cap, now)
+
+        prefix = b"\x06\x01\x00\xff\xff\x00\x28"
+        nonce = receiver.marker.bytes[::-1]
+        reply = b"\x01\x06\x01\x00\x0a"
+        feed(4, 7, prefix + bytes([nonce[0] ^ 1]) + nonce[1:], 1.2)
+        feed(3, 7, reply, 1.3)
+        feed(4, 7, prefix + nonce, 1.4, run="d" * 64)
+        self.assertFalse(receiver.ready)
+        feed(4, 7, prefix + nonce, 1.5)
+        feed(3, 8, reply, 1.6)
+        self.assertFalse(receiver.ready)
+        feed(3, 7, reply, 1.7)
+        self.assertTrue(receiver.ready)
+        self.assertEqual(receiver.attribute, 0x29)
 
 
 class GattReportTests(unittest.IsolatedAsyncioTestCase):
@@ -70,6 +208,20 @@ class GattReportTests(unittest.IsolatedAsyncioTestCase):
                 self.report.add_value_changed.assert_not_called()
                 second.add_value_changed.assert_not_called()
                 self.tap.close()
+
+    async def test_detected_9451_never_queries_for_assumed_gatt_report_handle(self):
+        path = PnpCompatibilityTests._new
+        self.assertTrue(device_identity.supported_path(path))
+        with (
+            mock.patch.object(gatt, "input_handle", device_identity.input_handle),
+            mock.patch.object(device_identity.raw_input_windows, "enumerate_matching_device_paths",
+                              side_effect=lambda *, matches: [path] if matches(path) else []),
+            mock.patch.object(device_identity.remote_selection, "raw_path_key", return_value=self.device.entity),
+        ):
+            with self.assertRaisesRegex(PipeError, "^unsupported_layout$"):
+                await self.tap.start()
+        self.device.device.get_gatt_services_for_uuid_with_cache_mode_async.assert_not_awaited()
+        self.report.add_value_changed.assert_not_called()
 
 
 class ReceiverFallbackTests(unittest.IsolatedAsyncioTestCase):

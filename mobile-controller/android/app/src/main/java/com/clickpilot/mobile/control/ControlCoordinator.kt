@@ -14,6 +14,14 @@ class ControlCoordinator(private val clock: () -> Long) {
 
     data class Link(val computerId: String, val connectionId: String, val generation: Int)
     data class Active(val computerId: String, val epoch: Int, val generation: Int, val connectionId: String)
+    internal data class Revocation(
+        val requestId: String,
+        val owner: Active,
+        val targetComputerId: String,
+        val targetGeneration: Int,
+        val targetEpoch: Int,
+    )
+    internal enum class RevokeAck { IGNORED, RETIRED, PROCEED, CANCEL }
     data class IncomingOffer(
         val requestId: String,
         val computerId: String,
@@ -240,6 +248,11 @@ class ControlCoordinator(private val clock: () -> Long) {
         request == requestId && epoch == pendingEpoch && computerId == target && phase == Phase.COMMITTING
 
     @Synchronized
+    internal fun canSendLocalReady(request: String, epoch: Int, computerId: String, generation: Int): Boolean =
+        expectsComputerReady(request, epoch, computerId) && boundGeneration == generation &&
+            (!revokeRequired || revokeSatisfied)
+
+    @Synchronized
     fun receiveComputerReady(request: String, epoch: Int): Snapshot {
         if (request != requestId || epoch != pendingEpoch || phase != Phase.COMMITTING) return snapshot()
         computerReady = true
@@ -317,17 +330,22 @@ class ControlCoordinator(private val clock: () -> Long) {
     }
 
     @Synchronized
-    fun noteRevokeAck(invalidated: Boolean): Snapshot {
-        if (invalidated) {
-            revokeSatisfied = true
-            val old = previous
-            if (old != null && active?.computerId == old) active = null
-        } else {
+    internal fun noteRevokeAck(revocation: Revocation, invalidated: Boolean): RevokeAck {
+        val continuing = expectsComputerReady(revocation.requestId, revocation.targetEpoch, revocation.targetComputerId) &&
+            boundGeneration == revocation.targetGeneration
+        if (!invalidated) {
+            if (!continuing) return RevokeAck.IGNORED
             phase = Phase.FAILED
             code = "handoff_failed"
             pendingEpoch = null
+            return RevokeAck.CANCEL
         }
-        return activateIfBothReady()
+        val owner = revocation.owner
+        if (active != owner || !revokeControl(owner.computerId, owner.generation, owner.epoch)) return RevokeAck.IGNORED
+        if (!continuing) return RevokeAck.RETIRED
+        revokeSatisfied = true
+        activateIfBothReady()
+        return RevokeAck.PROCEED
     }
 
     private fun activateIfBothReady(): Snapshot {

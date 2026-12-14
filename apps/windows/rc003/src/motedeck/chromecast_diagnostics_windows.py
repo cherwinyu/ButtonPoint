@@ -18,6 +18,7 @@ import threading
 import time
 
 from . import remote_selection, raw_input_windows
+from .chromecast_device_windows import GOOGLE_PNP_PATTERN, google_pnp_identity
 
 _lock = threading.Lock()
 _pending = {}
@@ -33,6 +34,7 @@ _QUERY = r'''
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$googlePnp = '__GOOGLE_PNP_PATTERN__'
 function Ref($value) {
  $id = [guid]$value; $hex = $id.ToString('N')
  $prefix = [Text.Encoding]::UTF8.GetBytes("RemoteMic physical remote v1`0")
@@ -62,7 +64,7 @@ try {
   @{status=[string]$_.Status; present=($props | Where-Object KeyName -eq DEVPKEY_Device_IsPresent).Data;
     problem_code=($props | Where-Object KeyName -eq DEVPKEY_Device_ProblemCode).Data}
  })
- $nodes=@($allNodes | Where-Object { $_.FriendlyName -match 'Chromecast' -or $_.InstanceId -match '18d1.*9450' } | Select-Object -First 32)
+ $nodes=@($allNodes | Where-Object { $_.FriendlyName -match 'Chromecast' -or $_.InstanceId -match $googlePnp } | Select-Object -First 32)
  foreach($node in $nodes) {
   try {
    $props=@(Get-PnpDeviceProperty -InstanceId $node.InstanceId -KeyName DEVPKEY_Device_ContainerId,DEVPKEY_Device_IsPresent,DEVPKEY_Device_ProblemCode,DEVPKEY_Device_HardwareIds)
@@ -93,11 +95,10 @@ try {
  else { $r.errors+='events_unavailable' }
 }
 $r | ConvertTo-Json -Depth 7 -Compress
-'''
+'''.replace("__GOOGLE_PNP_PATTERN__", GOOGLE_PNP_PATTERN)
 
 
 def _raw_snapshot(entity):
-    from .chromecast_device_windows import _PNP
     rows = []
     paths = raw_input_windows.enumerate_matching_device_paths(matches=lambda _: True)
     for path in paths[:4096]:
@@ -106,12 +107,12 @@ def _raw_snapshot(entity):
             error = False
         except (OSError, remote_selection.SelectionError):
             key, error = "", True
-        match = _PNP.search(path)
-        if key != entity and "18d1" not in path.lower():
+        pnp = google_pnp_identity(path)
+        if key != entity and pnp is None:
             continue
         rows.append({"device_ref": key[:12], "selected": key == entity,
                      "identity_error": error,
-                     "pnp_tuple": ":".join(match.groups()).lower() if match else "unrecognized"})
+                     "pnp_tuple": ":".join(f"{part:04x}" for part in pnp) if pnp else "unrecognized"})
         if len(rows) >= 32:
             break
     return {"total": len(paths), "interfaces": rows}

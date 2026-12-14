@@ -1,5 +1,69 @@
 # ClickPilot 全量 QA 工作报告
 
+## 0.8.93 独立复审
+
+两轮审计以 [冻结候选 `1711ade`](https://github.com/cherwinyu/ButtonPoint/commit/1711aded2564541387fdb8db5411ba68db59b64b) 为输入，tree 为 `22b73f41298a6b2161443bafb53aa4052778b9a7`。两位审计员单独核对源码、归档 CI 和开发构件，再执行隔离定向回归。实际结果按各审计范围记录。
+
+### tclaude HY4 max
+
+供应方报告执行 `hy4`。审计结论为 `FAIL`。独立执行 Windows 834 项、Android 57 项和插件 43 项，合计 934 项。另核对三端 CI、冻结构件和分发闭包。审计复现了录音尚在准备时连接 EOF 的缺陷。删除未启动录音后旧控制代次仍残留，导致替换连接的控制申请收到 `failed/state_changed`。
+
+Windows 0.8.94 修复该缺陷。当采集从未启动且本地任务已经关闭，只退役与该任务匹配且已经断线的原手机、epoch 和连接。替换连接及其后继控制保持有效。回归让新连接在旧任务结束前完成握手，验证旧归属释放后能申请并提交更高 epoch。另覆盖路由关闭首次失败、重试成功后遗留诊断标记的情况。原实现和初版修复的对应受控回归均以退出码 1 保留。最终控制与语音定向套件的结果、主干验证和后续任务见 [Issue #1](https://github.com/cherwinyu/ButtonPoint/issues/1)。已开始的录音仍按本地结算和可信外部完成确认。Android 无产品改动，保持 versionCode 34。
+
+审计还确认了外部完成确认接口在真实宿主中尚无生产调用方。真实录音结束后的 barrier 因此仍可能拒绝后续录音或交接。该路径的完成条件是可信宿主观察到原编辑器与这次录音的实际提交，现有等待和失败语义保留，不能从本地音频结束推断落字。真实编辑器和设备环境按 [P0 工作计划](next-work.md#p0-真实-wetype-完成回执)验收。
+
+Android 候选 CI 曾在取消录音的时序导出用例读文件时抛出 `FileNotFoundException`。测试现在在原 5 秒断言内等待可读的最终 TSV，并继续校验已取消状态与文件内容。该调整仅涉及测试，Android 产品版本保持原值。[原失败运行](https://github.com/cherwinyu/ButtonPoint/actions/runs/49280595014/attempts/1)
+
+同一 `88bd5fb` 的 Windows push CI 通过，PR CI 在运行中桥接退出探针遇到 Mousemaster 清理未确认。受控阻塞鼠标状态文件写入复现了相同错误。应用退出探针随后复用已用于其他离屏 Qt 探针的状态写入隔离，并保留生产鼠标 worker、200 ms 清理确认，以及窗口隐藏、退出成功和耗时断言。[原失败运行](https://github.com/cherwinyu/ButtonPoint/actions/runs/49282104064/attempts/1)
+
+### tclaude HY4 Flash high
+
+供应方报告执行 `hy4-flash`。审计结论为 `PASS_UNVERIFIED`。Windows 定向 547 项（1 跳过），Android 定向 77 项（5 跳过），浏览器回执 42 项及 Vokie worker 通过。三端运行、候选构件、分发回执和 Windows 安装器输入只读校验均与审计基线对账。未复现可归因于产品代码的失败。
+
+审计指出 Windows 跳过原因摘要可能少计私有素材。重新读取同 SHA Windows CI 原始归档，确认私有素材 7 项、合计 59 项。当前留存摘要与归档计数相同。CI 运行结论和构件哈希没有受此核对影响。[Windows 基线 CI](https://github.com/cherwinyu/ButtonPoint/actions/runs/49272202724/attempts/1)
+
+审计时，冻结候选的原生证据由上轮全量与最后 69 项定向复验组成。随后在同一 `1711ade` 冻结 SHA 验证了 202 个 Cython 模块的输入、二进制和导入路径，并补跑 Windows 原生全量，5,266 项中 60 项跳过，零错误、零失败，退出码 0，未触发严格资源门禁。旧轮次的两项夹具错误继续保留。Android CI 负责单测、lint 与 Kotlin 编译，0.8.93 基线的 Debug APK 来自同 SHA 本地构建。Vokie 与浏览器回执单测来自本地记录。真实 WeType、设备、性能和生产发布另有验收条件。[构建流程](public-build.md) · [下一阶段计划](next-work.md)
+
+## 0.8.93 候选收尾
+
+本批在公开 [0.8.92 基线](https://github.com/cherwinyu/ButtonPoint/commit/c6e926247932fa93a99c1c4e2666fa076ea159a8) 上接续 17 个未提交的 Python 文件。候选版本为 Windows 0.8.93、Android `34 / 0.2.21-prototype`。最终运行结果、构件摘要和 CI 指向各自验证的提交，汇总见 [Issue #1](https://github.com/cherwinyu/ButtonPoint/issues/1)。
+
+- **B01** 受控 `ready` 调度证实，原夹具的松键包装器等待 flush，而 flush 等待由测试线程打开的 sink。这导致写入超时后安全抬键。原 Windows CI 保留为 5,207 项、59 跳过、1 失败，缺少该次运行的内部事件轨迹。早期 155 项结果只覆盖 B01 阶段。当前测试显式放行 sink 并有界等待，覆盖预卷仍运行和已完成两种调度、早期失败清理、第二段先采集后投递及两次按键配对。[0.8.92 Windows CI](https://github.com/cherwinyu/ButtonPoint/actions/runs/49241355000)
+- **B02** 正常删除交接目标后，迟到的有效撤销 ACK 曾让手机保留旧电脑归属，旧电脑当时已经拒绝失效代次输入。现在只有与被撤销原连接、代次、epoch 和请求匹配的回执能退役原归属。目标 ready 仍由有效的当前交接决定。
+- **B03–B05** 右 Ctrl 释放由原所有者负责，焦点短暂丢失只允许同一可信编辑器恢复。配置隔离在应用构造前生效。测试明确规定子进程 UTF-8 和 Git 路径分隔。采集路由仍有待恢复的快照时，拒绝当前手势；完成恢复后需一次新手势。
+- **B07** 外部确认接口要求受信任宿主先绑定原编辑器，随后提供实际观察的编辑器及精确录音、手机、epoch 和连接。受控宿主验证本地先完成和外部先完成等顺序。真实 WeType 逐次确认来源待接通与验收。
+
+0.8.93 首次 Windows 候选 CI 在 `ac35731` 运行 5,266 项，59 项跳过，7 项失败。B01 连续语音回归通过。7 项失败均涉及离屏 Qt 的鼠标 worker 清理。本地阻塞鼠标状态文件写入后复现两类关闭失败，夹具随后仅隔离该文件写入，保留真实 worker、200 ms 退出确认和退出顺序断言。原失败及退出码保留，复验按后续提交记录。[首次候选 Windows CI](https://github.com/cherwinyu/ButtonPoint/actions/runs/49264001310/attempts/1)
+
+`cd9b908` 三端 CI 通过。本机 Cython 全量中，两项 B04 测试对诊断 trace 的 `autospec` 观察器未正确绑定 Cython 方法的实例。改用显式绑定实例的 Python 包装函数，继续调用真实关闭方法并验证调用对象、事件循环和补丁恢复。此项修改只涉及测试与证据，原生编译输入保持一致。
+
+### 上游采纳
+
+| 上游来源或功能 | 本批决定 |
+| --- | --- |
+| [MoteDeck 9451 修复](https://github.com/HZDavy/MoteDeck/commit/65ab10654a7f9dce77d2e1d2980f9ce6978f3f7a) | 适配 9450/9451 和合法 revision 的发现层。PowerShell 与 Python 共享词法样本，授权门禁继续校验身份和来源。 |
+| GATT 报告布局 | 只保留已验证的 `9450/0110 → 0x29`。9451 未知布局安全拒绝，固件语音及运行时主备互切列入真机验收。 |
+| 辅助程序和插件 | helper 输入未变时保留 generation 38。ClickPilot2Vokie 及浏览器回执扩展维持 0.2.1，沿用产品身份和私有发现路径。 |
+
+### 候选入验时的状态
+
+| 工作包 | 实现 | 定向 | 完整 | 真机 | 构件 |
+| --- | --- | --- | --- | --- | --- |
+| B00 | 17 文件及 5 新增核对 | 哈希与 Git tree 一致 | 不适用 | 不适用 | 不适用 |
+| B01 | 双调度及失败清理 | 初始两项、组合回归通过 | 候选 QA | 待 RC003 | Windows 开发运行时 |
+| B02 | 精确退役旧归属 | 真实协议、受控连接 | 候选 QA | 待 Android 和 Windows | Android Debug |
+| B03 | 右 Ctrl 所有权和焦点恢复 | 168 项初始组合通过 | 候选 QA | 待物理按键和焦点 | Windows 开发运行时 |
+| B04 | 配置夹具和 UTF-8 | 两种顺序、两个隔离进程及中文编码通过 | 候选 QA | 不适用 | 不适用 |
+| B05 | 恢复欠账阻断旧手势 | 正常入口已纳入语音组合回归 | 候选 QA | 待 RC003 和 WeType | Windows 开发运行时 |
+| B06 | 9451 发现及布局门禁 | 73 项通过，helper 校验通过 | 候选 QA | 待 9451 硬件 | Windows 开发运行时 |
+| B07 | 可信编辑器证据接口 | 受控确认矩阵 | 候选 QA | 待真实 WeType 观察来源 | Windows 开发运行时 |
+| B08 | 版本、报告和分发回执 | 按冻结提交核对 | 候选 QA | 不适用 | 不适用 |
+| B09 | 冻结后构建和三端 CI | 分平台日志 | 以 Issue 记录为准 | 受控冒烟 | Windows unsigned、Android Debug |
+| B10 | 真机和性能 | 需实机 | 不适用 | 待设备及测量 | 使用同源候选 |
+| B11 | 正式安装与生产签名 | 需签名环境 | 不适用 | 待升级与回滚 | 待生产签名 |
+
+## 历史审计
+
 本轮审计从 ButtonPoint 首次公开的 [0.8.89 源码](https://github.com/cherwinyu/ButtonPoint/commit/987070271c427e687be6bcbe9ccefbf4fde1378e) 出发，tree 为 `6ff502062bc5ed40256ee603c124f282043367e4`。后续工作及验收门槛见[下一阶段工作与交接](next-work.md)。
 
 ## 公开基线
