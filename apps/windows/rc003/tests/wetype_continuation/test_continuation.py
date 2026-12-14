@@ -64,6 +64,18 @@ def _close_bridge_audio(audio):
 
 
 @contextmanager
+def _observe_trace_close(trace_type):
+    close = Mock(wraps=trace_type.close)
+
+    def observed(trace):
+        return close(trace)
+
+    # A Python descriptor binds the instance for both source and Cython classes.
+    with patch.object(trace_type, "close", observed):
+        yield close
+
+
+@contextmanager
 def bridge(tmp_path, hold_key="ralt", detect_hold=None, preferences=None, *, seed=True, composition=False):
     from motedeck import (
         config, diagnostic_trace, element_navigation_runtime, logging_setup,
@@ -326,8 +338,7 @@ class ContinuationFixtureIsolationTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as directory,
             patch.object(RC003App, "_record_device_diagnostic_context", fail_after_trace),
-            patch.object(diagnostic_trace.DiagnosticTrace, "close", autospec=True,
-                         side_effect=diagnostic_trace.DiagnosticTrace.close) as close_trace,
+            _observe_trace_close(diagnostic_trace.DiagnosticTrace) as close_trace,
         ):
             with self.assertRaisesRegex(RuntimeError, "synthetic constructor failure"):
                 with bridge(Path(directory), seed=False):
@@ -351,8 +362,7 @@ class ContinuationFixtureIsolationTests(unittest.TestCase):
 
         with (
             tempfile.TemporaryDirectory() as directory,
-            patch.object(diagnostic_trace.DiagnosticTrace, "close", autospec=True,
-                         side_effect=diagnostic_trace.DiagnosticTrace.close) as close_trace,
+            _observe_trace_close(diagnostic_trace.DiagnosticTrace) as close_trace,
             patch(f"{__name__}._close_bridge_audio", side_effect=close_audio_then_fail),
             self.assertRaisesRegex(RuntimeError, "synthetic close failure"),
             bridge(Path(directory), seed=False) as c,
