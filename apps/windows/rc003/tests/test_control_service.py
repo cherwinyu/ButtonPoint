@@ -1986,6 +1986,66 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertEqual(self._collect_voice(service, phone), ["voice_done"])
         self.assertGreaterEqual(sessions[-1].closes, 1)
 
+    def test_connection_eof_before_capture_starts_releases_only_the_disconnected_grant(self):
+        prepare_entered = threading.Event()
+        release_prepare = threading.Event()
+        self.addCleanup(release_prepare.set)
+
+        class PendingSession:
+            def prepare(self):
+                prepare_entered.set()
+                release_prepare.wait()
+
+            def close(self):
+                pass
+
+        grants = Grants()
+        grants.approve(A)
+        root = self.enterContext(tempfile.TemporaryDirectory())
+        voice = PhoneDictation(root, session_factory=lambda *_args: PendingSession())
+        service = ControlService(grants, Backend(), C, clock=lambda: 9_100.0, voice=voice)
+        server = ServerV2(service, clock=lambda: 9_100.0)
+        phone = Peer(server, A)
+        phone.hello()
+        opened = phone.send(
+            "control_request", requestId=rid(), receiverState="idle",
+            controlEpoch=0, admissionVersion=1,
+        )
+        commit = next(frame for frame in opened if frame["type"] == "control_commit")
+        epoch = commit["controlEpoch"]
+        phone.send("control_ready", requestId=commit["requestId"], controlEpoch=epoch)
+        phone.send("voice_start", request="rec-unstarted", controlEpoch=epoch)
+        self.assertTrue(prepare_entered.wait(2))
+        binding = service._voice_bindings[A]
+
+        phone.up.close()
+        phone.session.pump()
+        self.assertTrue(binding.job.cancelled.is_set())
+        self.assertTrue(service.book.accepts_input(A, C, epoch))
+        replacement = Peer(server, A)
+        replacement.hello()
+        release_prepare.set()
+        self.assertTrue(binding.job.closed.wait(2))
+        self.assertFalse(binding.job.capture_started)
+        service.pump_deadlines()
+
+        self.assertNotIn(binding.recording_id, service.book.voice_holds)
+        self.assertNotIn(A, service._voice_bindings)
+        self.assertFalse(service.book.accepts_input(A, C, epoch))
+        self.assertIsNone(service.book.computers[C].active_peer)
+        self.assertFalse(replacement.session.link.closed)
+        self.assertIn(A, service.book.computers[C].online)
+        opened = replacement.send(
+            "control_request", requestId=rid(), receiverState="idle",
+            controlEpoch=0, admissionVersion=1,
+        )
+        new_commit = next(frame for frame in opened if frame["type"] == "control_commit")
+        new_epoch = new_commit["controlEpoch"]
+        self.assertGreater(new_epoch, epoch)
+        replacement.send("control_ready", requestId=new_commit["requestId"], controlEpoch=new_epoch)
+        service.pump_deadlines()
+        self.assertTrue(service.book.accepts_input(A, C, new_epoch))
+
     def test_connection_eof_cannot_confirm_the_editor_or_reuse_the_old_recording(self):
         grants = Grants()
         grants.approve(A)

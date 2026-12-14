@@ -1,5 +1,25 @@
 # ClickPilot 全量 QA 工作报告
 
+## 0.8.93 独立复审
+
+两轮审计以 [冻结候选 `1711ade`](https://github.com/cherwinyu/ButtonPoint/commit/1711aded2564541387fdb8db5411ba68db59b64b) 为输入，tree 为 `22b73f41298a6b2161443bafb53aa4052778b9a7`。两位审计员单独核对源码、归档 CI 和开发构件，再执行隔离定向回归。实际结果按各审计范围记录。
+
+### tclaude HY4 max
+
+供应方报告执行 `hy4`。审计结论为 `FAIL`。独立执行 Windows 834 项、Android 57 项和插件 43 项，合计 934 项。另核对三端 CI、冻结构件和分发闭包。审计复现了录音尚在准备时连接 EOF 的缺陷。删除未启动录音后旧控制代次仍残留，导致替换连接的控制申请收到 `failed/state_changed`。
+
+Windows 0.8.94 修复该缺陷。当采集从未启动且本地任务已确认清理，只退役与该任务匹配且已经断线的原手机、epoch 和连接。替换连接及其后继控制保持有效。回归让新连接在旧任务结束前完成握手，验证旧归属释放后能申请并提交更高 epoch。修前回归退出 1，修后控制与语音定向 103 项全部通过，严格资源检查通过。已开始的录音仍按本地结算和可信外部完成确认。Android 无产品改动，保持 versionCode 34。
+
+审计还确认了外部完成确认接口在真实宿主中尚无生产调用方。真实录音结束后的 barrier 因此仍可能拒绝后续录音或交接。该路径的完成条件是可信宿主观察到原编辑器与这次录音的实际提交，现有等待和失败语义保留，不能从本地音频结束推断落字。真实编辑器和设备环境按 [P0 工作计划](next-work.md#p0-真实-wetype-完成回执)验收。
+
+### tclaude HY4 Flash high
+
+供应方报告执行 `hy4-flash`。审计结论为 `PASS_UNVERIFIED`。Windows 定向 547 项（1 跳过），Android 定向 77 项（5 跳过），浏览器回执 42 项及 Vokie worker 通过。三端运行、候选构件、分发回执和 Windows 安装器输入只读校验均与审计基线对账。未复现可归因于产品代码的失败。
+
+审计指出 Windows 跳过原因摘要可能少计私有素材。重新读取同 SHA Windows CI 原始归档，确认私有素材 7 项、合计 59 项。当前留存摘要与归档计数相同。CI 运行结论和构件哈希没有受此核对影响。[Windows 基线 CI](https://github.com/cherwinyu/ButtonPoint/actions/runs/49272202724/attempts/1)
+
+审计时，冻结候选的原生证据由上轮全量与最后 69 项定向复验组成。随后在同一 `1711ade` 冻结 SHA 验证了 202 个 Cython 模块的输入、二进制和导入路径，并补跑 Windows 原生全量，5,266 项中 60 项跳过，零错误、零失败，退出码 0，未触发严格资源门禁。旧轮次的两项夹具错误继续保留。Android CI 负责单测、lint 与 Kotlin 编译，0.8.93 基线的 Debug APK 来自同 SHA 本地构建。Vokie 与浏览器回执单测来自本地记录。真实 WeType、设备、性能和生产发布另有验收条件。[构建流程](public-build.md) · [下一阶段计划](next-work.md)
+
 ## 0.8.93 候选收尾
 
 本批在公开 [0.8.92 基线](https://github.com/cherwinyu/ButtonPoint/commit/c6e926247932fa93a99c1c4e2666fa076ea159a8) 上接续 17 个未提交的 Python 文件。候选版本为 Windows 0.8.93、Android `34 / 0.2.21-prototype`。最终运行结果、构件摘要和 CI 指向各自验证的提交，汇总见 [Issue #1](https://github.com/cherwinyu/ButtonPoint/issues/1)。

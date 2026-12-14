@@ -708,7 +708,11 @@ class ControlService:
 
     def _retire_disconnected_voice(self, binding: _VoiceBinding) -> None:
         hold = self.book.voice_holds.get(binding.recording_id)
-        if not binding.disconnected or hold is None or not (hold.local_settled and hold.ime_settled):
+        if hold is not None and hold.local_settled and hold.ime_settled:
+            self._release_disconnected_voice_generation(binding)
+
+    def _release_disconnected_voice_generation(self, binding: _VoiceBinding) -> None:
+        if not binding.disconnected:
             return
         if self.book.release_generation(
             binding.phone_id, self.computer_id, binding.epoch, binding.connection_id,
@@ -1722,7 +1726,7 @@ class ControlService:
                 continue
             closed = getattr(job, "closed", None)
             started = getattr(job, "capture_started", None)
-            if started is None or started or closed is None or not closed.is_set():
+            if started is None or started or closed is None or not self._job_finished(job):
                 continue
             self._pump_link_voice(link)
             self.book.voice_holds.pop(recording_id, None)
@@ -1732,6 +1736,14 @@ class ControlService:
             link.recording_id = None
             link.voice_job = None
             link.voice_request = None
+            binding = self._voice_bindings.get(link.phone_id)
+            if (
+                binding is not None and binding.recording_id == recording_id
+                and binding.job is job and binding.disconnected
+            ):
+                # Nothing reached the editor. Clear just the disconnected grant.
+                self._voice_bindings.pop(link.phone_id)
+                self._release_disconnected_voice_generation(binding)
 
     def _issue_cancel(self, job) -> None:
         end = getattr(job, "end", None)

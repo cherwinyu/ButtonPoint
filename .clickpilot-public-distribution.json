@@ -498,7 +498,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "20c24de3620aa619b3525f286ec2108aff61139f543112e76607f63b2c1fa801"
+      "sha256": "8cacb73d123be972f0a82313fdfb2a22081dbc7602ea8432ccc14380555e0ed1"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -1226,7 +1226,7 @@
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/control_service.py": {
       "distribution": "source_reviewed",
-      "sha256": "7ec626f35b1fbe860f99ad632bcaf0e6edcabe1643c28093fb347358d0ae3b94"
+      "sha256": "17fe697c65ada13ea508a6fe8a5c5dab443bbe826b5db1751a1ce1f8f5d3a681"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/devices.py": {
       "distribution": "source_reviewed",
@@ -2634,7 +2634,7 @@
     },
     "apps/windows/rc003/tests/test_control_service.py": {
       "distribution": "source_reviewed",
-      "sha256": "afbd88e9180896a669387985260c0adfb475fa94bcd8891f6f59c03bd6f14355"
+      "sha256": "eb163e0a3216170784b397d3c99ccf885d0e494e866c6feaa69c1a28bcbc7bab"
     },
     "apps/windows/rc003/tests/test_cursor_ledger.py": {
       "distribution": "source_reviewed",
@@ -3518,7 +3518,7 @@
     },
     "docs/development/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "a9a394af6f4ca3cea28dab3db9015440a3a50383675b63772a2cf248a6cf2c46"
+      "sha256": "2f828bbc4b39ec8de5e952defc5d9c631542474fc23781f6faa973ca518ee221"
     },
     "docs/development/architecture.md": {
       "distribution": "source_reviewed",
@@ -3527,6 +3527,10 @@
     "docs/development/clickpilot-candidate-source-entry.md": {
       "distribution": "source_reviewed",
       "sha256": "272df56984661efd75e5eba4e780e41084dd2255c7c1a830d72a7362643f04cb"
+    },
+    "docs/development/handoff.md": {
+      "distribution": "source_reviewed",
+      "sha256": "480292dc33b68c146fe6ec95e4cd52e9c8e3550e8bd836a749b57a60a284a97b"
     },
     "docs/development/modules/README.md": {
       "distribution": "source_reviewed",
@@ -3586,7 +3590,7 @@
     },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
-      "sha256": "049af4709b07c0f4b987ed743152ac2986f563b046ab32d6b2409cf7cd341c14"
+      "sha256": "64fc4de74585be5b8ab70e3810695ed8abdf1e565b3a51e1c2450a6bd109a771"
     },
     "docs/development/packaging-and-release.md": {
       "distribution": "source_reviewed",
@@ -3598,7 +3602,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "706ba161c26c8aaacba7a32ecd6aa67a51dc56be47996439c337d788135babcf"
+      "sha256": "0abc7cd85f0a0e6ced14da3c71edd753dee083ac55ba39909b0c39f01eaa375a"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
