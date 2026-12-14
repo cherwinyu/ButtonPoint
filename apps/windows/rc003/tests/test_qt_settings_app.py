@@ -8080,6 +8080,7 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import QObject, QTimer
 from motedeck import qt_settings_app as m
+from tests.qt_test_bootstrap import without_mouse_status_disk_writes
 
 original_connect_application_exit = m._connect_application_exit
 action = os.environ.get("RC003_EXIT_PROBE_ACTION", "controller")
@@ -8186,9 +8187,10 @@ if action in {
     settings["close_behavior"] = m.config.CLOSE_BEHAVIOR_QUIT
     m.config.save_config(m.config.config_path(), settings)
 started = time.monotonic()
-result = m.run_settings_window(
-    start_hidden=action not in window_close_actions
-)
+with without_mouse_status_disk_writes():
+    result = m.run_settings_window(
+        start_hidden=action not in window_close_actions
+    )
 print(json.dumps({
     "action": action,
     "result": result,

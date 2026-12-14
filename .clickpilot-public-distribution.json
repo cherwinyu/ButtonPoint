@@ -3078,7 +3078,7 @@
     },
     "apps/windows/rc003/tests/test_qt_settings_app.py": {
       "distribution": "source_reviewed",
-      "sha256": "0a799f0f05b3956667f4b97a049fe1c01bb9b305ad58ba5a3926048d437b924e"
+      "sha256": "d2bf2900c42d64fc8f8302f14b17711ae13d457f8bec17205e422f63bf314e78"
     },
     "apps/windows/rc003/tests/test_qt_settings_worker_cache.py": {
       "distribution": "source_reviewed",
@@ -3602,7 +3602,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "e77de95fc00b555c03aacd0f1185d84c311365a6a84b1d4493f262ff80133588"
+      "sha256": "4ebce6c274c2c58bcaeba1a05ba4e699dfbfeb6a6fb3dcb99151aaf4080ad7c7"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",

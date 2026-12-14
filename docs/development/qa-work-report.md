@@ -14,6 +14,8 @@ Windows 0.8.94 修复该缺陷。当采集从未启动且本地任务已经关�
 
 Android 候选 CI 曾在取消录音的时序导出用例读文件时抛出 `FileNotFoundException`。测试现在在原 5 秒断言内等待可读的最终 TSV，并继续校验已取消状态与文件内容。该调整仅涉及测试，Android 产品版本保持原值。[原失败运行](https://github.com/cherwinyu/ButtonPoint/actions/runs/49280595014/attempts/1)
 
+同一 `88bd5fb` 的 Windows push CI 通过，PR CI 在运行中桥接退出探针遇到 Mousemaster 清理未确认。受控阻塞鼠标状态文件写入复现了相同错误。应用退出探针随后复用已用于其他离屏 Qt 探针的状态写入隔离，并保留生产鼠标 worker、200 ms 清理确认，以及窗口隐藏、退出成功和耗时断言。[原失败运行](https://github.com/cherwinyu/ButtonPoint/actions/runs/49282104064/attempts/1)
+
 ### tclaude HY4 Flash high
 
 供应方报告执行 `hy4-flash`。审计结论为 `PASS_UNVERIFIED`。Windows 定向 547 项（1 跳过），Android 定向 77 项（5 跳过），浏览器回执 42 项及 Vokie worker 通过。三端运行、候选构件、分发回执和 Windows 安装器输入只读校验均与审计基线对账。未复现可归因于产品代码的失败。
