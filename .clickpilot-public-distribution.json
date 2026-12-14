@@ -2446,7 +2446,7 @@
     },
     "apps/windows/rc003/tests/qt_test_bootstrap.py": {
       "distribution": "source_reviewed",
-      "sha256": "d7c2e281a90b6b5515a2a6e419af6cb66c97a3c9e5a854558618ac0b3c6a3d1c"
+      "sha256": "5e79b4d8307cb5770280368f5a6f076038f602a810c1b821c435e0dbc668a2c8"
     },
     "apps/windows/rc003/tests/safe_diagnostics_qa.py": {
       "distribution": "source_reviewed",
@@ -2654,7 +2654,7 @@
     },
     "apps/windows/rc003/tests/test_device_service_switch.py": {
       "distribution": "source_reviewed",
-      "sha256": "63562fc51e9ac811a7edb32a100e4ceab714061855c3aea412b19fb917367f04"
+      "sha256": "c13e4ee54e5087df623eb00fa7b8fa32063af561251a1a18ba2ffa6ba91dd96c"
     },
     "apps/windows/rc003/tests/test_diagnostic_evidence.py": {
       "distribution": "source_reviewed",
@@ -3434,7 +3434,7 @@
     },
     "apps/windows/rc003/tests/test_winuhid_qt_final_exit.py": {
       "distribution": "source_reviewed",
-      "sha256": "402f193de6671d42bd5536fc7228d961df8cd501a1e5ff1455c7506ccd580bc4"
+      "sha256": "bc52618ed3201191bf05eff4747935d0dc27184149e0b22534f80bf4724cdfdb"
     },
     "apps/windows/rc003/tests/wetype_continuation/__init__.py": {
       "distribution": "source_reviewed",
@@ -3598,7 +3598,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "531329b9a329a5478570671343eb6bb7653a5ce23706881b2f3508586dedfe93"
+      "sha256": "f3e619870532e3560ad7fbb613a2dcec528ddc16405eca6bfeda2fed95e9100c"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",

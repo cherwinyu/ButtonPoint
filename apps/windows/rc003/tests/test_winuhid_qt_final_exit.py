@@ -4,6 +4,7 @@ import unittest
 import threading
 from unittest import mock
 from tests import test_qt_settings_app as fixtures
+from tests.qt_test_bootstrap import without_mouse_status_disk_writes
 from motedeck import qt_settings_app as app
 from motedeck import winuhid_host_windows as host
 from motedeck import owned_diagnostic_process as owned
@@ -35,6 +36,7 @@ class WinUHidQtFinalExitTests(unittest.TestCase):
             if host_error is not None:
                 raise host_error
         with ExitStack() as stack:
+            stack.enter_context(without_mouse_status_disk_writes())
             stack.enter_context(mock.patch.object(app, '_load_qt_classes', return_value=classes))
             # This function creates a REAL MouseControlService. Observe its
             # shutdown, but never replace the actual stop/join with a True stub.

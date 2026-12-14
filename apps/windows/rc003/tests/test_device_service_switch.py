@@ -236,10 +236,14 @@ with ExitStack() as stack:
               and control["right"] <= box["right"] and control["bottom"] <= box["bottom"])
 
 check("no QML warnings", not warnings)
-assert mouse_controller.shutdown()
-controller._set_bridge_running(False)
-controller.shutdownBackgroundTasks()
-m._shutdown_diagnostics_workers()
+from tests.qt_test_bootstrap import without_mouse_status_disk_writes
+try:
+    with without_mouse_status_disk_writes():
+        assert mouse_controller.shutdown()
+finally:
+    controller._set_bridge_running(False)
+    controller.shutdownBackgroundTasks()
+    m._shutdown_diagnostics_workers()
 print(json.dumps({"checks": checks}, ensure_ascii=False))
 '''
 

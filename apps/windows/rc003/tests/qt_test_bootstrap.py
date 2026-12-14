@@ -18,6 +18,21 @@ import os
 import signal
 import subprocess
 import sys
+from pathlib import Path
+from unittest.mock import patch
+
+
+def without_mouse_status_disk_writes():
+    """Keep the offscreen worker and shutdown acknowledgement independent of disk latency."""
+    from motedeck import mouse_control
+
+    write = mouse_control.atomic_write_text
+
+    def write_other_files(path, text):
+        if Path(path).name != "runtime-status.json":
+            return write(path, text)
+
+    return patch.object(mouse_control, "atomic_write_text", new=write_other_files)
 
 
 def run_isolated_probe(command, *, env, timeout, text=True, encoding=None, capture_output=True, **kwargs):
