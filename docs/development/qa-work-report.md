@@ -34,6 +34,10 @@
 | WeType 扩展可从一页关闭整个网站的回执，其他已打开的同站标签仍可能显示 ON。 | [扩展后台](../../plugins/WeTypeAutoContinuation/browser_receipt/background.js)在回收网站权限之前取得同站标签，停用后更新各标签。Node 回归覆盖两页同站和一个不受影响的其他站点。跨站导航导致旧徽标的原推断未获证实。 |
 | CI 文档和 workflow 触发规则不符，公开版本和皮肤文档引用陈旧。 | [Windows 验证规则](../../apps/windows/rc003/VALIDATION-AND-DELIVERY.md)按实际触发条件说明三个工作流，单列 Linux 取消规则。模块文档指向当前 VERSION、公开资产与发布门槛。 |
 
+## 0.8.91 跟进
+
+[0.8.90 Linux 全量](https://github.com/cherwinyu/ButtonPoint/actions/runs/49237705736)在取消预卷切换会话用例上再次出现空计时器列表。受控探针将分类前的实际等待推过截止时间，在 0.8.90 复现三项同类错误。0.8.91 为同一模块的两组 IME 语音模拟测试共用受控按键分类时钟，音频预卷继续使用独立计时。修复后完整 IME 模块 115 项通过，五个受控调度用例全部通过。生产代码的分类和采样时序没有变化。
+
 ## 修复验证与边界
 
 同站多标签用例在修复前可确定复现，在 0.2.1 扩展源码修复后通过。Node 扩展套件 42/42，Vokie worker 验证通过。Windows 的语音、Qt 退出及鼠标恢复等受影响测试 103 项通过，发行与构建契约 166 项通过。修复后的受控探针另验证底层时钟跨越分类窗口以及 Qt 等待后台线程退出，3 项通过。分发回执验证覆盖本次文本改动，既有资产和许可摘要延续。公开主干各 SHA 的结果见 [GitHub Actions](https://github.com/cherwinyu/ButtonPoint/actions?query=branch%3Amain)。

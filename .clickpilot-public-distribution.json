@@ -498,7 +498,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "3626f72d5cb136615105377bd160133d38436d0dd48e3ebcab1bc7745688c3fd"
+      "sha256": "d8101443098f2451289ce93ad22181da6cbdc25775244630437f79f9090c0a6b"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -2798,7 +2798,7 @@
     },
     "apps/windows/rc003/tests/test_ime_voice_delivery.py": {
       "distribution": "source_reviewed",
-      "sha256": "9b68e71d988bdf21093ee22911d669621e530fb778b5e296fb8357b6f0403b0c"
+      "sha256": "427b006c066025f4a1bda497fe4ba7950107bf1f8d1b0899640294c757a82a0f"
     },
     "apps/windows/rc003/tests/test_ime_voice_handoff_release_debt.py": {
       "distribution": "source_reviewed",
@@ -3578,7 +3578,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "0eb6ffd146202938d783bbd8c3dfeb278d64863a81a2e9f2d51106bdf64a02c4"
+      "sha256": "c093f38cfe73982e5ef2d8c8374b321e0a25555c62fd39022358b248ae6df09d"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",

@@ -25,16 +25,21 @@ def _frame(tag: int, samples: int = 240):
     return [tag] * samples
 
 
-class ImeVoiceDeliverySimulationTests(_app_wiring.VoiceRemoteMicrophoneModeTests):
-    """Review-required simulation pass for prefix delivery and KEY_UP."""
-
+class _ImeVoiceSimulationTiming:
     def setUp(self):
         super().setUp()
+        # Only manual classification and explicit test inputs advance the
+        # physical key clock. Audio playback keeps its own pacing clock.
+        self.app._voice_gesture._clock = lambda: 1_000.0
         self.app._ime_voice_preroll_sleep = time.sleep
         self.app._ime_voice_preroll_clock = time.monotonic
         self.app._ime_voice_min_preroll_seconds = (
             app_module._IME_VOICE_MIN_PREROLL_SECONDS
         )
+
+
+class ImeVoiceDeliverySimulationTests(_ImeVoiceSimulationTiming, _app_wiring.VoiceRemoteMicrophoneModeTests):
+    """Review-required simulation pass for prefix delivery and KEY_UP."""
 
     def _written(self):
         return [tuple(frame) for frame in self.app._voice_audio.sink.write_calls]
@@ -72,13 +77,8 @@ class ImeVoiceDeliverySimulationTests(_app_wiring.VoiceRemoteMicrophoneModeTests
 
     _deadline_clock_start = float(2**17)
 
-    def _use_fixed_press_timers(self):
-        # Let the manual timer advance classification without wall-clock drift.
-        self.app._voice_event_clock = lambda: 1_000.0 + self._voice_clock_offset
-        return self._use_manual_press_timers()
-
     def _check_enqueue_deadline(self, enqueue_time, expected_sleeps):
-        timers = self._use_fixed_press_timers()
+        timers = self._use_manual_press_timers()
         calls, sleeps = [], []
         prefix = [_frame(91), _frame(92)]  # 30 ms total audio.
         original_enqueue = self.app._enqueue_ime_voice_frame
@@ -424,7 +424,7 @@ class ImeVoiceDeliverySimulationTests(_app_wiring.VoiceRemoteMicrophoneModeTests
         )
 
     def test_settle_timer_start_failure_aborts_safely(self):
-        timers = self._use_fixed_press_timers()
+        timers = self._use_manual_press_timers()
         calls = []
         def boom(*_a, **_k):
             raise RuntimeError("settle start failed")
@@ -487,16 +487,8 @@ class _BlockingPlaybackSink:
         self.closed = True
 
 
-class ImeVoiceDeliveryReviewBTests(_app_wiring.VoiceRemoteMicrophoneModeTests):
+class ImeVoiceDeliveryReviewBTests(_ImeVoiceSimulationTiming, _app_wiring.VoiceRemoteMicrophoneModeTests):
     """Additional simulation coverage for flush-before-KEY_UP and Reviewer B."""
-
-    def setUp(self):
-        super().setUp()
-        self.app._ime_voice_preroll_sleep = time.sleep
-        self.app._ime_voice_preroll_clock = time.monotonic
-        self.app._ime_voice_min_preroll_seconds = (
-            app_module._IME_VOICE_MIN_PREROLL_SECONDS
-        )
 
     def _written(self):
         return [tuple(frame) for frame in self.app._voice_audio.sink.write_calls]
