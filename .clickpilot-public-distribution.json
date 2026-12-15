@@ -3454,7 +3454,7 @@
     },
     "apps/windows/rc003/tests/wetype_continuation/test_continuation.py": {
       "distribution": "source_reviewed",
-      "sha256": "e2c66c19fb20bbca8daf6757aad00627292e426a84fbad49149b8f47374ca284"
+      "sha256": "bb124b3d9779dd18ee965e3ad1c381abd25c09b25bdb94d204076a5f491ff6bf"
     },
     "apps/windows/rc003/tests/wetype_continuation/test_cycle_windows.py": {
       "distribution": "source_reviewed",
@@ -3602,7 +3602,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "2a159d71444a28ae5d914d0c8728d0ea3e4967c8ec642c1c716d5d7ae1967620"
+      "sha256": "79a3af35d7c37375a116b3d71190b4d4d1ac359387d39459d8df624ade18579b"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",

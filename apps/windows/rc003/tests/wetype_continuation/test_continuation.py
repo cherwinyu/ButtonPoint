@@ -1620,10 +1620,25 @@ class ContinuationTests(unittest.TestCase):
     def test_zero_frames_after_tail_never_starts_empty_session(self):
         with tempfile.TemporaryDirectory() as directory, bridge(Path(directory)) as c:
             c.receipts[0].applied = True
-            self.assertTrue(c.down())
-            draft = c.host._wetype_auto.pending
-            c.up()
-            self.assertTrue(draft.done.wait(1))
+            plugin = c.host._wetype_auto
+            tail_elapsed = threading.Event()
+            work = plugin._work
+
+            def work_after_tail(draft, scheduled_at):
+                tail_elapsed.wait()
+                work(draft, scheduled_at)
+
+            with patch.object(plugin, "_work", side_effect=work_after_tail):
+                try:
+                    self.assertTrue(c.down())
+                    draft = plugin.pending
+                    c.up()
+                    with c.host._voice_shortcut.lock:
+                        draft.physical_up -= c.host._ime_voice_release_tail_seconds
+                        self.assertTrue(plugin._input_ended(draft))
+                finally:
+                    tail_elapsed.set()
+                self.assertTrue(draft.done.wait(1))
             self.assertEqual(c.keys, ["key_down", "key_up"])
             self.assertIn("未收到遥控器音频", c.messages[-1])
             self.assertFalse(draft.reservation.path.exists())
