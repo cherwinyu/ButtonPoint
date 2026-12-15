@@ -6,6 +6,8 @@
 
 本机分别阻塞退出中的 `runtime-status.json` 写入，在两个用例复现相同错误。两个用例所在的夹具现复用已有的状态文件隔离，保留真实鼠标 worker、200 ms 清理确认及原退出顺序断言。状态文件持久化继续由鼠标模块的定向用例验证。Windows 普通补丁版本为 0.8.95，Android 仍为 34 / 0.2.21-prototype。
 
+首个 0.8.95 提交 `76369c0` 的三端 push CI 通过，本机完整源码套件有 5,267 项、59 项跳过、1 项失败，退出码 1。失败的回执夹具允许旧录音在测试发布可见文字前看到新手势，受控延迟发布复现了旧草稿被保留。夹具现让旧回执在新手势采集缓存后明确取得自己的编辑器观察，并维持新录音不发 DOWN 的受控条件，同时核验旧草稿释放和新草稿 PCM 保留。产品的外部确认与过期行为按原实现执行。[首个 0.8.95 Windows CI](https://github.com/cherwinyu/ButtonPoint/actions/runs/49447210107/attempts/1)
+
 候选三端 CI、同源 Windows unsigned runtime 与 Android Debug APK 的最终回执见 [Issue #1](https://github.com/cherwinyu/ButtonPoint/issues/1)。真实 WeType 逐次完成、设备、性能、生产签名和安装升级仍按[下一阶段计划](next-work.md)验收。
 
 ## 0.8.93 独立复审
