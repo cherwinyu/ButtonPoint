@@ -3548,6 +3548,10 @@
       "distribution": "source_reviewed",
       "sha256": "3234b04f4f6a3413b4a9f54146a602f626c19edaeb4f5ea9d606de729d2ed882"
     },
+    "docs/development/audit-followup-0.8.100.md": {
+      "distribution": "source_reviewed",
+      "sha256": "0fba07552f647fa7751d34f27f27f20ad8518fdff010946a78a5e4f1bc7bb85e"
+    },
     "docs/development/clickpilot-candidate-source-entry.md": {
       "distribution": "source_reviewed",
       "sha256": "272df56984661efd75e5eba4e780e41084dd2255c7c1a830d72a7362643f04cb"
