@@ -498,7 +498,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "ec0c05e5782f223b5f094b444dc306b19f8a0a239037300e0dedbd5e01638049"
+      "sha256": "1135561ed74690feda6e0c6292d321221fd747bbe2c50cb689df88f6a8763f5f"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -2510,7 +2510,7 @@
     },
     "apps/windows/rc003/tests/test_ble_candidate_probe_process.py": {
       "distribution": "source_reviewed",
-      "sha256": "bc51a0c6511c11db8f5128814a040a3fc18cfad5b68ac05812597dc893df1740"
+      "sha256": "5595654f42032772905f23ee8e0a0e82296543dfb74ae9573331db1ef73f98b4"
     },
     "apps/windows/rc003/tests/test_ble_transport_contract.py": {
       "distribution": "source_reviewed",
@@ -3602,7 +3602,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "381afcbdd2b64e21ec5a0f09eec9107503280fceff955845098a2e4d26dd0f52"
+      "sha256": "2a159d71444a28ae5d914d0c8728d0ea3e4967c8ec642c1c716d5d7ae1967620"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
