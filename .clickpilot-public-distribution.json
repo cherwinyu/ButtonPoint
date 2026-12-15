@@ -502,7 +502,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "e9cfbb3f49d3e398a319642136716b1d2e6eb9a56ae859ecaef2e3cb83661c4e"
+      "sha256": "fe67f13881a0ed402a862dcf33dfcab7e222894b6e330b23977cdfc9ea27edcc"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
