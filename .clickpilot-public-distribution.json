@@ -3198,7 +3198,7 @@
     },
     "apps/windows/rc003/tests/test_single_instance_restore_event.py": {
       "distribution": "source_reviewed",
-      "sha256": "18842b606bb8519ce750878cb5d0febd0628de269f2ec06cd7217bc2769e9628"
+      "sha256": "3a6fad9c9604c8d797753882afe863fff8199df4ef5cd83e4e3c1213d4a75ddc"
     },
     "apps/windows/rc003/tests/test_skin_app_appearance.py": {
       "distribution": "source_reviewed",
