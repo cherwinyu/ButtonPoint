@@ -16,6 +16,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$CandidateDirectory,
     [string]$CompilerPath,
+    [string]$LegacyCatalogue,
     [switch]$Build
 )
 
@@ -149,7 +150,27 @@ New-Item -ItemType Directory -Path $installerDir | Out-Null
 [IO.File]::WriteAllLines($contentPath, [string[]]$runtimeHashes, [Text.UTF8Encoding]::new($false))
 $inventoryHash = (Get-FileHash -LiteralPath $inventoryPath -Algorithm SHA256).Hash
 $contentHash = (Get-FileHash -LiteralPath $contentPath -Algorithm SHA256).Hash
-& $compiler.FullName @definitions "/DCandidateInventorySHA256=$inventoryHash" "/DCandidateContentSHA256=$contentHash" $setup
+$transactionScript = Join-Path $RC003Root 'installer\install_transaction.py'
+$helperWork = Join-Path $installerDir 'maintenance-build'
+& $PythonExecutable -m PyInstaller --onefile --name ClickPilotMaintenance --distpath $installerDir `
+    --workpath $helperWork --specpath $helperWork $transactionScript
+if ($LASTEXITCODE -ne 0) { throw "ClickPilot maintenance helper freeze failed (exit $LASTEXITCODE)." }
+$prepareArguments = @($runtime, $receiptPath, $installerDir)
+if ($LegacyCatalogue) {
+    Assert-DirectPath $LegacyCatalogue
+    $prepareArguments += @('--legacy-catalogue', (Resolve-Path -LiteralPath $LegacyCatalogue).Path)
+}
+& $PythonExecutable (Join-Path $PSScriptRoot 'prepare-clickpilot-install.py') @prepareArguments
+if ($LASTEXITCODE -ne 0) { throw "ClickPilot transaction payload preparation failed (exit $LASTEXITCODE)." }
+$inputHash = (Get-FileHash -LiteralPath (Join-Path $installerDir 'clickpilot-install-inputs.json') -Algorithm SHA256).Hash
+$maintenanceHash = (Get-FileHash -LiteralPath (Join-Path $installerDir 'ClickPilotMaintenance.exe') -Algorithm SHA256).Hash
+$transactionDefinitions = @(
+    "/DTransactionInputs=$installerDir"
+    "/DTransactionInputsSHA256=$inputHash"
+    "/DTransactionHelperSHA256=$maintenanceHash"
+    "/DTransactionUninstall=$(Join-Path $installerDir 'clickpilot-uninstall.iss')"
+)
+& $compiler.FullName @definitions @transactionDefinitions "/DCandidateInventorySHA256=$inventoryHash" "/DCandidateContentSHA256=$contentHash" $setup
 if ($LASTEXITCODE -ne 0) { throw "ClickPilot Setup compilation failed (exit $LASTEXITCODE)." }
 
 Assert-CandidateContent
@@ -170,6 +191,8 @@ $installerReceipt = [ordered]@{
     runtime_receipt_sha256 = $receiptFileHash
     runtime_inventory_sha256 = $inventoryHash
     runtime_content_sha256 = $contentHash
+    transaction_inputs_sha256 = $inputHash
+    maintenance_exe_sha256 = $maintenanceHash
     installer = $installer.Name
     sha256 = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash
 } | ConvertTo-Json

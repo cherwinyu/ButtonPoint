@@ -86,7 +86,9 @@ def _manifest(values: Mapping[str, str]) -> tuple[dict[str, str], set[str]]:
     return files, directories
 
 
-def _verify_tree(root: Path, manifest: tuple[dict[str, str], set[str]]) -> None:
+def _verify_tree(
+    root: Path, manifest: tuple[dict[str, str], set[str]], *, locked: frozenset[str] = frozenset(),
+) -> None:
     files, directories = manifest
     seen: set[str] = set()
     pending = [root]
@@ -99,10 +101,11 @@ def _verify_tree(root: Path, manifest: tuple[dict[str, str], set[str]]) -> None:
                 continue
             if mode is None or not stat.S_ISREG(mode) or relative not in files:
                 raise UpgradeError(f"Unexpected runtime entry: {relative}")
-            with child.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            if digest != files[relative]:
-                raise UpgradeError(f"Runtime digest mismatch: {relative}")
+            if relative not in locked:
+                with child.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                if digest != files[relative]:
+                    raise UpgradeError(f"Runtime digest mismatch: {relative}")
             seen.add(relative)
     if seen != files.keys():
         raise UpgradeError(f"Missing runtime entry: {min(files.keys() - seen)}")

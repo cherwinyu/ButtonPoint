@@ -110,6 +110,7 @@ $elevationMarkers = @("runas", "ShellExecute", "IsUserAnAdmin", "RequireAdminist
 $reviewedElevationMarkers = @{
     # Setup and uninstall refuse elevation; both run only as the target user.
     "installer/ClickPilotSetup.iss" = @("IsUserAnAdmin")
+    "installer/install_transaction.py" = @("IsUserAnAdmin")
     "src/motedeck/pipe_windows.py" = @("runas", "ShellExecute")
     # Source-only one-shot HID worker; fixed launcher and authenticated pipe.
     "src/motedeck/hid_source_injector.py" = @("runas", "ShellExecute")
@@ -367,10 +368,11 @@ try {
         }
         if (-not $isAutostartExempt) {
             foreach ($marker in $autostartMarkers) {
-                # The independent installer reads its private startup value to block unsafe uninstall.
-                $isStartupRead = $relativePath -eq "installer/ClickPilotSetup.iss" -and
-                    $marker -eq 'CurrentVersion\Run' -and $effectiveText -notmatch '\bReg(?:Write|Delete)\w*\s*\('
-                if ($effectiveText.Contains($marker) -and -not $isStartupRead) {
+                # Maintenance can rebind or remove an already-verified, enabled private startup value.
+                $startupText = $effectiveText.Replace('reg.SetValueEx(key, RUN_VALUE, 0, reg.REG_SZ, target[0])', '')
+                $isStartupMaintenance = $relativePath -eq "installer/install_transaction.py" -and
+                    $marker -eq 'CurrentVersion\Run' -and $startupText -notmatch '\b(?:CreateKey\w*|SetValue\w*)\([^\n]*\bRUN_(?:KEY|VALUE)\b'
+                if ($effectiveText.Contains($marker) -and -not $isStartupMaintenance) {
                     $violations.Add("autostart marker ('$marker') in: $($file.FullName)")
                 }
             }

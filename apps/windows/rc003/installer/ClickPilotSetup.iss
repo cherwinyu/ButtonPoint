@@ -36,6 +36,18 @@
 #ifndef CandidateOutput
   #error A fresh ClickPilot setup output directory is required
 #endif
+#ifndef TransactionInputs
+  #error Verified ClickPilot transaction inputs are required
+#endif
+#ifndef TransactionInputsSHA256
+  #error The ClickPilot transaction input hash is required
+#endif
+#ifndef TransactionHelperSHA256
+  #error The ClickPilot transaction helper hash is required
+#endif
+#ifndef TransactionUninstall
+  #error The exact uninstall paths are required
+#endif
 
 #define ProductGuid "01A26418-849E-71D0-A513-432B20153177"
 #define EscapedAppId "{{" + ProductGuid + "}"
@@ -44,8 +56,7 @@
 #define RuntimeInventory "clickpilot-runtime-files.txt"
 #define RuntimeContent "clickpilot-runtime-sha256.txt"
 #define ProductRoot "{localappdata}\Programs\ClickPilot"
-#define StartLink "{userprograms}\ClickPilot\ClickPilot"
-#define DesktopLink "{userdesktop}\ClickPilot"
+#define TransactionExe "ClickPilotMaintenance.exe"
 
 [Setup]
 AppId={#EscapedAppId}
@@ -69,25 +80,22 @@ OutputDir={#CandidateOutput}
 UninstallDisplayName=ClickPilot
 UninstallDisplayIcon={app}\{#CandidateExe}
 SetupLogging=yes
+UninstallLogMode=new
+CreateUninstallRegKey=no
 
 [Files]
-Source: "{#CandidateDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
-Source: "{#CandidateReceipt}"; DestDir: "{app}"; DestName: "{#RuntimeReceipt}"; Flags: ignoreversion
-Source: "{#CandidateInventory}"; DestDir: "{app}"; DestName: "{#RuntimeInventory}"; Flags: ignoreversion
-Source: "{#CandidateContent}"; DestDir: "{app}"; DestName: "{#RuntimeContent}"; Flags: ignoreversion
+Source: "{#TransactionInputs}\{#TransactionExe}"; Flags: dontcopy
+Source: "{#TransactionInputs}\clickpilot-install-inputs.json"; Flags: dontcopy
+Source: "{#TransactionInputs}\clickpilot-program.zip"; Flags: dontcopy
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a ClickPilot desktop shortcut"; Flags: unchecked
 
-[Icons]
-Name: "{#StartLink}"; Filename: "{app}\{#CandidateExe}"; Parameters: "--settings"
-Name: "{#DesktopLink}"; Filename: "{app}\{#CandidateExe}"; Parameters: "--settings"; Tasks: desktopicon
+[UninstallDelete]
+#include TransactionUninstall
 
 [Code]
 const
-  ProductRegistryKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#ProductGuid}}_is1';
-  RunRegistryKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
-  OwnStartupValue = 'MoteDeckMouseControlPrivate';
   MaintenanceName = 'Global\MoteDeckMouseControlPrivate_InstallerMaintenance';
   SettingsName = 'Local\MoteDeckMouseControlPrivate_SettingsInstance';
   BridgeName = 'Local\MoteDeckMouseControlPrivate_BridgeInstance';
@@ -102,6 +110,8 @@ const
 
 var
   MaintenanceHandle, SettingsHandle, BridgeHandle, HandoffHandle, NavigationHandle: LongWord;
+  Prepared, Committed, RecoveryOnly: Boolean;
+  TransactionExit: Integer;
 
 function CreateNamedMutex(SecurityAttributes: LongWord; InitialOwner: Boolean;
   Name: String): LongWord;
@@ -188,16 +198,6 @@ begin
   Result := True;
 end;
 
-function MissingEntry(Path: String): Boolean;
-var
-  Attributes, ErrorCode: LongWord;
-begin
-  Attributes := EntryAttributes(Path);
-  ErrorCode := DLLGetLastError;
-  Result := (Attributes = InvalidAttributes) and
-            ((ErrorCode = ErrorFileNotFound) or (ErrorCode = ErrorPathNotFound));
-end;
-
 function PlainFile(Path: String): Boolean;
 var
   Attributes: LongWord;
@@ -277,11 +277,39 @@ begin
     if (Argument = '/CLOSEAPPLICATIONS') or (Argument = '/FORCECLOSEAPPLICATIONS') or
        (Argument = '/RESTARTAPPLICATIONS') then
       exit;
+    if Argument = '/RECOVER' then
+      RecoveryOnly := True;
   end;
   Result := True;
 end;
 
+function Transaction(Action, Helper, Options: String): Boolean;
+var
+  Parameters, Inputs: String;
+  ExitCode: Integer;
+begin
+  Result := False;
+  if (Action <> 'check-uninstall') and (Action <> 'uninstall') then
+  begin
+    Inputs := ExpandConstant('{tmp}\clickpilot-install-inputs.json');
+    if not PlainFile(Inputs) or (CompareText(GetSHA256OfFile(Inputs), '{#TransactionInputsSHA256}') <> 0) then
+      exit;
+    Options := '--inputs "' + ExtractFileDir(Inputs) + '" ' + Options;
+  end;
+  Parameters := Action + ' "' + ExpandConstant('{#ProductRoot}') +
+    '" "' + ExpandConstant('{userprograms}\ClickPilot') +
+    '" "' + ExpandConstant('{userdesktop}') + '" "{#CandidateVersion}" "{#CandidateExe}" ' + Options;
+  ExitCode := -1;
+  Result := PlainFile(Helper) and
+    (CompareText(GetSHA256OfFile(Helper), '{#TransactionHelperSHA256}') = 0) and
+    ExecAndLogOutput(Helper, Parameters, ExtractFileDir(Helper), SW_HIDE,
+      ewWaitUntilTerminated, ExitCode, nil) and (ExitCode = 0);
+  Log(Format('ClickPilot transaction %s result: %d', [Action, ExitCode]));
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Options, Temporary, Helper: String;
 begin
   Result := 'Close ClickPilot and retry. Setup cannot verify exclusive access.';
   if not AcquireBarriers() then
@@ -290,16 +318,25 @@ begin
     Result := 'ClickPilot Setup requires its fixed per-user installation directory.';
     if not FixedRoot() or not PlainDirectoryChain(ExpandConstant('{app}'), True) then
       exit;
-    Result := 'An existing ClickPilot installation or directory requires a verified upgrade path.';
-    if RegKeyExists(HKCU, ProductRegistryKey) or not MissingEntry(ExpandConstant('{app}')) then
+    Temporary := ExpandConstant('{tmp}');
+    ExtractTemporaryFile('{#TransactionExe}');
+    ExtractTemporaryFile('clickpilot-install-inputs.json');
+    Helper := Temporary + '\{#TransactionExe}';
+    if RecoveryOnly then
+    begin
+      if Transaction('recover', Helper, '') then
+        Result := 'ClickPilot recovery completed. Run Setup without /RECOVER to install.'
+      else
+        Result := 'ClickPilot recovery stopped. See the setup log and ClickPilot.installing beside the program directory.';
       exit;
-    Result := 'ClickPilot Setup cannot use an existing shortcut or a redirected shortcut directory.';
-    if not PlainDirectoryChain(ExtractFileDir(ExpandConstant('{#StartLink}')), True) or
-       not MissingEntry(ExpandConstant('{#StartLink}.lnk')) then
-      exit;
-    if WizardIsTaskSelected('desktopicon') and
-       (not PlainDirectoryChain(ExtractFileDir(ExpandConstant('{#DesktopLink}')), False) or
-        not MissingEntry(ExpandConstant('{#DesktopLink}.lnk'))) then
+    end;
+    ExtractTemporaryFile('clickpilot-program.zip');
+    Result := 'ClickPilot could not verify or stage the installation. See the setup log and ClickPilot.installing beside the program directory.';
+    Options := '';
+    if WizardIsTaskSelected('desktopicon') then
+      Options := Options + ' --desktop-icon';
+    Prepared := Transaction('prepare', Helper, Options);
+    if not Prepared then
       exit;
     Result := '';
   finally
@@ -309,80 +346,66 @@ begin
 end;
 
 procedure CurStepChanged(Step: TSetupStep);
+var
+  Helper: String;
 begin
-  if (Step = ssPostInstall) and not InstalledPayloadMatches() then
-    RaiseException('The installed ClickPilot runtime failed candidate hash verification.');
+  if not Prepared then
+    exit;
+  Helper := ExpandConstant('{tmp}\{#TransactionExe}');
+  if (Step = ssInstall) and not Transaction('activate', Helper, '') then
+  begin
+    TransactionExit := 21;
+    RaiseException('ClickPilot could not activate the staged program. See the setup log.');
+  end;
+  if Step = ssPostInstall then
+  begin
+    Committed := InstalledPayloadMatches() and Transaction('finish', Helper, '');
+    if not Committed then
+    begin
+      TransactionExit := 21;
+      RaiseException('ClickPilot could not commit the upgrade. See the setup log.');
+    end;
+  end;
+end;
+
+function GetCustomSetupExitCode(): Integer;
+begin
+  Result := TransactionExit;
 end;
 
 procedure DeinitializeSetup;
 begin
-  ReleaseBarriers;
-end;
-
-function OwnStartupDisabled(): Boolean;
-var
-  Startup: String;
-begin
-  if not RegValueExists(HKCU, RunRegistryKey, OwnStartupValue) then
-  begin
-    Result := True;
-    exit;
-  end;
-  Result := RegQueryStringValue(HKCU, RunRegistryKey, OwnStartupValue, Startup) and
-            (CompareText(Trim(Startup), '"' + ExpandConstant('{app}\{#CandidateExe}') + '" --background') <> 0);
-end;
-
-function ShortcutStillOwned(Path: String): Boolean;
-var
-  Shell, Shortcut: Variant;
-begin
-  Result := True;
-  if MissingEntry(Path) then
-    exit;
-  Result := False;
-  if not PlainFile(Path) then
-    exit;
   try
-    Shell := CreateOleObject('WScript.Shell');
-    Shortcut := Shell.CreateShortcut(Path);
-    Result := (CompareText(Shortcut.TargetPath, ExpandConstant('{app}\{#CandidateExe}')) = 0) and
-              (Shortcut.Arguments = '--settings');
-  except
-    Result := False;
+    if Prepared and not Committed then
+      Transaction('recover', ExpandConstant('{tmp}\{#TransactionExe}'), '');
+  finally
+    ReleaseBarriers;
   end;
 end;
 
 function InitializeUninstall(): Boolean;
-var
-  RegisteredRoot: String;
 begin
   Result := False;
   if ElevatedAccount() or not FixedRoot() or
      not PlainDirectoryChain(ExpandConstant('{app}'), False) or
-     not RegQueryStringValue(HKCU, ProductRegistryKey, 'InstallLocation', RegisteredRoot) or
-     (CompareText(RemoveBackslashUnlessRoot(RegisteredRoot), ExpandConstant('{app}')) <> 0) or
      not AcquireBarriers() then
   begin
-    MsgBox('ClickPilot could not verify the registered per-user installation or exclusive access.', mbError, MB_OK);
+    SuppressibleMsgBox('ClickPilot could not verify the registered per-user installation or exclusive access.', mbError, MB_OK, IDOK);
     exit;
   end;
-  if not InstalledPayloadMatches() then
+  if not InstalledPayloadMatches() or not Transaction('check-uninstall',
+      ExpandConstant('{app}\{#TransactionExe}'), '') then
   begin
-    MsgBox('ClickPilot files or their recorded ownership could not be verified.', mbError, MB_OK);
-    exit;
-  end;
-  if not ShortcutStillOwned(ExpandConstant('{#StartLink}.lnk')) or
-     not ShortcutStillOwned(ExpandConstant('{#DesktopLink}.lnk')) then
-  begin
-    MsgBox('A ClickPilot shortcut has been replaced. Move the replacement before uninstalling.', mbError, MB_OK);
-    exit;
-  end;
-  if not OwnStartupDisabled() then
-  begin
-    MsgBox('Disable Start with Windows in this ClickPilot installation, close ClickPilot, and retry.', mbError, MB_OK);
+    SuppressibleMsgBox('ClickPilot files or their recorded ownership could not be verified.', mbError, MB_OK, IDOK);
     exit;
   end;
   Result := True;
+end;
+
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+begin
+  if (Step = usUninstall) and not Transaction('uninstall', ExpandConstant('{app}\{#TransactionExe}'), '') then
+    RaiseException('ClickPilot could not verify its uninstall chain. See the uninstall log.');
 end;
 
 procedure DeinitializeUninstall;

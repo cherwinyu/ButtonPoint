@@ -230,7 +230,7 @@
     },
     "apps/windows/rc003/build/build-clickpilot-installer.ps1": {
       "distribution": "source_reviewed",
-      "sha256": "e3b20dd043ad0ab9b79b7bb725863782223a1251dc563f20983b1ba958e31967"
+      "sha256": "be5ebc38649706f006d74b6ef6ff3809dd53dc8edde2eb97c715fa1851b82803"
     },
     "apps/windows/rc003/build/build-private-portable.ps1": {
       "distribution": "source_reviewed",
@@ -254,7 +254,7 @@
     },
     "apps/windows/rc003/build/check-public-boundary.ps1": {
       "distribution": "source_reviewed",
-      "sha256": "df450e4b9669c909e0a15adc884734af5a73b3892624a5eb891fdc7609124c99"
+      "sha256": "fa71841b56ec74ec01a035a0e2b995d3fa8634af44fb43e760155d9e52ce8fe6"
     },
     "apps/windows/rc003/build/check-release-readiness.py": {
       "distribution": "source_reviewed",
@@ -324,6 +324,10 @@
       "distribution": "source_reviewed",
       "sha256": "5df247d3a30f83461dfb05c25024ecf58eb0e9dde36779a5f6000790b3ba0cce"
     },
+    "apps/windows/rc003/build/prepare-clickpilot-install.py": {
+      "distribution": "source_reviewed",
+      "sha256": "3a28b1b64513db7f87c324699e5da83fe98a3cecdccf2fd18a88bd3817a79ea8"
+    },
     "apps/windows/rc003/build/prepare-cython-core.py": {
       "distribution": "source_reviewed",
       "sha256": "034b869c21c2edde8d7e0ca4bd136f96512ad49e0ea9657caa06188afa50e629"
@@ -374,7 +378,7 @@
     },
     "apps/windows/rc003/installer/ClickPilotSetup.iss": {
       "distribution": "source_reviewed",
-      "sha256": "71e6759c81617168423f8f742b295be8b343205da55662b85088f07e211b1aae"
+      "sha256": "7310742b7609164c1369c580c37f7ae190d1e92f2ed967de1d662922351b40f9"
     },
     "apps/windows/rc003/installer/RemoteMicRC003Setup.iss": {
       "distribution": "source_reviewed",
@@ -383,6 +387,10 @@
     "apps/windows/rc003/installer/application-exit-contract-v1.json": {
       "distribution": "source_reviewed",
       "sha256": "23910457aa5f608c95a76110be83a607d1845548f0f30a06b71e8d8aaff1a1ef"
+    },
+    "apps/windows/rc003/installer/install_transaction.py": {
+      "distribution": "source_reviewed",
+      "sha256": "7a6857749488b58768b8576095c1e0b5d18798711ccfa208950e3ecfc86440a0"
     },
     "apps/windows/rc003/installer/readme-portable-rc003.txt": {
       "distribution": "source_reviewed",
@@ -394,7 +402,7 @@
     },
     "apps/windows/rc003/installer/runtime_upgrade.py": {
       "distribution": "source_reviewed",
-      "sha256": "68e665e6d76579d8e153908d61a9ee0bbb5c668ec6a5e6b1a0144c8fdcf26ea5"
+      "sha256": "9f2bccd103d48b8974128b1c51c810a4bf902d2f944fba775279ada59029934c"
     },
     "apps/windows/rc003/installer/stop-app.ps1": {
       "distribution": "source_reviewed",
@@ -502,7 +510,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "a7cb76de9580f2979c463f0b631c039f856493ef4cbf616f52482161abcc7b2e"
+      "sha256": "ba3507064967364038240adfcc77dd3e9aea1a51434662de1fdfb230d33a8832"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -2526,7 +2534,7 @@
     },
     "apps/windows/rc003/tests/test_boundary_scan_replay.py": {
       "distribution": "source_reviewed",
-      "sha256": "a204609918acda779b3c8a76551fd1ea8cf1a246d50af5fc373dff97ac468840"
+      "sha256": "7580df7dc3b6ebcbb044378b9107b317ecc53910a21d92ae420bab5f8e876673"
     },
     "apps/windows/rc003/tests/test_bridge_control_windows.py": {
       "distribution": "source_reviewed",
@@ -2827,6 +2835,10 @@
     "apps/windows/rc003/tests/test_installer_runtime_upgrade.py": {
       "distribution": "source_reviewed",
       "sha256": "bbfe0ee41ff30b9890fda4eb93f4ff80a11ea3b2b85dc8d4d38696e4f03852c1"
+    },
+    "apps/windows/rc003/tests/test_installer_transaction.py": {
+      "distribution": "source_reviewed",
+      "sha256": "e0947c7687045811e50b9c949bcb69e8fa77dd2baee6d7c57825b72db238dcb8"
     },
     "apps/windows/rc003/tests/test_interception_driver_install.py": {
       "distribution": "source_reviewed",
@@ -3542,7 +3554,7 @@
     },
     "docs/development/field-acceptance.md": {
       "distribution": "source_reviewed",
-      "sha256": "414d57568503523eb9e979b7cabf74b9d93bba92aaacc2a6d9a0a6ce2defb6d2"
+      "sha256": "3148cbf59aaa6101e7e6adf107ba7ec69017d4421e53755128063edd212cbdd8"
     },
     "docs/development/handoff.md": {
       "distribution": "source_reviewed",
