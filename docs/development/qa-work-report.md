@@ -1,5 +1,13 @@
 # ClickPilot 全量 QA 工作报告
 
+## 0.8.95 软件收尾候选
+
+本轮从公开主干 `11804ac204a6d2d1659b833981414453d153d7f9` 接续。它已包含原 17 文件 WIP、B01–B07 软件修复及 PR #2 的后续审计。主干三端复跑中 Android 和 Linux 通过；Windows 执行 5,267 项，59 项跳过，2 项错误，退出码 1。两个假窗口用例分别检查恢复通道清理失败后的退出和嵌入式导航的启动顺序，均因 `Cleanup pending: Mousemaster` 中断。[原 Windows 主干运行](https://github.com/cherwinyu/ButtonPoint/actions/runs/49287647086/attempts/1)
+
+本机分别阻塞退出中的 `runtime-status.json` 写入，在两个用例复现相同错误。两个用例所在的夹具现复用已有的状态文件隔离，保留真实鼠标 worker、200 ms 清理确认及原退出顺序断言。状态文件持久化继续由鼠标模块的定向用例验证。Windows 普通补丁版本为 0.8.95，Android 仍为 34 / 0.2.21-prototype。
+
+候选三端 CI、同源 Windows unsigned runtime 与 Android Debug APK 的最终回执见 [Issue #1](https://github.com/cherwinyu/ButtonPoint/issues/1)。真实 WeType 逐次完成、设备、性能、生产签名和安装升级仍按[下一阶段计划](next-work.md)验收。
+
 ## 0.8.93 独立复审
 
 两轮审计以 [冻结候选 `1711ade`](https://github.com/cherwinyu/ButtonPoint/commit/1711aded2564541387fdb8db5411ba68db59b64b) 为输入，tree 为 `22b73f41298a6b2161443bafb53aa4052778b9a7`。两位审计员单独核对源码、归档 CI 和开发构件，再执行隔离定向回归。实际结果按各审计范围记录。
