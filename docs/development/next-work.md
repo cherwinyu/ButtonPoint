@@ -1,6 +1,6 @@
 # ClickPilot 下一阶段工作计划
 
-从公开 [ButtonPoint main](https://github.com/cherwinyu/ButtonPoint/tree/main) 建立隔离任务分支。先按[接手说明](handoff.md)核对源码、CI、开发构件和审计待办，再按下面的顺序推进。Windows 和 Android 真机可同时准备，生产签名与升级验收排在实机接受之后。
+从[接手说明](handoff.md)记录的公开候选或已核实包含它的后继建立隔离工作树。先核对源码、CI 和构件回执，再用[现场采样与安装准备](field-acceptance.md)组织真实目标。Windows 和 Android 真机可同时准备，生产签名与升级验收依赖相应测试机和签名条件。
 
 ## P0 真实 WeType 完成回执
 

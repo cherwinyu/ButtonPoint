@@ -230,7 +230,7 @@
     },
     "apps/windows/rc003/build/build-clickpilot-installer.ps1": {
       "distribution": "source_reviewed",
-      "sha256": "eebae5b8a5512d5a07f5754d30fc5d8bf1057e57c1996291ff365172b00e1365"
+      "sha256": "69f53181fae32ebdec5308ae8302100b327de480ea49a4dba069c31279942aa2"
     },
     "apps/windows/rc003/build/build-private-portable.ps1": {
       "distribution": "source_reviewed",
@@ -498,7 +498,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "1135561ed74690feda6e0c6292d321221fd747bbe2c50cb689df88f6a8763f5f"
+      "sha256": "474308f1bec889ec46b17a4d29ceba93cc805610e0b4fb31d8ac162655adf8e8"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -2696,6 +2696,10 @@
       "distribution": "source_reviewed",
       "sha256": "fd9708a0bbb74c4efae830db1f4d963afb4b80cf3d2addd0295be9c9030c56cb"
     },
+    "apps/windows/rc003/tests/test_field_performance.py": {
+      "distribution": "source_reviewed",
+      "sha256": "32f6afd4fc79c628d5efaa31543041b42a5ea5720f02051befbac107a410bd14"
+    },
     "apps/windows/rc003/tests/test_fixture_gesture_timer_ownership.py": {
       "distribution": "source_reviewed",
       "sha256": "f50f51557315e8e54296eeda7c93b0f06a887d387a6795c768ebe227536f80e4"
@@ -3528,9 +3532,13 @@
       "distribution": "source_reviewed",
       "sha256": "272df56984661efd75e5eba4e780e41084dd2255c7c1a830d72a7362643f04cb"
     },
+    "docs/development/field-acceptance.md": {
+      "distribution": "source_reviewed",
+      "sha256": "b95e16c34e3e518486f1ac796d23b7a908525c54c513b2d4d0d00f909e65fc7f"
+    },
     "docs/development/handoff.md": {
       "distribution": "source_reviewed",
-      "sha256": "480292dc33b68c146fe6ec95e4cd52e9c8e3550e8bd836a749b57a60a284a97b"
+      "sha256": "87423ad494fea619f61c5a2c3ab9bf2bdedc690afb0a8d04eafbb9414f2a26e4"
     },
     "docs/development/modules/README.md": {
       "distribution": "source_reviewed",
@@ -3590,7 +3598,7 @@
     },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
-      "sha256": "64fc4de74585be5b8ab70e3810695ed8abdf1e565b3a51e1c2450a6bd109a771"
+      "sha256": "b9b64ee284f05604f016d17cde9babfba9d138c92bbb2faa921f195cbf009a26"
     },
     "docs/development/packaging-and-release.md": {
       "distribution": "source_reviewed",
@@ -3602,7 +3610,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "79a3af35d7c37375a116b3d71190b4d4d1ac359387d39459d8df624ade18579b"
+      "sha256": "3404415fb6c3696a9a5c11bfcaab987128d6e9dc2c14c032f585d91c1058294f"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
@@ -4288,9 +4296,25 @@
       "distribution": "source_reviewed",
       "sha256": "b7ddd10ccc3e287cee433c483c5fa56bc80a8b0abd7694bb909438940edd2541"
     },
+    "tools/check_field_performance.py": {
+      "distribution": "source_reviewed",
+      "sha256": "5e8612ea9717183ca9f401f2473ae01c8fd1b088944309e831884b2db27d2050"
+    },
     "tools/check_public_source.py": {
       "distribution": "source_reviewed",
       "sha256": "bb3513e4e31b24f279dadcb87823e0e3722d56005622a0396628774088953c5f"
+    },
+    "tools/test-wetype-field-lab.js": {
+      "distribution": "source_reviewed",
+      "sha256": "7673ceaa696816c9333768e0db2a65db194a6f6a16a4df522d34fcf6f1df66ae"
+    },
+    "tools/wetype-field-lab.html": {
+      "distribution": "source_reviewed",
+      "sha256": "11136dda46a86560707cd797226add3118d9700fe32da47efcdcb76cec54d588"
+    },
+    "tools/wetype-field-lab.js": {
+      "distribution": "source_reviewed",
+      "sha256": "58ad65be6c118b7e849018c2a5fbf8a0c2e76ea12e274b37f3d3cdcd96493a11"
     }
   },
   "format": 1,

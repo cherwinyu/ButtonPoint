@@ -141,7 +141,7 @@ if ($runtimePaths.Count -ne $receipt.file_count -or $runtimePaths -match '[\x00-
 New-Item -ItemType Directory -Path $installerDir | Out-Null
 [IO.File]::WriteAllLines($inventoryPath, [string[]]$runtimePaths, [Text.UTF8Encoding]::new($false))
 $inventoryHash = (Get-FileHash -LiteralPath $inventoryPath -Algorithm SHA256).Hash
-& $compiler.FullName @definitions "/DCandidateInventorySHA256=$inventoryHash" /NI /NS $setup
+& $compiler.FullName @definitions "/DCandidateInventorySHA256=$inventoryHash" $setup
 if ($LASTEXITCODE -ne 0) { throw "ClickPilot Setup compilation failed (exit $LASTEXITCODE)." }
 
 Assert-CandidateContent
@@ -150,6 +150,9 @@ if ((Get-FileHash -LiteralPath $inventoryPath -Algorithm SHA256).Hash -ine $inve
 }
 & $sourceCheck -SourceCommit $SourceCommit -PythonExecutable $PythonExecutable
 $installer = Get-Item -LiteralPath (Join-Path $installerDir "ClickPilotSetup-$version-unsigned.exe")
+if ((Get-AuthenticodeSignature -LiteralPath $installer.FullName).Status -ne 'NotSigned') {
+    throw 'The development installer must be unsigned.'
+}
 $installerReceipt = [ordered]@{
     source_commit = $SourceCommit
     source_tree = $tree
