@@ -510,7 +510,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "ba3507064967364038240adfcc77dd3e9aea1a51434662de1fdfb230d33a8832"
+      "sha256": "ea08233111c44b1efacbed5cc736d22a85f608b55f40f90b9a20053660c18a10"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -3966,7 +3966,7 @@
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/control/HandoffPairTest.kt": {
       "distribution": "source_reviewed",
-      "sha256": "5f3c201a99ef07a91dadf108ff6344ba928f0bd9c0b61f2dd6eff02f93b535dd"
+      "sha256": "62b865ef80fae25774fe8492304d273dfa791336cbb4202abb7c7db523428c40"
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/control/ProductionPathTest.kt": {
       "distribution": "source_reviewed",
