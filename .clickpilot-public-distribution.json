@@ -3554,7 +3554,7 @@
     },
     "docs/development/field-acceptance.md": {
       "distribution": "source_reviewed",
-      "sha256": "3148cbf59aaa6101e7e6adf107ba7ec69017d4421e53755128063edd212cbdd8"
+      "sha256": "f8f45f22b364cd407213a6ffe92d549ab85ae930ffd9c844d89c0993c2790da8"
     },
     "docs/development/handoff.md": {
       "distribution": "source_reviewed",
@@ -3635,6 +3635,10 @@
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
       "sha256": "7a5c893cd34a6ab974ed4e894e98c25e27d2b4c925772efeea9404c39c6a9a66"
+    },
+    "docs/development/windows-upgrade-nb4-receipt.md": {
+      "distribution": "source_reviewed",
+      "sha256": "2116bf5cf1823f47aed7e49ea61a26a765fec8baa5fbee7d7d7a617e6ad259a1"
     },
     "docs/guides/android-bluetooth-control.md": {
       "distribution": "source_reviewed",

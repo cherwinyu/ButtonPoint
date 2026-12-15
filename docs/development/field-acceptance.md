@@ -29,5 +29,6 @@ SHA-256 和已安装程序逐文件 SHA-256。Android 正式升级另需确认�
 AppId 登记、版本化链接和已启用的本应用自启动。遇到失败时，可用同一安装器加 `/RECOVER /VERYSILENT /SUPPRESSMSGBOXES
 /NORESTART /LOG=<路径>` 重跑恢复。恢复模式在准备页结束，安装器退出 7，需同时核对日志中的 `recover result: 0`。待处理记录
 位于 `%LOCALAPPDATA%\Programs\ClickPilot.installing`，完成的事务及留存程序归档在其旁的 `ClickPilot.install-*`。
+0.8.99 的首装、覆盖、故障注入和卸载结果见 [NB4 验收回执](windows-upgrade-nb4-receipt.md)。
 
 程序目录 `%LOCALAPPDATA%\Programs\ClickPilot` 与运行配置 `%LOCALAPPDATA%\ClickPilot` 各有生命周期，官方 MoteDeck 的配置另有根目录。现有 AppId 和维护锁继续使用。升级设计须先确认旧安装与可信构件逐文件一致，遇到未知文件、重定向、损坏回执、正在运行或已占用的文件即停止。替换前保留已验证的旧程序，运行配置留在原位置；涉及配置格式变更时先做独立备份和可逆迁移，再允许启动新版本。验收须覆盖首装、升级或恢复后的启动版本、旧配置保留、应用列表及快捷方式归属和卸载结果。未签名开发入口继续检查 `NotSigned`，正式签名产物使用独立回执。
