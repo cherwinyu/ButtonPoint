@@ -2698,7 +2698,7 @@
     },
     "apps/windows/rc003/tests/test_field_performance.py": {
       "distribution": "source_reviewed",
-      "sha256": "32f6afd4fc79c628d5efaa31543041b42a5ea5720f02051befbac107a410bd14"
+      "sha256": "b82dd357596113c505cf6d11f4896e76c3163d74b8c530990b6d4d9f4ace5660"
     },
     "apps/windows/rc003/tests/test_fixture_gesture_timer_ownership.py": {
       "distribution": "source_reviewed",
@@ -3534,7 +3534,7 @@
     },
     "docs/development/field-acceptance.md": {
       "distribution": "source_reviewed",
-      "sha256": "b95e16c34e3e518486f1ac796d23b7a908525c54c513b2d4d0d00f909e65fc7f"
+      "sha256": "321ab4621811bb1708dbcc0f8aa7a7047f3ad5ed06005c2758fc3d3daa0f3bf7"
     },
     "docs/development/handoff.md": {
       "distribution": "source_reviewed",
@@ -3610,7 +3610,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "3404415fb6c3696a9a5c11bfcaab987128d6e9dc2c14c032f585d91c1058294f"
+      "sha256": "09e1be668a59e6cf8782d906eb3b402af05b52d7f69c8e7c7646c2f7e9acdd28"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
@@ -4298,7 +4298,7 @@
     },
     "tools/check_field_performance.py": {
       "distribution": "source_reviewed",
-      "sha256": "5e8612ea9717183ca9f401f2473ae01c8fd1b088944309e831884b2db27d2050"
+      "sha256": "6a36ee0aca4da3034864096e6fb83cb4a0b6e49fba2931695ea2a5a4a1d3c970"
     },
     "tools/check_public_source.py": {
       "distribution": "source_reviewed",

@@ -20,9 +20,10 @@ HANDOFF_DIRECTIONS = {"phone_to_host", "host_to_phone"}
 LIMIT_NS = {"PERF01": 100_000_000, "PERF02": 500_000_000, "PERF03": 500_000_000}
 MIN_HANDOFF_SAMPLES = 100
 
-HELP = """Use the exact acceptance CSV header below. Each attempt must use one common
-monotonic observation clock for every timestamp. For synchronized clocks, give
-the common clock domain and the error bound of the resulting durations in ns.
+HELP = """Use the exact acceptance CSV header below. Use one common monotonic
+observation clock for all timestamps and attempts in each candidate/artifact/case
+group. For synchronized clocks, use their common domain and give the error bound
+of the resulting durations in ns. Mixed domains in one group are rejected.
 Use a full commit SHA, an artifact identifier, and a unique attempt ID per
 candidate/artifact/case. PERF02 directions are phone_to_host and host_to_phone.
 Results are pass, fail, timeout or cancelled. wrong_target is 0 or 1.
@@ -34,8 +35,9 @@ relative to start. A missing marker makes the duration incomplete. last_text_ns
 is a separate observation; a blank is unobserved. The CSV cannot establish the
 origin or finality of an external IME event.
 
-P50 and P95 use nearest ranks. The 100-sample handoff gate combines both
-directions. Direction-level gates separately require 100 valid samples each.
+P50 and P95 use nearest ranks. The combined handoff summary uses both directions.
+Overall numerical success also requires each direction to meet its own gate,
+including 100 valid samples each.
 Non-success attempts remain in every denominator. A cancelled attempt or
 missing measurement makes the numerical verdict incomplete. A range that
 crosses a threshold is uncertain. Output is JSON, with all timings in ns.
@@ -237,6 +239,8 @@ def analyze(attempts):
         groups[item.candidate, item.artifact, item.case_id].append(item)
     report, gates = [], []
     for (_, _, case), group in sorted(groups.items()):
+        if len({item.clock for item in group}) != 1:
+            raise ValueError(f"{case}: mixed clock_domain values within candidate/artifact/case")
         by_direction = defaultdict(list)
         for item in group:
             by_direction[item.direction].append(item)
@@ -245,9 +249,7 @@ def analyze(attempts):
             combined = summarize(group, None)
             report.append(combined)
             gates.append(combined)
-            gates.extend(item for item in directions if item["valid_timings"] >= MIN_HANDOFF_SAMPLES)
-        else:
-            gates.extend(directions)
+        gates.extend(directions)
         report.extend(directions)
     return report, all(item["status"] == "pass" for item in gates)
 

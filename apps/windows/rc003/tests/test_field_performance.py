@@ -59,14 +59,39 @@ class FieldPerformanceTests(unittest.TestCase):
             for index in range(100)
         ]
         run = self.run_samples(rows)
-        self.assertEqual(run.returncode, 0, run.stderr)
-        combined, *directions = json.loads(run.stdout)["groups"]
+        self.assertEqual(run.returncode, 1, run.stderr)
+        report = json.loads(run.stdout)
+        self.assertFalse(report["numerical_gates_met"])
+        combined, *directions = report["groups"]
+        self.assertEqual(combined["status"], "pass")
         self.assertEqual(combined["valid_timings"], 100)
         self.assertEqual(combined["observed"], {"p50_ns": 500 * MS, "p95_ns": 500 * MS, "max_ns": 750 * MS})
         self.assertEqual(combined["threshold_counts"]["over_limit"], 5)
         self.assertEqual(combined["approval_wait"]["timing"]["max_ns"], 1_000 * MS)
         self.assertEqual({item["valid_timings"] for item in directions}, {50})
         self.assertNotIn("pass", {item["status"] for item in directions})
+
+    def test_handoff_with_two_sufficient_directions_meets_the_numerical_gate(self):
+        rows = [sample(case_id="PERF02", attempt_id=str(index), approval_wait_ns=0,
+                       direction="phone_to_host" if index < 100 else "host_to_phone")
+                for index in range(200)]
+        result = self.run_samples(rows)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(json.loads(result.stdout)["numerical_gates_met"])
+
+    def test_dominant_direction_does_not_hide_undersampled_slow_direction(self):
+        rows = [sample(case_id="PERF02", attempt_id=str(index), approval_wait_ns=0,
+                       direction="phone_to_host" if index < 2_000 else "host_to_phone",
+                       automatic_end_ns=START + (200 if index < 2_000 else 600) * MS)
+                for index in range(2_099)]
+        result = self.run_samples(rows)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        combined, *directions = json.loads(result.stdout)["groups"]
+        self.assertEqual(combined["status"], "pass")
+        slow = next(item for item in directions if item["direction"] == "host_to_phone")
+        self.assertEqual(slow["status"], "incomplete")
+        self.assertEqual(slow["valid_timings"], 99)
+        self.assertEqual(slow["observed"]["p95_ns"], 600 * MS)
 
     def test_incomplete_attempts_failures_and_wrong_targets_remain_in_denominator(self):
         result = self.run_samples([
@@ -137,6 +162,7 @@ class FieldPerformanceTests(unittest.TestCase):
             ([sample(candidate="short")], "full commit SHA"),
             ([sample(artifact="")], "artifact must be one nonempty identifier"),
             ([sample(clock_domain="windows|android")], "clock_domain must be one nonempty identifier"),
+            ([sample(), sample(attempt_id="2", clock_domain="observer-b")], "mixed clock_domain"),
             ([sample(measurement_error_ns="")], "measurement_error_ns are required"),
             ([sample(start_ns=START + 1_000 * MS)], "automatic_end_ns precedes"),
             ([sample(), sample(direction="host_to_phone")], "duplicate attempt_id"),
