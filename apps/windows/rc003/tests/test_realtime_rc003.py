@@ -445,6 +445,10 @@ class ApplicationEntryTests(wiring._AppWiringTestCase):
         app._config_mtime_ns = app._settings_file_mtime_ns(app._config_path)
         app._voice_shortcut_press_delay_enabled = (
             type(app)._voice_shortcut_press_delay_enabled.__get__(app, type(app)))
+        # The manual timer advances the physical clock to the threshold. Host
+        # scheduling must not advance it before the test fires that timer.
+        event_time = app._voice_clock_now()
+        app._voice_event_clock = lambda: event_time + self._voice_clock_offset
         return self._use_manual_press_timers()
 
     def test_classifier_keeps_preroll_then_routes_confirmed_hold_to_core(self):

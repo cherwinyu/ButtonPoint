@@ -3114,7 +3114,7 @@
     },
     "apps/windows/rc003/tests/test_realtime_rc003.py": {
       "distribution": "source_reviewed",
-      "sha256": "afb02310e04b4046eb565f9959b1d905aacfb6db26e1e03af7e4fede0c4ac52a"
+      "sha256": "83186c16be1df82772537312cd704cdbcab36a95c5cc4076ac86eca6b20b7929"
     },
     "apps/windows/rc003/tests/test_remote_confirm.py": {
       "distribution": "source_reviewed",
