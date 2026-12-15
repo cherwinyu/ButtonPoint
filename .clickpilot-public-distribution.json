@@ -374,7 +374,7 @@
     },
     "apps/windows/rc003/installer/ClickPilotSetup.iss": {
       "distribution": "source_reviewed",
-      "sha256": "71e6759c81617168423f8f742b295be8b343205da55662b85088f07e211b1aae"
+      "sha256": "d272aa158aabaf367f388cd06ea663e86ad309c68a21e93e16cb2aa440ad4474"
     },
     "apps/windows/rc003/installer/RemoteMicRC003Setup.iss": {
       "distribution": "source_reviewed",
@@ -502,7 +502,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "a7cb76de9580f2979c463f0b631c039f856493ef4cbf616f52482161abcc7b2e"
+      "sha256": "e9cfbb3f49d3e398a319642136716b1d2e6eb9a56ae859ecaef2e3cb83661c4e"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",

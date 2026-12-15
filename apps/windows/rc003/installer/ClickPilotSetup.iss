@@ -208,13 +208,14 @@ begin
             PlainDirectoryChain(ExtractFileDir(Path), False);
 end;
 
-function InstalledRuntimeMatches(Root: String): Boolean;
+function InstalledRuntimeMatches(Root: String; AllowMissing: Boolean; var Problem: String): Boolean;
 var
-  InventoryPath, ContentPath, Entry: String;
+  InventoryPath, ContentPath, Entry, Path: String;
   Paths, Digests: TArrayOfString;
   Index: Integer;
 begin
   Result := False;
+  Problem := 'The installed ClickPilot file inventory or digest list could not be verified.';
   InventoryPath := Root + '{#RuntimeInventory}';
   ContentPath := Root + '{#RuntimeContent}';
   if not PlainFile(InventoryPath) or not PlainFile(ContentPath) or
@@ -229,11 +230,23 @@ begin
     if Entry = '' then
       exit;
     if (Entry[1] = '\') or (Pos(':', Entry) <> 0) or
-       (Pos('\..\', '\' + Entry + '\') <> 0) or not PlainFile(Root + Entry) then
+       (Pos('\..\', '\' + Entry + '\') <> 0) then
       exit;
-    if CompareText(GetSHA256OfFile(Root + Entry), Digests[Index]) <> 0 then
+    Path := Root + Entry;
+    Problem := 'Could not verify the installed ClickPilot file: ' + Path;
+    if AllowMissing and MissingEntry(Path) and
+       PlainDirectoryChain(ExtractFileDir(Path), True) then
+      continue;
+    if not PlainFile(Path) then
       exit;
+    if CompareText(GetSHA256OfFile(Path), Digests[Index]) <> 0 then
+    begin
+      Problem := 'This ClickPilot program file differs from the installed package: ' + Path +
+        Chr(13) + Chr(10) + 'Move this file to a backup outside the ClickPilot program folder, then retry uninstall.';
+      exit;
+    end;
   end;
+  Problem := '';
   Result := True;
 end;
 
@@ -244,17 +257,27 @@ begin
     RemoveBackslashUnlessRoot(ExpandFileName(ExpandConstant('{#ProductRoot}')))) = 0;
 end;
 
-function InstalledPayloadMatches(): Boolean;
+function InstalledPayloadMatches(AllowMissing: Boolean; var Problem: String): Boolean;
 var
   Root: String;
 begin
   Result := False;
   Root := ExpandConstant('{app}\');
+  Problem := 'The installed ClickPilot package receipt could not be verified.';
   try
-    Result := InstalledRuntimeMatches(Root) and PlainFile(Root + '{#RuntimeReceipt}') and
-              (CompareText(GetSHA256OfFile(Root + '{#CandidateExe}'), '{#CandidateExeSHA256}') = 0) and
-              (CompareText(GetSHA256OfFile(Root + '{#RuntimeHelper}'), '{#CandidateHelperSHA256}') = 0) and
-              (CompareText(GetSHA256OfFile(Root + '{#RuntimeReceipt}'), '{#CandidateReceiptSHA256}') = 0);
+    if not PlainFile(Root + '{#RuntimeReceipt}') or
+       (CompareText(GetSHA256OfFile(Root + '{#RuntimeReceipt}'), '{#CandidateReceiptSHA256}') <> 0) then
+      exit;
+    if not InstalledRuntimeMatches(Root, AllowMissing, Problem) then
+      exit;
+    if not AllowMissing then
+    begin
+      Problem := 'The installed ClickPilot executable or HID helper does not match the package.';
+      if (CompareText(GetSHA256OfFile(Root + '{#CandidateExe}'), '{#CandidateExeSHA256}') <> 0) or
+         (CompareText(GetSHA256OfFile(Root + '{#RuntimeHelper}'), '{#CandidateHelperSHA256}') <> 0) then
+        exit;
+    end;
+    Result := True;
   except
     Result := False;
   end;
@@ -309,9 +332,11 @@ begin
 end;
 
 procedure CurStepChanged(Step: TSetupStep);
+var
+  Problem: String;
 begin
-  if (Step = ssPostInstall) and not InstalledPayloadMatches() then
-    RaiseException('The installed ClickPilot runtime failed candidate hash verification.');
+  if (Step = ssPostInstall) and not InstalledPayloadMatches(False, Problem) then
+    RaiseException(Problem);
 end;
 
 procedure DeinitializeSetup;
@@ -354,7 +379,7 @@ end;
 
 function InitializeUninstall(): Boolean;
 var
-  RegisteredRoot: String;
+  RegisteredRoot, Problem: String;
 begin
   Result := False;
   if ElevatedAccount() or not FixedRoot() or
@@ -366,9 +391,10 @@ begin
     MsgBox('ClickPilot could not verify the registered per-user installation or exclusive access.', mbError, MB_OK);
     exit;
   end;
-  if not InstalledPayloadMatches() then
+  if not InstalledPayloadMatches(True, Problem) then
   begin
-    MsgBox('ClickPilot files or their recorded ownership could not be verified.', mbError, MB_OK);
+    Log(Problem);
+    SuppressibleMsgBox(Problem, mbError, MB_OK, IDOK);
     exit;
   end;
   if not ShortcutStillOwned(ExpandConstant('{#StartLink}.lnk')) or
