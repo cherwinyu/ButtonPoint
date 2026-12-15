@@ -15,6 +15,12 @@
 #ifndef CandidateInventorySHA256
   #error A verified ClickPilot inventory hash is required
 #endif
+#ifndef CandidateContent
+  #error The ClickPilot runtime file digests are required
+#endif
+#ifndef CandidateContentSHA256
+  #error A verified runtime file digest list hash is required
+#endif
 #ifndef CandidateVersion
   #error A verified ClickPilot version is required
 #endif
@@ -36,6 +42,7 @@
 #define RuntimeHelper "app\RemoteMicRC003HidHelper.exe"
 #define RuntimeReceipt "clickpilot-candidate.json"
 #define RuntimeInventory "clickpilot-runtime-files.txt"
+#define RuntimeContent "clickpilot-runtime-sha256.txt"
 #define ProductRoot "{localappdata}\Programs\ClickPilot"
 #define StartLink "{userprograms}\ClickPilot\ClickPilot"
 #define DesktopLink "{userdesktop}\ClickPilot"
@@ -67,6 +74,7 @@ SetupLogging=yes
 Source: "{#CandidateDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "{#CandidateReceipt}"; DestDir: "{app}"; DestName: "{#RuntimeReceipt}"; Flags: ignoreversion
 Source: "{#CandidateInventory}"; DestDir: "{app}"; DestName: "{#RuntimeInventory}"; Flags: ignoreversion
+Source: "{#CandidateContent}"; DestDir: "{app}"; DestName: "{#RuntimeContent}"; Flags: ignoreversion
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a ClickPilot desktop shortcut"; Flags: unchecked
@@ -200,17 +208,20 @@ begin
             PlainDirectoryChain(ExtractFileDir(Path), False);
 end;
 
-function InstalledPathsMatch(Root: String): Boolean;
+function InstalledRuntimeMatches(Root: String): Boolean;
 var
-  InventoryPath, Entry: String;
-  Paths: TArrayOfString;
+  InventoryPath, ContentPath, Entry: String;
+  Paths, Digests: TArrayOfString;
   Index: Integer;
 begin
   Result := False;
   InventoryPath := Root + '{#RuntimeInventory}';
-  if not PlainFile(InventoryPath) or
+  ContentPath := Root + '{#RuntimeContent}';
+  if not PlainFile(InventoryPath) or not PlainFile(ContentPath) or
      (CompareText(GetSHA256OfFile(InventoryPath), '{#CandidateInventorySHA256}') <> 0) or
-     not LoadStringsFromFile(InventoryPath, Paths) or (GetArrayLength(Paths) = 0) then
+     (CompareText(GetSHA256OfFile(ContentPath), '{#CandidateContentSHA256}') <> 0) or
+     not LoadStringsFromFile(InventoryPath, Paths) or (GetArrayLength(Paths) = 0) or
+     not LoadStringsFromFile(ContentPath, Digests) or (GetArrayLength(Paths) <> GetArrayLength(Digests)) then
     exit;
   for Index := 0 to GetArrayLength(Paths) - 1 do
   begin
@@ -219,6 +230,8 @@ begin
       exit;
     if (Entry[1] = '\') or (Pos(':', Entry) <> 0) or
        (Pos('\..\', '\' + Entry + '\') <> 0) or not PlainFile(Root + Entry) then
+      exit;
+    if CompareText(GetSHA256OfFile(Root + Entry), Digests[Index]) <> 0 then
       exit;
   end;
   Result := True;
@@ -238,7 +251,7 @@ begin
   Result := False;
   Root := ExpandConstant('{app}\');
   try
-    Result := InstalledPathsMatch(Root) and PlainFile(Root + '{#RuntimeReceipt}') and
+    Result := InstalledRuntimeMatches(Root) and PlainFile(Root + '{#RuntimeReceipt}') and
               (CompareText(GetSHA256OfFile(Root + '{#CandidateExe}'), '{#CandidateExeSHA256}') = 0) and
               (CompareText(GetSHA256OfFile(Root + '{#RuntimeHelper}'), '{#CandidateHelperSHA256}') = 0) and
               (CompareText(GetSHA256OfFile(Root + '{#RuntimeReceipt}'), '{#CandidateReceiptSHA256}') = 0);

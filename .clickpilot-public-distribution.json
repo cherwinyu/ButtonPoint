@@ -230,7 +230,7 @@
     },
     "apps/windows/rc003/build/build-clickpilot-installer.ps1": {
       "distribution": "source_reviewed",
-      "sha256": "69f53181fae32ebdec5308ae8302100b327de480ea49a4dba069c31279942aa2"
+      "sha256": "e3b20dd043ad0ab9b79b7bb725863782223a1251dc563f20983b1ba958e31967"
     },
     "apps/windows/rc003/build/build-private-portable.ps1": {
       "distribution": "source_reviewed",
@@ -374,7 +374,7 @@
     },
     "apps/windows/rc003/installer/ClickPilotSetup.iss": {
       "distribution": "source_reviewed",
-      "sha256": "0f23d87b3239f72f2c36c6e4341b8857c075f4d62c2ce37badc79ce84d835b76"
+      "sha256": "71e6759c81617168423f8f742b295be8b343205da55662b85088f07e211b1aae"
     },
     "apps/windows/rc003/installer/RemoteMicRC003Setup.iss": {
       "distribution": "source_reviewed",
@@ -391,6 +391,10 @@
     "apps/windows/rc003/installer/readme-rc003.txt": {
       "distribution": "source_reviewed",
       "sha256": "d404b674b457b29d97cacd5fd337fd1a022ea1baf763355cb903dc23a7472864"
+    },
+    "apps/windows/rc003/installer/runtime_upgrade.py": {
+      "distribution": "source_reviewed",
+      "sha256": "68e665e6d76579d8e153908d61a9ee0bbb5c668ec6a5e6b1a0144c8fdcf26ea5"
     },
     "apps/windows/rc003/installer/stop-app.ps1": {
       "distribution": "source_reviewed",
@@ -498,7 +502,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "474308f1bec889ec46b17a4d29ceba93cc805610e0b4fb31d8ac162655adf8e8"
+      "sha256": "a7cb76de9580f2979c463f0b631c039f856493ef4cbf616f52482161abcc7b2e"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -2820,6 +2824,10 @@
       "distribution": "source_reviewed",
       "sha256": "095028b8962c78f5c0420eebee328386ad6490f9eeded3eeb5662b0a0b4144fd"
     },
+    "apps/windows/rc003/tests/test_installer_runtime_upgrade.py": {
+      "distribution": "source_reviewed",
+      "sha256": "bbfe0ee41ff30b9890fda4eb93f4ff80a11ea3b2b85dc8d4d38696e4f03852c1"
+    },
     "apps/windows/rc003/tests/test_interception_driver_install.py": {
       "distribution": "source_reviewed",
       "sha256": "74c759d7379d7cad03c57086893e81d8e822d4ade094ec86a43fcc085d322c1e"
@@ -3534,7 +3542,7 @@
     },
     "docs/development/field-acceptance.md": {
       "distribution": "source_reviewed",
-      "sha256": "321ab4621811bb1708dbcc0f8aa7a7047f3ad5ed06005c2758fc3d3daa0f3bf7"
+      "sha256": "414d57568503523eb9e979b7cabf74b9d93bba92aaacc2a6d9a0a6ce2defb6d2"
     },
     "docs/development/handoff.md": {
       "distribution": "source_reviewed",
@@ -3610,7 +3618,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "09e1be668a59e6cf8782d906eb3b402af05b52d7f69c8e7c7646c2f7e9acdd28"
+      "sha256": "7f49fbdf567b89db6591d30f5f15a19e9e352baafb82b4ad218ab53bdbc5ced9"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
