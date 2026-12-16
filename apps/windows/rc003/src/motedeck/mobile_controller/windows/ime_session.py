@@ -61,7 +61,7 @@ class PhysicalVoiceGuard:
             except (OSError, VoiceError):
                 return False
             try:
-                threading.Thread(target=self._release_when_idle, name="ClickPilot-voice-owner",
+                threading.Thread(target=self._release_when_idle, name="ButtonPoint-voice-owner",
                                  daemon=True).start()
             except RuntimeError:
                 self.held.close()

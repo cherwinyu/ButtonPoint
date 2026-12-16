@@ -1,6 +1,6 @@
 # Decision: do not take official MoteDeck voice-slot tray badges
 
-ClickPilot's built-in appearance uses the brand icon on the window, ordinary
+ButtonPoint's built-in appearance uses the brand icon on the window, ordinary
 tray, and taskbar. The optional skin artwork
 can change the running window and taskbar appearance independently of voice
 mode. Official MoteDeck's voice-slot tray badge system is fully removed.
@@ -23,7 +23,7 @@ existing voice-mode toast colors are not reset; they no longer drive the tray.
 
 ## What stays
 
-- ClickPilot brand / `brand_icon_mode` defaults, tray artwork, and taskbar identity.
+- ButtonPoint brand / `brand_icon_mode` defaults, tray artwork, and taskbar identity.
 - Voice slots themselves (name, hotkey, input source, enable/disable).
 - Voice-mode switch toasts. That is a separate bubble, not the tray badge.
 

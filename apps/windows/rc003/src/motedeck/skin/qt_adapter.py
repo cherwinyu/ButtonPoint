@@ -18,7 +18,7 @@ from .contract import REGISTRY_PATH, SkinError, THEMES
 from .store import ASUKA_ARCHIVE, ASUKA_ID, BUILTIN_SKINS, EVA08_ARCHIVE, EVA08_ID, EVA08_NAME, SkinSnapshot, SkinStore, SkinSwitchDeferred, revision_metadata
 
 
-_TEMPLATE = "ClickPilot-Skin-Template-Windows.zip"
+_TEMPLATE = "ButtonPoint-Skin-Template-Windows.zip"
 _WIDGET_SLOTS = (
     "surfaces/phone-panel", "surfaces/phone-list", "surfaces/dialog", "controls/field",
     *(f"controls/{group}-{state}" for group in ("button", "primary", "list")
@@ -239,7 +239,7 @@ class SkinController(_SkinArtwork):
             for identity, archive in ((EVA08_ID, eva08_archive), (ASUKA_ID, asuka_archive))
             if archive is not None
         }
-        self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ClickPilotSkin")
+        self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ButtonPointSkin")
         self._snapshot = SkinSnapshot()
         self._state = {"theme": "", "skins": {}}
         self._widgets = {}
@@ -717,7 +717,7 @@ class SkinController(_SkinArtwork):
     def _preview_source(self, source: Path, *, update=None, installed=None, name=None):
         from .authoring import _directory_zip
 
-        storage = TemporaryDirectory(prefix="clickpilot-skin-preview-", ignore_cleanup_errors=True)
+        storage = TemporaryDirectory(prefix="buttonpoint-skin-preview-", ignore_cleanup_errors=True)
         root = Path(storage.name)
         try:
             if source.is_dir():
@@ -1030,7 +1030,7 @@ class SkinController(_SkinArtwork):
 
         def work():
             try:
-                with TemporaryDirectory(prefix="clickpilot-author-") as scratch:
+                with TemporaryDirectory(prefix="buttonpoint-author-") as scratch:
                     return operation(Path(scratch)), ""
             except SkinError as error:
                 return {}, error.display(self._language)

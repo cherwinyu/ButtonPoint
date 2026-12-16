@@ -39,7 +39,7 @@ class PrivateMigrationTests(unittest.TestCase):
             with self.assertRaises(OSError): private.migrate_private_config(str(self.base))
         self.assertFalse(self.new.joinpath(private.CONFIG_MIGRATION_MARKER).exists())
         self.assertFalse(self.new.joinpath('config.json').exists())
-        self.assertEqual(list(self.new.glob('.clickpilot-copy-*')), [])
+        self.assertEqual(list(self.new.glob('.buttonpoint-copy-*')), [])
         private.migrate_private_config(str(self.base))
         self.assertEqual(self.new.joinpath('config.json').read_text(), '{"old":1}')
 

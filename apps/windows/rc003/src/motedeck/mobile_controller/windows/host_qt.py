@@ -24,7 +24,7 @@ _PHASES = {
     "unavailable": "手机控制配置无法安全读取。未开放手机输入。",
 }
 _PROBLEMS = {
-    "config": "请检查 ClickPilot 私有手机配置。",
+    "config": "请检查 ButtonPoint 私有手机配置。",
     "start": "蓝牙监听或系统 SDP 注册失败。",
     "receiver_busy": "手机接收服务已被占用或无法取得所有权。关闭原接收器后重试。",
     "listen_lost": "蓝牙服务已停止响应，需先关闭现有监听再重新启用。",
@@ -144,7 +144,7 @@ class PhoneWindow(QWidget):
         self._last_skin = None
         self._base_palette = self.palette()
         self._previous = []
-        self.setWindowTitle(_tr("ClickPilot 手机蓝牙控制"))
+        self.setWindowTitle(_tr("ButtonPoint 手机蓝牙控制"))
         self.resize(560, 430)
         layout = QVBoxLayout(self)
         self.enable = QCheckBox(_tr("启用手机蓝牙接收"))

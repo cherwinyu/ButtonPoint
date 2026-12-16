@@ -1,13 +1,13 @@
 # RC003 Windows user guide
 
-[ClickPilot documentation index](../../../docs/README.md) · [Run from source](../../../docs/guides/run-from-source.md) · [Development and maintenance](../../../docs/development/README.md)
+[ButtonPoint documentation index](../../../docs/README.md) · [Run from source](../../../docs/guides/run-from-source.md) · [Development and maintenance](../../../docs/development/README.md)
 
-The “Download and installation” section applies to official MoteDeck releases. ClickPilot runtime and data directories are in the [private runtime instructions](../../../docs/guides/private-mouse-control.md).
+The “Download and installation” section applies to official MoteDeck releases. ButtonPoint runtime and data directories are in the [private runtime instructions](../../../docs/guides/private-mouse-control.md).
 
 > **Experimental Linux support:** native Linux backends are under development. Hardware RC003, evdev/uinput, complete Linux IME text insertion, desktop parity, and end-to-end latency are **not accepted yet**. Automated tests passing does not mean full Linux compatibility. See [LINUX.md](LINUX.md) for installation, prerequisites and open release gates. Windows remains a separate backend.
 
 
-MoteDeck turns the Xiaomi Bluetooth Remote 2 Pro (RC003) into a Windows remote button and voice-input device.
+ButtonPoint turns the Xiaomi Bluetooth Remote 2 Pro (RC003) into a Windows remote button and voice-input device.
 
 **[Download page and latest-release notes](https://github.com/HZDavy/MoteDeck)**
 
@@ -41,7 +41,7 @@ First open Windows Settings → Bluetooth & devices, put the remote into pairing
 
 On Xiaomi Bluetooth Remote 2 Pro, hold Home and Menu together to enter pairing mode.
 
-### 2. Select a device in ClickPilot
+### 2. Select a device in ButtonPoint
 
 1. Open the Devices page and select Select device.
 2. Select the remote just paired, then select Use this device.
@@ -79,9 +79,9 @@ The profile library and export formats are defined by [app_profiles.py](src/mote
 To send remote audio into Sogou, WeType, Doubao, or Chatterfly, install and configure VB-CABLE:
 
 1. Open the Voice page, select Install audio, and restart the computer after following the prompts.
-2. In ClickPilot, set the output endpoint to `CABLE Input — Windows WASAPI`; if WASAPI is unavailable, `Windows DirectSound` may be used.
+2. In ButtonPoint, set the output endpoint to `CABLE Input — Windows WASAPI`; if WASAPI is unavailable, `Windows DirectSound` may be used.
 3. In the input method's microphone settings, select `CABLE Output`.
-4. In ClickPilot, select the voice application, then refresh or manually enter that input method's voice shortcut. Chatterfly uses the Voice input shortcut in its settings; the first selection does not inherit another input method's shortcut. Chatterfly's shortcut is read automatically from its user configuration. A saved manual value is replaced only after Refresh is selected. When there are multiple account configurations, the feature is disabled, or the read fails, the previous value is kept. Automatic values for Sogou, Doubao, and Chatterfly are reread when switching devices, switching recording mode, or entering the Voice page; if the application is currently busy, the reread is completed after it is idle, and manual values stay unchanged. WeType still requires an explicit refresh and does not open the settings window automatically. Avoid combinations already used by the system or other software.
+4. In ButtonPoint, select the voice application, then refresh or manually enter that input method's voice shortcut. Chatterfly uses the Voice input shortcut in its settings; the first selection does not inherit another input method's shortcut. Chatterfly's shortcut is read automatically from its user configuration. A saved manual value is replaced only after Refresh is selected. When there are multiple account configurations, the feature is disabled, or the read fails, the previous value is kept. Automatic values for Sogou, Doubao, and Chatterfly are reread when switching devices, switching recording mode, or entering the Voice page; if the application is currently busy, the reread is completed after it is idle, and manual values stay unchanged. WeType still requires an explicit refresh and does not open the settings window automatically. Avoid combinations already used by the system or other software.
 5. First test this shortcut with the physical keyboard in Notepad, and confirm that the input method can start capture and insert text normally.
 6. Keep the caret in a text field, then test again with the remote's microphone button.
 
@@ -89,7 +89,7 @@ When a Xiaomi Remote 2 Pro is used with WeType, select Try a phrase from Devices
 
 On the Voice page you can set Restore playback during voice input and its allowlist. Default switch values, the physical-release boundary, handling of already-muted sessions, and version-specific verification records are all in [Restore playback during voice input](../../../docs/guides/playback-unmute-on-voice.md).
 
-`CABLE Input` is the side MoteDeck writes audio to, and `CABLE Output` is the side the input method reads as a microphone. The directions cannot be swapped. Do not select `Windows WDM-KS`.
+`CABLE Input` is the side ButtonPoint writes audio to, and `CABLE Output` is the side the input method reads as a microphone. The directions cannot be swapped. Do not select `Windows WDM-KS`.
 
 Xiaomi remotes use a hold-to-talk model: hold to speak, release to end.
 
@@ -105,8 +105,8 @@ During hold-to-talk recording that uses a shortcut, the voice shortcut stays hel
 - To end the application fully, right-click the notification-area icon and choose Exit completely.
 - To connect automatically after sign-in, enable Start with Windows on the Settings page. See [remote service and mouse integration](../../../docs/guides/private-mouse-control.md#remote-auto-connection-and-mouse-integration).
 - When the service disconnects, follow Immediate reconnect or Reconnect on the Devices page first; do not repeatedly start multiple applications.
-- ClickPilot is developed against a pinned upstream baseline. Application auto-update, official-installer download, and rescue installation have been removed.
-- Do not overwrite ClickPilot with an official installer. The private Vokie plugin is installed only manually from this repository.
+- ButtonPoint is developed against a pinned upstream baseline. Application auto-update, official-installer download, and rescue installation have been removed.
+- Do not overwrite ButtonPoint with an official installer. The private Vokie plugin is installed only manually from this repository.
 
 ## FAQ
 
@@ -120,21 +120,21 @@ Check Button reception status on the Devices page. If it reports a permission or
 
 ### The input method shows a bubble, but there is no sound
 
-Check that ClickPilot has selected `CABLE Input` and that the input method microphone has selected `CABLE Output`, then run Check virtual audio device. Selecting the two sides in reverse, or selecting the same endpoint for both, will fail.
+Check that ButtonPoint has selected `CABLE Input` and that the input method microphone has selected `CABLE Output`, then run Check virtual audio device. Selecting the two sides in reverse, or selecting the same endpoint for both, will fail.
 
 ### The remote's voice button does not activate the input method
 
-First test the input method shortcut with the physical keyboard in the same text field. If the physical keyboard also cannot activate it, fix the input method settings or a shortcut conflict first. If the physical keyboard works and the remote fails, then check that the mode and shortcut saved in ClickPilot match.
+First test the input method shortcut with the physical keyboard in the same text field. If the physical keyboard also cannot activate it, fix the input method settings or a shortcut conflict first. If the physical keyboard works and the remote fails, then check that the mode and shortcut saved in ButtonPoint match.
 
 ### WeChat reports “sound received, WeType capture not confirmed”
 
-The prompt “已收到声音，未确认微信开麦” means ClickPilot received remote audio but could not confirm that WeType started recording in this round. It does not mean WeType startup definitely failed. If text appears normally, no action is needed. If there is no text, release the voice button and hold it again. While it is held, the application will not release and repress on its own merely because capture status cannot be queried.
+The prompt “已收到声音，未确认微信开麦” means ButtonPoint received remote audio but could not confirm that WeType started recording in this round. It does not mean WeType startup definitely failed. If text appears normally, no action is needed. If there is no text, release the voice button and hold it again. While it is held, the application will not release and repress on its own merely because capture status cannot be queried.
 
 ### WeType becomes slow after running for a while
 
 If both typing and voice activation become slow, follow the [input-method switching comparison steps](../../../docs/guides/first-use.md#wetype-becomes-slow-after-running-for-a-while).
 
-If you continue speaking immediately after releasing a long utterance and the screen already shows “正在缓存语音” (buffering voice), keep speaking and release when finished. With [long-utterance continuation buffering](../../../plugins/WeTypeAutoContinuation/README.md) enabled, ClickPilot confirms WeType capture and delivers the buffered audio from the start of the utterance. Windows packages include the microphone probe, and the Voice page keeps the on/off switch.
+If you continue speaking immediately after releasing a long utterance and the screen already shows “正在缓存语音” (buffering voice), keep speaking and release when finished. With [long-utterance continuation buffering](../../../plugins/WeTypeAutoContinuation/README.md) enabled, ButtonPoint confirms WeType capture and delivers the buffered audio from the start of the utterance. Windows packages include the microphone probe, and the Voice page keeps the on/off switch.
 
 ### Doubao or WeChat behaves differently in a remote-control window
 
@@ -156,7 +156,7 @@ On the Devices page, select Export logs and provide the ZIP together with the ap
 
 The private Windows build stores configuration in `%LOCALAPPDATA%\ClickPilot` and logs in `%LOCALAPPDATA%\ClickPilot\logs`. You can also select Open log location on the Devices page. Development isolation sessions use a separate directory.
 
-Deleting the source or application folder does not automatically delete this data. If Start with Windows was enabled, turn that option off on the Settings page before moving or deleting the application. When ClickPilot settings truly need to be cleared, first exit ClickPilot completely and confirm that the target is its private configuration directory. Keep the official MoteDeck installation directory and data directory.
+Deleting the source or application folder does not automatically delete this data. If Start with Windows was enabled, turn that option off on the Settings page before moving or deleting the application. When ButtonPoint settings truly need to be cleared, first exit ButtonPoint completely and confirm that the target is its private configuration directory. Keep the official MoteDeck installation directory and data directory.
 
 ## Current limitations
 
@@ -168,7 +168,7 @@ Deleting the source or application folder does not automatically delete this dat
 
 ## Privacy and third-party components
 
-MoteDeck does not upload remote addresses, button records, recordings, or personal data to a project server. Configuration and logs are stored locally. Whether the selected input method uses the network is decided by the input method itself.
+ButtonPoint does not upload remote addresses, button records, recordings, or personal data to a project server. Configuration and logs are stored locally. Whether the selected input method uses the network is decided by the input method itself.
 
 VB-CABLE is independent donationware from VB-Audio. Code and third-party notes are in [`ATTRIBUTION.md`](ATTRIBUTION.md), the repository-root [`THIRD_PARTY_NOTICES.md`](../../../THIRD_PARTY_NOTICES.md), and [`ASSET_LICENSES.md`](../../../ASSET_LICENSES.md).
 

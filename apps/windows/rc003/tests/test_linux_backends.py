@@ -372,10 +372,10 @@ class AudioTests(unittest.TestCase):
         source = inspect.getsource(linux_audio.VirtualMicSink.open)
         self.assertIn('device.description=\\"{PRIVATE_SINK_DESCRIPTION}\\"', source)
         self.assertIn('device.description=\\"{ENDPOINT_NAME}\\"', source)
-        self.assertNotIn("ClickPilot_Virtual_Microphone", source)
-        self.assertNotIn("ClickPilot_Private_Audio", source)
-        self.assertEqual(linux_audio.ENDPOINT_NAME, "ClickPilot Virtual Microphone")
-        self.assertEqual(linux_audio.PRIVATE_SINK_DESCRIPTION, "ClickPilot Private Audio")
+        self.assertNotIn("ButtonPoint_Virtual_Microphone", source)
+        self.assertNotIn("ButtonPoint_Private_Audio", source)
+        self.assertEqual(linux_audio.ENDPOINT_NAME, "ButtonPoint Virtual Microphone")
+        self.assertEqual(linux_audio.PRIVATE_SINK_DESCRIPTION, "ButtonPoint Private Audio")
 
 
 if __name__ == "__main__":

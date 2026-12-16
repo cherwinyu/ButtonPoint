@@ -32,7 +32,7 @@ jobs:
       - run: python build/check-third-party-notices.py
       - run: ./build/check-public-boundary.ps1
       - run: python ../../../tools/check_doc_links.py
-        if: ${{ hashFiles('.clickpilot-public-source') != '' }}
+        if: ${{ hashFiles('.buttonpoint-public-source') != '' }}
       - name: Run Windows tests against source
         shell: pwsh
         run: |

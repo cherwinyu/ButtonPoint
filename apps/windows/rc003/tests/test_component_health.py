@@ -42,8 +42,8 @@ def _report(**changes) -> HealthReport:
     data = dict(
         trigger="heartbeat",
         app_pid=14568,
-        app_path=r"C:\AI\ClickPilot\motedeck.exe",
-        expected_app_path=r"C:\AI\ClickPilot\motedeck.exe",
+        app_path=r"C:\AI\ButtonPoint\motedeck.exe",
+        expected_app_path=r"C:\AI\ButtonPoint\motedeck.exe",
         session_id=1,
         expected_session_id=1,
         runtime_generation=7,
@@ -86,16 +86,16 @@ def _finding(report: HealthReport, layer: str, component: str, stage: str = ""):
 class ComponentCensusTests(unittest.TestCase):
     def test_census_does_not_treat_every_descendant_as_resident(self):
         resident = {spec.key for spec in COMPONENT_SPECS if spec.resident}
-        self.assertIn("clickpilot_app", resident)
+        self.assertIn("buttonpoint_app", resident)
         self.assertIn("mousemaster", resident)
-        self.assertNotIn("clickpilot_wrapper", resident)
+        self.assertNotIn("buttonpoint_wrapper", resident)
         self.assertNotIn("wetype", resident)
         self.assertNotIn("frida_gadget", resident)
         self.assertNotIn("windows_bluetooth_audio", resident)
-        self.assertEqual(COMPONENT_BY_KEY["clickpilot_wrapper"].kind, KIND_SHORT_LIVED_LAUNCHER)
+        self.assertEqual(COMPONENT_BY_KEY["buttonpoint_wrapper"].kind, KIND_SHORT_LIVED_LAUNCHER)
 
     def test_external_and_system_components_cannot_be_terminated(self):
-        for key in ("wetype", "windows_bluetooth_audio", "mousemaster", "clickpilot_app"):
+        for key in ("wetype", "windows_bluetooth_audio", "mousemaster", "buttonpoint_app"):
             self.assertFalse(may_terminate(key), key)
         self.assertEqual(COMPONENT_BY_KEY["wetype"].kind, KIND_EXTERNAL_DEPENDENCY)
         self.assertEqual(COMPONENT_BY_KEY["wetype"].ownership, OWNERSHIP_EXTERNAL_UNMANAGED)
@@ -184,15 +184,15 @@ class ComponentHealthEvaluationTests(unittest.TestCase):
 
     def test_wrapper_alive_is_not_app_health(self):
         report = _report(wrapper_alive=True, app_alive=False, app_pid=None)
-        wrapper = _finding(report, LAYER_IDENTITY, "clickpilot_wrapper")
-        app = _finding(report, LAYER_IDENTITY, "clickpilot_app")
+        wrapper = _finding(report, LAYER_IDENTITY, "buttonpoint_wrapper")
+        app = _finding(report, LAYER_IDENTITY, "buttonpoint_app")
         self.assertEqual(wrapper.result, RESULT_FAILED)
         self.assertEqual(wrapper.stage, "wrapper_is_not_app")
         self.assertEqual(app.result, RESULT_FAILED)
 
     def test_launcher_exit_with_running_app_is_normal(self):
         report = _report(wrapper_alive=False, app_alive=True)
-        wrapper = _finding(report, LAYER_IDENTITY, "clickpilot_wrapper")
+        wrapper = _finding(report, LAYER_IDENTITY, "buttonpoint_wrapper")
         self.assertEqual(wrapper.result, RESULT_OK)
         self.assertEqual(wrapper.reason, "launcher_exit_is_normal")
 

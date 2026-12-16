@@ -17,7 +17,7 @@ _SETUP = _THREE_PAGE_LAYOUT_PROBE_SCRIPT.split(
     """app = QGuiApplication.instance() or QGuiApplication([])
 from PySide6.QtCore import QStandardPaths
 QStandardPaths.setTestModeEnabled(True)
-app.setOrganizationName("ClickPilotTests")
+app.setOrganizationName("ButtonPointTests")
 app.setApplicationName(os.path.basename(os.environ["LOCALAPPDATA"]))
 from PySide6.QtGui import QFontDatabase
 for name in ("segoeui.ttf", "msyh.ttc", "SegoeIcons.ttf", "segmdl2.ttf"):
@@ -117,7 +117,7 @@ print(json.dumps({"taskbar_choice": "persisted", "close_behavior": "unchanged", 
 @unittest.skipUnless(_HAS_PYSIDE6 and sys.platform == "win32", "Windows settings UI required")
 class TaskbarSettingsQmlTests(unittest.TestCase):
     def _run_style(self, style):
-        with tempfile.TemporaryDirectory(prefix="ClickPilotTaskbar-") as directory:
+        with tempfile.TemporaryDirectory(prefix="ButtonPointTaskbar-") as directory:
             env = dict(os.environ, LOCALAPPDATA=directory, QT_QPA_PLATFORM="offscreen",
                        RC003_DISABLE_LIVE_INPUT="1", PYTHONUTF8="1", PYTHONIOENCODING="utf-8",
                        PROBE_STYLE=style, PROBE_WIDTH="1160", PROBE_HEIGHT="680")

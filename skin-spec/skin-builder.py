@@ -1,4 +1,4 @@
-"""Create and review ClickPilot skin workspaces using the v1 import contract."""
+"""Create and review ButtonPoint skin workspaces using the v1 import contract."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def init(args):
     platforms = PLATFORMS[args.platform]
     themes = THEMES if args.theme == "both" else (args.theme,)
     if args.example == "eva08":
-        with ZipFile(SAMPLES / "ClickPilot-Skin-EVA-08-Dual.clickpilotskin") as archive:
+        with ZipFile(SAMPLES / "ButtonPoint-Skin-EVA-08-Dual.clickpilotskin") as archive:
             files = {name: archive.read(name) for name in archive.namelist() if not name.endswith("/")}
     else:
         files = generate._bundle(platforms, {}, example=args.example == "juniper", baseline=not args.example)
@@ -162,7 +162,7 @@ def main() -> int:
         if args.command == "init":
             result = init(args)
         else:
-            with TemporaryDirectory(prefix="clickpilot-author-") as directory:
+            with TemporaryDirectory(prefix="buttonpoint-author-") as directory:
                 root = Path(directory)
                 if args.command == "build":
                     result = build(args.input, args.output, root, args.platform)

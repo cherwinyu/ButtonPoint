@@ -164,7 +164,7 @@ class NativeSkinWatcher:
         self._logger = logger
         self._end = threading.Event()
         self._lease = root / "native-consumers" / f"{os.getpid()}-{uuid.uuid4().hex}.json"
-        self._thread = threading.Thread(target=self._run, name="clickpilot-native-skin", daemon=True)
+        self._thread = threading.Thread(target=self._run, name="buttonpoint-native-skin", daemon=True)
 
     def start(self) -> None:
         self._thread.start()

@@ -928,7 +928,7 @@ from PySide6.QtCore import QObject, QMetaObject, QUrl, QPointF
 classes = m._load_qt_classes()
 classes['QQuickStyle'].setStyle(os.environ.get('REMOTE_SELECTION_STYLE', 'Basic'))
 app = classes['QGuiApplication']([])
-app.setOrganizationName('ClickPilotTests')
+app.setOrganizationName('ButtonPointTests')
 app.setOrganizationDomain('tests.invalid')
 app.setApplicationName('RemoteSelectionProbe')
 from PySide6.QtGui import QFontDatabase

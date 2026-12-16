@@ -125,7 +125,7 @@ def _get_device():
                 ),
                 e.EV_REL: [e.REL_X, e.REL_Y, e.REL_WHEEL, e.REL_HWHEEL],
             },
-            name="ClickPilot virtual input",
+            name="ButtonPoint virtual input",
             phys="clickpilot/uinput",
             bustype=e.BUS_VIRTUAL,
         )

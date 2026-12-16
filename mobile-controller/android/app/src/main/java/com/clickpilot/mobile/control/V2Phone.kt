@@ -310,8 +310,8 @@ class V2Phone(
         private val ready = Object()
 
         internal fun start() {
-            Thread({ writeLoop() }, "clickpilot-v2-write-$generation").start()
-            Thread({ readLoop() }, "clickpilot-v2-read-$generation").start()
+            Thread({ writeLoop() }, "buttonpoint-v2-write-$generation").start()
+            Thread({ readLoop() }, "buttonpoint-v2-read-$generation").start()
         }
 
         fun awaitReady(timeoutMs: Long): Boolean = synchronized(ready) {

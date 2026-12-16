@@ -2,19 +2,19 @@
 
 Distribution basis for the public source snapshot is recorded per file in the strict export inventory. Optional artwork absent from the snapshot has a separate review status.
 
-## ClickPilot skin templates and examples
+## ButtonPoint skin templates and examples
 
 - Files: the v1 template, Juniper example, guide images and QA artwork produced by `skin-spec/generate.py`
-- Origin: programmatic drawings by ClickPilot contributors. Physical remote diagrams use the application's normalized hotspot geometry.
+- Origin: programmatic drawings by ButtonPoint contributors. Physical remote diagrams use the application's normalized hotspot geometry.
 - License: GPL-3.0-only
 
 The Windows and dual templates also include an editable guide derived from the GPL-3.0-only RC003 photo listed below. RC001 and Chromecast photos use the application fallback and are not copied into these templates. Atlas lettering uses the Aileron Regular subset documented by Pillow. The typeface author permits use, modification and redistribution. The templates contain rasterized lettering and the guide uses ASCII forms where the subset lacks a symbol. [Pillow ImageFont documentation](https://pillow.readthedocs.io/en/stable/reference/ImageFont.html#PIL.ImageFont.load_default) · [Aileron permissions](https://dotcolon.net/fonts/aileron/)
 
 The diagrammed devices and their names identify compatibility. Third-party branding and product identity remain with their owners.
 
-## ClickPilot geometric icons
+## ButtonPoint geometric icons
 
-The ClickPilot direction indicator, application and tray master PNGs, generated ICOs, transparent light and dark brand SVGs and the small installer graphic are original geometric artwork licensed GPL-3.0-only. The [drawing script](apps/windows/rc003/build/draw-clickpilot-icons.py) produces the source sizes and the [icon packer](apps/windows/rc003/build/generate-app-icon.py) generates the desktop inputs. Quick Setup identifies services by text.
+The ButtonPoint direction indicator, application and tray master PNGs, generated ICOs, transparent light and dark brand SVGs and the small installer graphic are original geometric artwork licensed GPL-3.0-only. The [drawing script](apps/windows/rc003/build/draw-buttonpoint-icons.py) produces the source sizes and the [icon packer](apps/windows/rc003/build/generate-app-icon.py) generates the desktop inputs. Quick Setup identifies services by text.
 
 ## Earlier Windows application icons
 

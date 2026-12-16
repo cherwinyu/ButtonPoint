@@ -1,4 +1,4 @@
-"""Upstream 0.2.4–0.2.8 behavior regressions, adapted to ClickPilot's package.
+"""Upstream 0.2.4–0.2.8 behavior regressions, adapted to ButtonPoint's package.
 
 Tests exercise real application wiring with the existing isolated test harness;
 they do not validate Windows drivers, physical input, or real audio.

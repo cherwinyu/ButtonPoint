@@ -22,7 +22,7 @@ class PrivatePluginPackageTests(unittest.TestCase):
             with zipfile.ZipFile(path) as archive:
                 self.assertEqual(set(archive.namelist()),set(packager.FILES))
                 manifest=json.loads(archive.read('vokie.plugin.json'))
-                self.assertEqual(manifest['name'],'ClickPilot2Vokie')
+                self.assertEqual(manifest['name'],'ButtonPoint2Vokie')
                 self.assertNotEqual(manifest['id'],'a1c62aba-e47a-45fb-8b6b-d4ca8c95b677')
                 self.assertEqual(manifest['version'],'0.2.1')
             self.assertIn(digest,path.with_suffix('.zip.sha256').read_text())

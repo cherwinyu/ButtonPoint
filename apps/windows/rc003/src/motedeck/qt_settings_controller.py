@@ -6,7 +6,7 @@ from . import qt_settings_app as _app
 from . import playback_unmute_apps, voice_continuation_settings, voice_setup_verification
 from . import bluetooth_connection_diagnostics, desktop_exit_diagnostics
 
-# Official 0.3.x methods use bare module names. ClickPilot methods use _app.<name>.
+# Official 0.3.x methods use bare module names. ButtonPoint methods use _app.<name>.
 # Bind both styles to the same qt_settings_app imports; never introduce the updater.
 from . import voice_network
 
@@ -1160,7 +1160,7 @@ class SettingsController(QObject):
                 voice_continuation_settings.load(self._config_root, "wetype")
                 if not PROBE_EXECUTABLE.is_file():
                     if getattr(_app.sys, "frozen", False):
-                        raise ValueError("ClickPilot 包内的开麦探针缺失，请重新解压或安装完整程序")
+                        raise ValueError("ButtonPoint 包内的开麦探针缺失，请重新解压或安装完整程序")
                     raise ValueError("请先运行 build/wetype_probe/build-probe.ps1 生成开麦探针")
             voice_continuation_settings.set_enabled_locally(self._config_root, enabled)
             self._set_status_message("语音缓存开关已保存，重启遥控器服务后生效。")
@@ -5199,7 +5199,7 @@ class SettingsController(QObject):
         if not rows:
             self._set_status_message("")
             self._set_error_message(
-                "ClickPilot2Vokie 插件没有提供可用的语音模式。", self._SETTINGS_PAGE_INDEX
+                "ButtonPoint2Vokie 插件没有提供可用的语音模式。", self._SETTINGS_PAGE_INDEX
             )
             return
         previous_labels = _app.config.voice_key_labels(self._config)
@@ -5224,7 +5224,7 @@ class SettingsController(QObject):
         self.voicePluginStateChanged.emit()
         self.voiceKeyConfigsChanged.emit()
         self._set_status_message(
-            "ClickPilot2Vokie 插件已断开，语音键已保留，重连后恢复。",
+            "ButtonPoint2Vokie 插件已断开，语音键已保留，重连后恢复。",
             self._SETTINGS_PAGE_INDEX,
         )
 
@@ -5280,7 +5280,7 @@ class SettingsController(QObject):
     def openVokiePluginDownload(self) -> bool:
         """Explain manual private-plugin installation; never fetch official ZIPs."""
         self._set_status_message(
-            "ClickPilot2Vokie 私有插件需从本仓库手动安装；"
+            "ButtonPoint2Vokie 私有插件需从本仓库手动安装；"
             "官方插件使用不同的配置目录，不能替代私有插件。",
             self._VOICE_PAGE_INDEX,
         )
@@ -6285,7 +6285,7 @@ class SettingsController(QObject):
             self.taskbarIconHiddenChanged.emit()
             if not restored:
                 self._set_error_message(
-                    "设置未保存，任务栏图标恢复未完成；请重新打开 ClickPilot。",
+                    "设置未保存，任务栏图标恢复未完成；请重新打开 ButtonPoint。",
                     self._DESKTOP_BEHAVIOR_PAGE_INDEX,
                 )
             return
@@ -7357,7 +7357,7 @@ class SettingsController(QObject):
             self._set_bridge_restart_recommended(True)
             self._set_bridge_launch_phase("failed")
             self._set_launch_status(
-                "无法清理上次服务状态；请完全退出 ClickPilot 后重试。"
+                "无法清理上次服务状态；请完全退出 ButtonPoint 后重试。"
             )
             self._schedule_application_exit_poll()
             return
@@ -8497,7 +8497,7 @@ class SettingsController(QObject):
                 result = _app.log_export.ExportResult('write_failed')
             self._emit_background_result(self._logExportReady, result)
         try:
-            self._start_background_task(run, 'clickpilot-log-export')
+            self._start_background_task(run, 'buttonpoint-log-export')
         except Exception:
             self._on_log_export_ready(_app.log_export.ExportResult('write_failed'))
             return False

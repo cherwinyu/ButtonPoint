@@ -1,1 +1,1 @@
-"""ClickPilot's private skin format, installation, and rendering adapters."""
+"""ButtonPoint's private skin format, installation, and rendering adapters."""

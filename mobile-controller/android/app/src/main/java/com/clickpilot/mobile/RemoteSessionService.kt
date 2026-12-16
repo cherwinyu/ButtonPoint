@@ -284,7 +284,7 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
         if (wake != null) return
         // Keep the authenticated heartbeat running until the last owned transport closes.
         wake = requireNotNull(getSystemService(PowerManager::class.java))
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ClickPilot:BluetoothHeartbeat")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ButtonPoint:BluetoothHeartbeat")
             .apply { acquire() }
     }
 
@@ -543,7 +543,7 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
         val token = recoveryToken ?: return false
         val backoff = recovery.backoffMs() ?: return false
         if (observer == null || getSystemService(PowerManager::class.java)?.isInteractive != true) return false
-        Log.i("ClickPilotRecovery", "state=reconnecting attempts=${recovery.attempts} ms=${SystemClock.elapsedRealtime()}")
+        Log.i("ButtonPointRecovery", "state=reconnecting attempts=${recovery.attempts} ms=${SystemClock.elapsedRealtime()}")
         capabilities = null
         latestControlCapabilities.clear()
         retainedActiveCapabilities = null
@@ -574,7 +574,7 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
                 RfcommRecovery.Step.EXHAUSTED -> finishSession("error:resume_exhausted")
                 RfcommRecovery.Step.WAIT_FOR_RADIO -> scheduleRecovery(device, token, 500)
                 RfcommRecovery.Step.CONNECT -> {
-                    Log.i("ClickPilotRecovery", "state=attempt attempt=${recovery.attempts} ms=${SystemClock.elapsedRealtime()}")
+                    Log.i("ButtonPointRecovery", "state=attempt attempt=${recovery.attempts} ms=${SystemClock.elapsedRealtime()}")
                     client.connect(device, token)
                 }
             }
@@ -587,7 +587,7 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
     private fun adapterState(): Int? = try {
         getSystemService(BluetoothManager::class.java)?.adapter?.state?.also { state ->
             if (state != lastAdapterState) {
-                Log.i("ClickPilotRecovery", "adapter_state=$state ms=${SystemClock.elapsedRealtime()}")
+                Log.i("ButtonPointRecovery", "adapter_state=$state ms=${SystemClock.elapsedRealtime()}")
                 lastAdapterState = state
             }
         }
@@ -605,7 +605,7 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
     }
 
     private fun finishSession(status: String) {
-        Log.i("ClickPilotRecovery", "state=complete status=$status attempts=${recovery.attempts} ms=${SystemClock.elapsedRealtime()}")
+        Log.i("ButtonPointRecovery", "state=complete status=$status attempts=${recovery.attempts} ms=${SystemClock.elapsedRealtime()}")
         clearRecovery()
         target = null
         controlToken = null

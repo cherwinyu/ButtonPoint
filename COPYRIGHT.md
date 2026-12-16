@@ -1,6 +1,6 @@
 # Copyright
 
-ClickPilot is an independent development project based in part on MoteDeck 0.2.3. The source modifications use GPL-3.0-only, as does upstream. Mousemaster remains an optional external integration.
+ButtonPoint is an independent development project based in part on MoteDeck 0.2.3. The source modifications use GPL-3.0-only, as does upstream. Mousemaster remains an optional external integration.
 
 **MoteDeck**
 
@@ -17,7 +17,7 @@ This repository maintains the Windows desktop client, the Android Bluetooth cont
 [`nijez/open-voice-bridge`](https://github.com/nijez/open-voice-bridge), a GPL-3.0-only project,
 with this repository's application names, configuration directories, Chinese-language documentation, build process, and testing boundaries.
 
-ClickPilot source code is released under `GPL-3.0-only`. See [`LICENSE.md`](LICENSE.md) for the full license and
+ButtonPoint source code is released under `GPL-3.0-only`. See [`LICENSE.md`](LICENSE.md) for the full license and
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for third-party sources and software boundaries.
 
 Rights to the upstream macOS application, its Swift and AppKit assets, official logo, and driver installers remain with their respective owners.

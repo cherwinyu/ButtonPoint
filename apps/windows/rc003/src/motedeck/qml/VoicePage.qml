@@ -1653,11 +1653,11 @@ Item {
                             actionColumnWidth: root.settingsActionColumnWidth
                             titleText: qsTr("音频发送到")
                             descriptionText: Qt.platform.os === "linux"
-                                ? qsTr("音频发送到 ClickPilot Virtual Microphone。请在语音输入工具中选择该麦克风，并配置相同的语音快捷键；不需要 VB-CABLE。")
+                                ? qsTr("音频发送到 ButtonPoint Virtual Microphone。请在语音输入工具中选择该麦克风，并配置相同的语音快捷键；不需要 VB-CABLE。")
                                 : endpointCombo.count > 0
                                 ? qsTr("使用 VB-CABLE 时选择 CABLE Input。")
                                 : root.virtualAudioInstalled
-                                    ? qsTr("未找到输出端点。请在 Windows 启用 CABLE Input，然后重新打开 ClickPilot。")
+                                    ? qsTr("未找到输出端点。请在 Windows 启用 CABLE Input，然后重新打开 ButtonPoint。")
                                     : qsTr("未找到输出端点。请安装虚拟音频并重启电脑，再选择 CABLE Input。")
                             descriptionObjectName: "outputEndpointDescription"
                             descriptionNeverElide: true

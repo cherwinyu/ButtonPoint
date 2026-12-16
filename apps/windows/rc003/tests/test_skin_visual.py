@@ -552,7 +552,7 @@ def check_title_variants():
 
     skin.setTheme("light")
     wait_for(lambda: skin.theme == "light" and not skin.busy)
-    assert_title("default", default_caption, "ClickPilot", False)
+    assert_title("default", default_caption, "ButtonPoint", False)
     for case, caption, size in (("caption-only", "Caption only", None),
                                 ("art-only", None, (512, 128)),
                                 ("both", "Caption with artwork", (512, 128))):
@@ -561,7 +561,7 @@ def check_title_variants():
         print("TITLE_PACKAGE", case, hashlib.sha256(package.read_bytes()).hexdigest())
         skin.importFile(QUrl.fromLocalFile(str(package)), "")
         wait_for(lambda: skin.currentName == case and not skin.busy)
-        assert_title(case, caption or default_caption, caption or "ClickPilot", size is not None)
+        assert_title(case, caption or default_caption, caption or "ButtonPoint", size is not None)
     previous = skin.currentId
     bad = title_package("invalid-title", "Rejected", (511, 128))
     print("TITLE_PACKAGE", "invalid-title", hashlib.sha256(bad.read_bytes()).hexdigest())
@@ -574,7 +574,7 @@ def check_title_variants():
     assert_title("missing-dark-art", "Caption with artwork", "Caption with artwork", False)
     skin.restoreDefault()
     wait_for(lambda: not skin.currentId and not skin.busy)
-    assert_title("restored", default_caption, "ClickPilot", False)
+    assert_title("restored", default_caption, "ButtonPoint", False)
 
 
 def pages(prefix):
@@ -835,9 +835,9 @@ try:
             assert changed <= .01, (page, changed)
     else:
         assert all(before != after for before, after in zip(default, custom))
-    eva_example = sample.stem == "ClickPilot-Skin-EVA-08"
+    eva_example = sample.stem == "ButtonPoint-Skin-EVA-08"
     if eva_example:
-        assert skin.editorial and window.property("title") == "ClickPilot · EVA 08"
+        assert skin.editorial and window.property("title") == "ButtonPoint · EVA 08"
         assert window.findChild(QObject, "skinAppMark").property("hasTexture")
         assert window.findChild(QObject, "skinTitleArt").property("hasTexture")
         tab.setProperty("currentIndex", 0)
@@ -1086,7 +1086,7 @@ class WindowsSkinVisualTests(unittest.TestCase):
                          QT_QUICK_BACKEND="software", RC003_DISABLE_LIVE_INPUT="1",
                          CLK_TEST_PREVIEW_RUNTIME="1",
                          CLK_PUBLIC_SKIN_TEST=str(int((
-                             Path(__file__).resolve().parents[4] / ".clickpilot-public-source"
+                             Path(__file__).resolve().parents[4] / ".buttonpoint-public-source"
                          ).is_file()))),
                 timeout=60, encoding="utf-8",
             )
@@ -1156,10 +1156,10 @@ class WindowsSkinVisualTests(unittest.TestCase):
             print(result.stdout.strip())
 
     @unittest.skipIf(
-        (Path(__file__).resolve().parents[4] / ".clickpilot-public-source").is_file(), "private sample artwork",
+        (Path(__file__).resolve().parents[4] / ".buttonpoint-public-source").is_file(), "private sample artwork",
     )
     def test_eva08_example_renders_and_restores_both_themes(self):
-        example = Path(__file__).resolve().parents[4] / "skin-spec/examples/ClickPilot-Skin-EVA-08.clickpilotskin"
+        example = Path(__file__).resolve().parents[4] / "skin-spec/examples/ButtonPoint-Skin-EVA-08.clickpilotskin"
         for theme in ("light", "dark"):
             with self.subTest(theme=theme), tempfile.TemporaryDirectory() as directory:
                 result = run_isolated_probe(
@@ -1174,10 +1174,10 @@ class WindowsSkinVisualTests(unittest.TestCase):
 
 
     @unittest.skipIf(
-        (Path(__file__).resolve().parents[4] / ".clickpilot-public-source").is_file(), "private sample artwork",
+        (Path(__file__).resolve().parents[4] / ".buttonpoint-public-source").is_file(), "private sample artwork",
     )
     def test_builtin_eva08_is_listed_and_applied_without_importing(self):
-        example = Path(__file__).resolve().parents[4] / "skin-spec/examples/ClickPilot-Skin-EVA-08.clickpilotskin"
+        example = Path(__file__).resolve().parents[4] / "skin-spec/examples/ButtonPoint-Skin-EVA-08.clickpilotskin"
         with tempfile.TemporaryDirectory() as directory:
             result = run_isolated_probe(
                 [sys.executable, "-c", REAL_WINDOW_CHECK],

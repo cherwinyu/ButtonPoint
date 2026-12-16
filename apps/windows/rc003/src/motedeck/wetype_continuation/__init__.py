@@ -1,1 +1,1 @@
-"""Built-in WeType speech continuation for the ClickPilot Windows host."""
+"""Built-in WeType speech continuation for the ButtonPoint Windows host."""

@@ -1,4 +1,4 @@
-# Build and test ClickPilot
+# Build and test ButtonPoint
 
 Use a clean checkout. Keep local SDK configuration, cached dependencies, logs and signing material outside Git. The commands below use network access for the initial dependency preparation. Add Gradle's `--offline` only after all dependencies resolve on this machine.
 
@@ -14,10 +14,10 @@ $python = (Resolve-Path .venv/Scripts/python.exe).Path
 & $python -m pip install -r apps/windows/rc003/requirements-dev.txt
 ./apps/windows/rc003/build/fetch-frida-gadget.ps1
 $source = git rev-parse HEAD
-./apps/windows/rc003/build/build-clickpilot-candidate.ps1 -SourceCommit $source -PythonExecutable $python -Build
+./apps/windows/rc003/build/build-buttonpoint-candidate.ps1 -SourceCommit $source -PythonExecutable $python -Build
 ```
 
-The gadget preparation script retrieves the versioned upstream archive and checks its pinned SHA-256. Leave the optional driver staging directory empty. The candidate command runs the source and Cython suites, checks the native helper, builds the unsigned runtime, and exercises frozen-program smoke checks. Find per-stage logs and the runtime receipt under `apps/windows/rc003/.build/clickpilot-candidate-*/`. Test-only commands are in [Contributing](../../CONTRIBUTING.md).
+The gadget preparation script retrieves the versioned upstream archive and checks its pinned SHA-256. Leave the optional driver staging directory empty. The candidate command runs the source and Cython suites, checks the native helper, builds the unsigned runtime, and exercises frozen-program smoke checks. Find per-stage logs and the runtime receipt under `apps/windows/rc003/.build/buttonpoint-candidate-*/`. Test-only commands are in [Contributing](../../CONTRIBUTING.md).
 
 ## Android
 
@@ -26,12 +26,12 @@ Install JDK 17 and the Android SDK. Use SDK Manager to install Android SDK Platf
 From the checkout root:
 
 ```powershell
-$env:CLICKPILOT_PYTHON = (Get-Command python.exe -CommandType Application).Source
+$env:BUTTONPOINT_PYTHON = (Get-Command python.exe -CommandType Application).Source
 Set-Location mobile-controller/android
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:compileDebugKotlin :app:assembleDebug
 ```
 
-Set `CLICKPILOT_PYTHON` to a Python 3.12 executable if it is unavailable on PATH. Find unit-test XML in `app/build/test-results/testDebugUnitTest`, lint reports in `app/build/reports`, and the debug APK and package/version metadata in `app/build/outputs/apk/debug`. The ordinary debug package is `com.clickpilot.mobile.debug`. Debug signing is for local development. The production application ID remains `com.clickpilot.mobile`.
+Set `BUTTONPOINT_PYTHON` to a Python 3.12 executable if it is unavailable on PATH. Existing setups can still use `CLICKPILOT_PYTHON`. Find unit-test XML in `app/build/test-results/testDebugUnitTest`, lint reports in `app/build/reports`, and the debug APK and package/version metadata in `app/build/outputs/apk/debug`. The ordinary debug package is `com.clickpilot.mobile.debug`. Debug signing is for local development. The production application ID remains `com.clickpilot.mobile`.
 
 ## Plugins, docs and distribution evidence
 

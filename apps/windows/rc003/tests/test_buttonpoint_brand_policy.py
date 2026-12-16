@@ -20,7 +20,7 @@ _SETUP = _THREE_PAGE_LAYOUT_PROBE_SCRIPT.split(
     """app = QGuiApplication.instance() or QGuiApplication([])
 from PySide6.QtCore import QStandardPaths
 QStandardPaths.setTestModeEnabled(True)
-app.setOrganizationName("ClickPilotTests")
+app.setOrganizationName("ButtonPointTests")
 app.setApplicationName(os.path.basename(os.environ["LOCALAPPDATA"]))
 from PySide6.QtGui import QFontDatabase
 for font in ("segoeui.ttf", "msyh.ttc", "SegoeIcons.ttf", "segmdl2.ttf"):
@@ -57,7 +57,7 @@ assert logo is not None
 assert not any("MouseArea" in child.metaObject().className() for child in logo.children())
 about = find_child(window, "aboutDialog")
 assert about is not None
-assert find_child(window, "aboutWebsiteLink").property("value") == "ClickPilot"
+assert find_child(window, "aboutWebsiteLink").property("value") == "ButtonPoint"
 assert find_child(window, "aboutWebsiteLink").property("label") == "项目说明"
 for url in (m.WEBSITE_URL, m.WEBSITE_GUIDE_URL, m.LICENSE_URL,
             m.HELP_CENTER_URL, m.VOICE_KEY_TUTORIAL_URL):
@@ -119,7 +119,7 @@ class BrandAssetPolicyTests(unittest.TestCase):
 @unittest.skipUnless(_HAS_PYSIDE6, "Qt runtime unavailable")
 class FixedBrandQmlTests(unittest.TestCase):
     def _run_style(self, style):
-        with tempfile.TemporaryDirectory(prefix="ClickPilotBrand-") as directory:
+        with tempfile.TemporaryDirectory(prefix="ButtonPointBrand-") as directory:
             env = dict(os.environ, LOCALAPPDATA=directory, QT_QPA_PLATFORM="offscreen",
                        RC003_DISABLE_LIVE_INPUT="1", PYTHONUTF8="1", PYTHONIOENCODING="utf-8",
                        PROBE_STYLE=style, PROBE_WIDTH="1160", PROBE_HEIGHT="680")

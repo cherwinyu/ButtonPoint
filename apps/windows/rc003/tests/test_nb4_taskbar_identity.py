@@ -19,8 +19,8 @@ class TaskbarIdentityTests(unittest.TestCase):
         self.assertIn('--settings',command)
         self.assertNotIn('Desktop',command)
     def test_frozen_relaunch_targets_own_executable(self):
-        with mock.patch.object(m.sys,'frozen',True,create=True),mock.patch.object(m.sys,'executable',r'C:\Apps\ClickPilot.exe'):
-            self.assertEqual(m._relaunch_command(),subprocess.list2cmdline([r'C:\Apps\ClickPilot.exe','--settings']))
+        with mock.patch.object(m.sys,'frozen',True,create=True),mock.patch.object(m.sys,'executable',r'C:\Apps\ButtonPoint.exe'):
+            self.assertEqual(m._relaunch_command(),subprocess.list2cmdline([r'C:\Apps\ButtonPoint.exe','--settings']))
 
     def test_settings_initialization_actually_applies_identity(self):
         # Exercise the real guarded initialization block: exceptions there

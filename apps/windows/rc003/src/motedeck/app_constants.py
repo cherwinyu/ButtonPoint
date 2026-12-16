@@ -1,6 +1,6 @@
 """Shared application policy values and pure helpers; re-exported by app.
 
-Private ClickPilot values are preserved from the pre-split implementation.
+Private ButtonPoint values are preserved from the pre-split implementation.
 """
 from __future__ import annotations
 from typing import Optional

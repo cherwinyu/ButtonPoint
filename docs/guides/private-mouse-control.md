@@ -1,6 +1,6 @@
-# ClickPilot private runtime and mouse control
+# ButtonPoint private runtime and mouse control
 
-ClickPilot is derived from MoteDeck and uses an existing local Mousemaster installation for pointer movement.
+ButtonPoint is derived from MoteDeck and uses an existing local Mousemaster installation for pointer movement.
 
 ## Running
 
@@ -8,16 +8,16 @@ Start Settings using the [Windows source-run guide](run-from-source.md). For exp
 
 ## Unexpected desktop exits
 
-Open the ClickPilot log directory from Settings, or find `app.log` under `%LOCALAPPDATA%\ClickPilot\logs`. Search for `desktop_lifecycle` in `app.log` and its numbered backups. Use `run_id` and `pid` to follow one run. Window visibility changes, requests to fully exit from the UI or maintenance, Windows session-end requests, Qt event-loop exit codes, and Python exceptions are recorded separately. Exception entries contain the type and up to six ClickPilot code locations.
+Open the ButtonPoint log directory from Settings, or find `app.log` under `%LOCALAPPDATA%\ClickPilot\logs`. Search for `desktop_lifecycle` in `app.log` and its numbered backups. Use `run_id` and `pid` to follow one run. Window visibility changes, requests to fully exit from the UI or maintenance, Windows session-end requests, Qt event-loop exit codes, and Python exceptions are recorded separately. Exception entries contain the type and up to six ButtonPoint code locations.
 
-If ClickPilot disappears, reopen it from the same Windows session. A `previous_run` entry with `previous_outcome=missing_exit_record` identifies a run that did not finish its exit logging. It carries that run's PID, version, last recorded stage, and last-seen UTC time. While the UI event loop is healthy, ClickPilot updates this time once a minute without adding log lines. Use the PID and time to correlate an abrupt exit with Windows application events. The last-seen time is a lower bound on when the previous run disappeared, and a missing exit record alone cannot identify a native crash, forced termination, or power loss.
+If ButtonPoint disappears, reopen it from the same Windows session. A `previous_run` entry with `previous_outcome=missing_exit_record` identifies a run that did not finish its exit logging. It carries that run's PID, version, last recorded stage, and last-seen UTC time. While the UI event loop is healthy, ButtonPoint updates this time once a minute without adding log lines. Use the PID and time to correlate an abrupt exit with Windows application events. The last-seen time is a lower bound on when the previous run disappeared, and a missing exit record alone cannot identify a native crash, forced termination, or power loss.
 
 ## Configuration isolation
 
 - Hide taskbar icon in Settings → General controls the main-window icon on the bottom taskbar, takes effect immediately, and is saved. The notification-area tray icon remains available to restore the window. The existing Keep in tray after closing window switch is unchanged: enabled means closing only hides the window; disabled means a full application exit.
-- The interface, window, taskbar, tray, and About page always use ClickPilot branding; upstream icon selection is unavailable. The legacy `brand_icon_mode` field is read only for compatibility and no longer affects display. Project/help entries point to the ClickPilot repository; source attribution and licenses remain intact.
+- The interface, window, taskbar, tray, and About page always use ButtonPoint branding; upstream icon selection is unavailable. The legacy `brand_icon_mode` field is read only for compatibility and no longer affects display. Project/help entries point to the ButtonPoint repository; source attribution and licenses remain intact.
 - Official configuration may be in `%LOCALAPPDATA%\RemoteMic\RC003` or, in newer versions, `%LOCALAPPDATA%\MoteDeck`. This build writes to `%LOCALAPPDATA%\ClickPilot`. On first start, it copies only missing files from the old private directory `%LOCALAPPDATA%\MoteDeckMouseControlPrivate\RC003`, preserving old data without overwriting new files. Links are rejected; failure stops startup and allows a retry. Official directories are not imported automatically.
-- The startup entry uses `MoteDeckMouseControlPrivate` and does not modify `RemoteMicRC003`. This is ClickPilot's own Start with Windows setting, unrelated to Mousemaster.
+- The startup entry uses `MoteDeckMouseControlPrivate` and does not modify `RemoteMicRC003`. This is ButtonPoint's own Start with Windows setting, unrelated to Mousemaster.
 - Single-instance mutexes use a separate set of names. If official MoteDeck is still running, this build refuses to start the remote service.
 - New installations default to initial speed 400, maximum speed 3000, and acceleration 1300 (corrected by the user on 2026-11-19; old factory defaults had maximum speed and acceleration reversed). Restore defaults on the mouse-control page resets only these three speed values and saves immediately; it does not change the executable path or Start with this application setting. Updates do not overwrite saved user speeds.
 - New installations default to Right Ctrl (`rctrl`) for the voice hotkey. Explicitly saved hotkeys, including an empty value, survive updates; the new default applies only when the field is missing. When no hotkey is recorded and its source is empty, per-computer WeType hotkey autodetection remains available. Manual entry sets `voice_hotkey_source=manual` and is not overwritten by autodetection.
@@ -25,8 +25,8 @@ If ClickPilot disappears, reopen it from the same Windows session. A `previous_r
 
 ## Remote auto-connection and mouse integration
 
-- During normal ClickPilot operation, a supported remote selected on the Devices page automatically starts its service. If the remote is off or asleep, the service waits for a connection in the background. Selecting and saving a device for the first time also starts the service automatically. Start with Windows controls whether ClickPilot opens at sign-in.
-- Mouse control prepares alongside the remote service. Once the service's input-channel takeover is ready, Mousemaster starts automatically; button reception need not wait for mouse startup. If no executable path is saved, ClickPilot uses the single Mousemaster installation found in common locations. If none or multiple are found, the mouse page asks for a selection; saving the path resumes startup automatically.
+- During normal ButtonPoint operation, a supported remote selected on the Devices page automatically starts its service. If the remote is off or asleep, the service waits for a connection in the background. Selecting and saving a device for the first time also starts the service automatically. Start with Windows controls whether ButtonPoint opens at sign-in.
+- Mouse control prepares alongside the remote service. Once the service's input-channel takeover is ready, Mousemaster starts automatically; button reception need not wait for mouse startup. If no executable path is saved, ButtonPoint uses the single Mousemaster installation found in common locations. If none or multiple are found, the mouse page asks for a selection; saving the path resumes startup automatically.
 - The remote service and Mousemaster on the Devices page use matching on/off switches. An enabled/disabled label beside the switch is separate from the card's actual connection/runtime status. Disabling the remote service requires confirmation and pauses buttons, voice, and mouse control. Cancellation or a failed stop leaves the switch on; it turns off only after a successful stop and can be re-enabled to resume. Reconnect, Restart service, and Reauthorize buttons remain available for exceptional conditions. The Mousemaster switch controls mouse integration for the current session. Use the Pointer page to change paths/speeds or for an emergency stop. Existing protections still handle damaged configuration, development isolation, and ownership by the official application.
 
 ## Bluetooth connection troubleshooting

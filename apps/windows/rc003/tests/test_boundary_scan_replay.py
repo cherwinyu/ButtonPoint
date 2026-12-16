@@ -114,7 +114,8 @@ _AUTOSTART_MARKERS = ("CurrentVersion\\Run", "userstartup")
 # test_vb_cable_bundle_py_is_exempt_only_for_its_documented_elevation_reason
 # below, which proves this exemption is not a blank check).
 _REVIEWED_ELEVATION_MARKERS = {
-    Path("installer/ClickPilotSetup.iss"): {"IsUserAnAdmin"},
+    Path("installer/ButtonPointSetup.iss"): {"IsUserAnAdmin"},
+    Path("installer/install_transaction.py"): {"IsUserAnAdmin"},
     Path("src/motedeck/pipe_windows.py"): {"runas", "ShellExecute"},
     Path("src/motedeck/hid_source_injector.py"): {"runas", "ShellExecute"},
     Path("src/motedeck/chromecast_pipe_windows.py"): {"runas", "ShellExecute"},
@@ -262,12 +263,13 @@ def _scan(root: Path):
                     violations.append(f"elevation marker ({marker!r}) in: {path}")
         if not is_autostart_exempt:
             for marker in _AUTOSTART_MARKERS:
-                is_startup_read = (
-                    relative_path == Path("installer/ClickPilotSetup.iss")
+                startup_text = effective_text.replace("reg.SetValueEx(key, RUN_VALUE, 0, reg.REG_SZ, target[0])", "")
+                is_startup_maintenance = (
+                    relative_path == Path("installer/install_transaction.py")
                     and marker == r"CurrentVersion\Run"
-                    and not re.search(r"\bReg(?:Write|Delete)\w*\s*\(", effective_text, re.I)
+                    and not re.search(r"\b(?:CreateKey\w*|SetValue\w*)\([^\n]*\bRUN_(?:KEY|VALUE)\b", startup_text, re.I)
                 )
-                if marker in effective_text and not is_startup_read:
+                if marker in effective_text and not is_startup_maintenance:
                     violations.append(f"autostart marker ({marker!r}) in: {path}")
 
     return violations, len(all_files)

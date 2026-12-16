@@ -3,7 +3,7 @@
 The official compatibility root is ``%LOCALAPPDATA%\\RemoteMic\\RC003``,
 from ``APP_ID="RemoteMic"`` (falls back to the user's home directory if
 ``LOCALAPPDATA`` is unset, e.g. when unit testing on non-Windows). The
-ClickPilot desktop entry point calls ``private_profile.activate()`` first, so
+ButtonPoint desktop entry point calls ``private_profile.activate()`` first, so
 the running private build uses ``%LOCALAPPDATA%\\ClickPilot`` instead. Two
 JSON files live in the active root: ``config.json`` (tuning/behavior) and
 ``key_bindings.json`` (per-button actions plus the voice hotkey).
@@ -40,7 +40,7 @@ KEY_BINDINGS_FILENAME = "key_bindings.json"
 
 SCHEMA_VERSION = 18
 
-# New-install factory defaults for the private ClickPilot build.
+# New-install factory defaults for the private ButtonPoint build.
 # Existing files keep explicit values, including an empty hotkey or interval map.
 DEFAULT_VOICE_HOTKEY = "rctrl"
 DEFAULT_BUTTON_DOUBLE_CLICK_INTERVAL_MS = 200
@@ -507,7 +507,7 @@ def default_config() -> Dict[str, Any]:
             button: DEFAULT_BUTTON_DOUBLE_CLICK_INTERVAL_MS
             for button in DEFAULT_BUTTON_DOUBLE_CLICK_INTERVAL_BUTTONS
         },
-        # Legacy compatibility field; all ClickPilot icon consumers ignore it.
+        # Legacy compatibility field; all ButtonPoint icon consumers ignore it.
         "brand_icon_mode": 0,
         # A portable build offers each exact helper binary once. The explicit
         # device-page action remains available after the automatic prompt.
@@ -2656,7 +2656,7 @@ def _without_runtime_only_keys(data: Dict[str, Any]) -> Dict[str, Any]:
 
 def _assert_settings_writable(data: dict) -> None:
     if data.get(RUNTIME_READ_ONLY_KEY):
-        raise ConfigReadOnlyError("配置读取异常，原文件已保留；修复后请重新打开 ClickPilot。")
+        raise ConfigReadOnlyError("配置读取异常，原文件已保留；修复后请重新打开 ButtonPoint。")
 
 
 def _save_bytes_atomic(path: Path, content: bytes) -> None:

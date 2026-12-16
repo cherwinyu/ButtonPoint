@@ -150,7 +150,7 @@ class ApplicationIconTests(unittest.TestCase):
         qml_dir = _RC003_ROOT / "src" / "motedeck" / "qml"
         main = (qml_dir / "main.qml").read_text(encoding="utf-8")
         logo = main.split('id: appLogo', 1)[1].split('Column {', 1)[0]
-        # ClickPilot keeps its own figure in both themes and offers no chooser.
+        # ButtonPoint keeps its own figure in both themes and offers no chooser.
         self.assertIn(
             '? "assets/brand-mark-dark.svg" : "assets/brand-mark.svg"',
             logo,
@@ -169,7 +169,7 @@ class ApplicationIconTests(unittest.TestCase):
         self.assertNotIn("tile", dark_elements)
         self.assertEqual(light_elements, dark_elements)
         self.assertIn("figure", light_elements)
-        self.assertIn('ClickPilotWordmark {\n                    objectName: "titleWordmark"', main)
+        self.assertIn('ButtonPointWordmark {\n                    objectName: "titleWordmark"', main)
 
     def test_qt_icon_is_applied_to_the_application_and_native_window(self):
         calls = []

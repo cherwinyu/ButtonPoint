@@ -1,4 +1,4 @@
-"""Windows taskbar identity for the private ClickPilot desktop process.
+"""Windows taskbar identity for the private ButtonPoint desktop process.
 
 The process is pythonw.exe, so the taskbar would otherwise show "Python".
 This module sets an AppUserModelID, a user-visible relaunch name, and
@@ -22,7 +22,7 @@ from typing import Optional
 
 
 AUMID = "CherwinYu.ClickPilot"
-DISPLAY_NAME = "ClickPilot"
+DISPLAY_NAME = "ButtonPoint"
 
 _GWL_EXSTYLE = -20
 _WS_EX_APPWINDOW = 0x00040000
@@ -100,8 +100,12 @@ def _desktop_launcher() -> Optional[Path]:
     home = os.environ.get("USERPROFILE") or os.environ.get("HOME")
     if not home:
         return None
-    path = Path(home) / "Desktop" / "ClickPilot.exe"
-    return path if path.is_file() else None
+    desktop = Path(home) / "Desktop"
+    for name in ("ButtonPoint.exe", "ClickPilot.exe"):
+        path = desktop / name
+        if path.is_file():
+            return path
+    return None
 
 
 def _relaunch_command() -> str:
@@ -279,7 +283,7 @@ def set_skin_taskbar_badge(hwnd: int, icon_path: Path | None) -> bool:
             overlay = ctypes.WINFUNCTYPE(
                 HRESULT, c_void_p, wintypes.HWND, wintypes.HICON, wintypes.LPCWSTR,
             )(table[18])
-            return int(overlay(obj, hwnd, icon, "ClickPilot skin badge" if icon else None)) == 0
+            return int(overlay(obj, hwnd, icon, "ButtonPoint skin badge" if icon else None)) == 0
     except (AttributeError, OSError, TypeError, ValueError, ctypes.ArgumentError):
         return False
     finally:
@@ -389,7 +393,7 @@ def apply_taskbar_app_identity(
     show_in_taskbar: bool = True,
     platform: Optional[str] = None,
 ) -> bool:
-    """Mark the already-created Qt window as ClickPilot on the taskbar."""
+    """Mark the already-created Qt window as ButtonPoint on the taskbar."""
 
     current = sys.platform if platform is None else platform
     if current != "win32":

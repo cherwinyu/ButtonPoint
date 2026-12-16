@@ -19,7 +19,7 @@ List the checks actually run, their results, and why anything was not run. Do no
 
 ## Release and privacy
 
-- [ ] ClickPilot changes were bumped and the version was checked according to [the contributing guide](../CONTRIBUTING.md)
+- [ ] ButtonPoint changes were bumped and the version was checked according to [the contributing guide](../CONTRIBUTING.md)
 - [ ] No user configuration, logs, device identifiers, personal paths, secrets, or third-party binaries were committed
 - [ ] New dependencies or assets have licenses, sources, and redistribution boundaries filled in
 - [ ] This change was not incorrectly described as already signed, already released, or already hardware-accepted

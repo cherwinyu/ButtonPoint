@@ -7,7 +7,7 @@ Window {
     width: 1100
     height: 1280
     visible: true
-    title: "ClickPilot"
+    title: "ButtonPoint"
     color: tokens.background
     SkinLayer {
         tokens: tokens

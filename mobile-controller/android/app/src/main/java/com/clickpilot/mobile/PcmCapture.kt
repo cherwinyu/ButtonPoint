@@ -182,7 +182,7 @@ class PcmCapture internal constructor(
                         val result = summary.takeIf { released && failure == null && !stop.get() }
                         timing?.mark('U', if (released) 1 else 0, ledger.totalSamples.toInt(),
                             releaseStarted, releaseCompleted)
-                        android.util.Log.i("ClickPilotRealtimeQA",
+                        android.util.Log.i("ButtonPointRealtimeQA",
                             "mic_cleanup_start_ns=$releaseStarted release_ns=$releaseCompleted released=$released " +
                                 "aborted=${stop.get()} valid_samples=${ledger.totalSamples} cutoff_method=${result?.cutoffMethod} " +
                                 "source_sha256=${result?.pcmSha256}")
@@ -193,7 +193,7 @@ class PcmCapture internal constructor(
                 // No DATA send wait occurs while the microphone is owned. Only this callback may queue END.
                 onEnded(failure, summary.takeIf { released && failure == null && !stop.get() })
             }
-        }, "ClickPilot-PCM")
+        }, "ButtonPoint-PCM")
         try { thread.start() } catch (_: Exception) {
             current.compareAndSet(control, null)
             lease.finish(stop, released = true)
@@ -227,7 +227,7 @@ class PcmCapture internal constructor(
             val lateness = produced - due
             if (lateness >= 30_000_000L && lateNotices < 8) {
                 lateNotices++
-                android.util.Log.i("ClickPilotRealtimeQA",
+                android.util.Log.i("ButtonPointRealtimeQA",
                     "source_pacing offset=" + offset / 2 + " due_ns=$due late_ns=$lateness")
             }
             check(lateness < 100_000_000L) { "qa_fixed_pcm_pacing_late" }
@@ -238,7 +238,7 @@ class PcmCapture internal constructor(
         }
         check(!control.cutoff.requested()) { "qa_fixed_pcm_released_before_eof" }
         val summary = ledger.finish(size / 2, FIXED_PCM_CUTOFF)
-        android.util.Log.i("ClickPilotRealtimeQA",
+        android.util.Log.i("ButtonPointRealtimeQA",
             "fixed_release_ns=" + nanoTime() + " cutoff= " + summary.sourceCutoffSamples +
                 " frames=" + summary.frameCount + " sha256=" + summary.pcmSha256)
         return summary

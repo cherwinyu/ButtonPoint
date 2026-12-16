@@ -8,7 +8,7 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RECEIPT = ".clickpilot-public-distribution.json"
+RECEIPT = ".buttonpoint-public-distribution.json"
 ANDROID_INPUTS = (
     "mobile-controller/android/app/src",
     "apps/windows/rc003/src/motedeck/mobile_controller/shared",
@@ -44,7 +44,7 @@ def verify(root: Path) -> int:
     ).decode("utf-8").rstrip("\0").split("\0")
     if len(paths) != len(set(paths)) or set(paths) != set(files) | {RECEIPT}:
         raise ValueError("tracked paths differ from the reviewed public manifest")
-    if ".clickpilot-public-source" not in files:
+    if ".buttonpoint-public-source" not in files:
         raise ValueError("public source marker missing from the reviewed manifest")
     for path, entry in files.items():
         source = root / path
@@ -61,7 +61,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.parse_args()
     try:
-        print(f"ClickPilot public distribution evidence verified for {verify(ROOT)} files")
+        print(f"ButtonPoint public distribution evidence verified for {verify(ROOT)} files")
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Public distribution evidence rejected: {error}\n")
 

@@ -35,7 +35,7 @@ SettingsDialog {
             descriptionBelowControls: true
             descriptionText: root.connected
                 ? qsTr("已接收 %1 个 Vokie 模式。可在语音页选择使用。").arg(SettingsController.voicePluginModeCount)
-                : root.waiting ? qsTr("请打开 Vokie，在 ClickPilot2Vokie 插件里点击「开启连接」。")
+                : root.waiting ? qsTr("请打开 Vokie，在 ButtonPoint2Vokie 插件里点击「开启连接」。")
                     : root.connectionFailed ? qsTr("无法开启插件连接，请稍后重试。")
                         : qsTr("使用遥控器触发 Vokie 的语音输入、翻译或闪记。")
             stateText: root.connectionText
@@ -77,7 +77,7 @@ SettingsDialog {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
             visible: root.showInstallGuide
-            text: qsTr("使用本仓库提供的 ClickPilot2Vokie 私有插件。按仓库说明打包后，在 Vokie 的「设备实验室」手动导入。")
+            text: qsTr("使用本仓库提供的 ButtonPoint2Vokie 私有插件。按仓库说明打包后，在 Vokie 的「设备实验室」手动导入。")
         }
 
         RowLayout {

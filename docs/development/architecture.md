@@ -1,6 +1,6 @@
-# ClickPilot architecture overview
+# ButtonPoint architecture overview
 
-ClickPilot consists of a settings interface, remote runtime service, platform backends, and optional plugins. The [program entry point](../../apps/windows/rc003/src/motedeck/__main__.py) selects the launch path; the [application layer](../../apps/windows/rc003/src/motedeck/app.py) assembles the runtime. See the [private runtime guide](../guides/private-mouse-control.md) for ownership of private Windows configuration and system tasks.
+ButtonPoint consists of a settings interface, remote runtime service, platform backends, and optional plugins. The [program entry point](../../apps/windows/rc003/src/motedeck/__main__.py) selects the launch path; the [application layer](../../apps/windows/rc003/src/motedeck/app.py) assembles the runtime. See the [private runtime guide](../guides/private-mouse-control.md) for ownership of private Windows configuration and system tasks.
 
 - After selecting a device, [devices and connections](modules/devices.md) obtain keys and audio through platform backends.
 - [Button routing](modules/buttons.md) triggers actions according to gestures and current configuration. Direction keys can also be handled by the [pointer or navigation module](modules/mouse-navigation.md).

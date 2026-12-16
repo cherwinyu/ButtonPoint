@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Verifies the ClickPilot public source and optionally builds an unsigned
+    Verifies the ButtonPoint public source and optionally builds an unsigned
     Windows runtime directory in a new local candidate cache.
 .DESCRIPTION
     Requires an exact clean commit, a prepared Python 3.12 x64 environment,
@@ -22,7 +22,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $RC003Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $RC003Root '..\..\..')).Path
-$PublicMarker = '.clickpilot-public-source'
+$PublicMarker = '.buttonpoint-public-source'
 $MarkerPath = Join-Path $RepoRoot $PublicMarker
 
 function Assert-ExitCode([string]$Step) {
@@ -38,7 +38,7 @@ function Assert-ExactSource {
     if ($rootCommits.Count -ne 1) { throw 'The public source must have a single, independent root.' }
     $rootMarker = git -C $RepoRoot show ("{0}:{1}" -f $rootCommits[0], $PublicMarker)
     Assert-ExitCode 'read public root marker'
-    if ($rootMarker -cne 'clickpilot-public-source-v1') { throw 'The public root source marker is invalid.' }
+    if ($rootMarker -cne 'buttonpoint-public-source-v1') { throw 'The public root source marker is invalid.' }
     $status = @(git -C $RepoRoot status --porcelain=v1 --untracked-files=all)
     Assert-ExitCode 'git status'
     if ($status.Count -ne 0) { throw 'Candidate source must be clean.' }
@@ -61,8 +61,8 @@ function Invoke-LoggedPython([string]$Name, [string[]]$Arguments, [switch]$Stric
 }
 
 if (-not (Test-Path -LiteralPath $MarkerPath -PathType Leaf) -or
-    (Get-Content -LiteralPath $MarkerPath -Raw).Trim() -cne 'clickpilot-public-source-v1') {
-    throw 'ClickPilot candidates require the independent public source tree.'
+    (Get-Content -LiteralPath $MarkerPath -Raw).Trim() -cne 'buttonpoint-public-source-v1') {
+    throw 'ButtonPoint candidates require the independent public source tree.'
 }
 Assert-ExactSource
 if ($env:RC003_BUILD_SOURCE_ROOT -or $env:RC003_BUILD_LEGACY_COMPARISON) {
@@ -74,7 +74,7 @@ Assert-ExitCode 'Python 3.12 x64 check'
 & $python (Join-Path $RepoRoot 'tools/check_public_source.py')
 Assert-ExitCode 'public source distribution evidence'
 if (-not $Build) {
-    Write-Host "ClickPilot source preflight passed for $SourceCommit."
+    Write-Host "ButtonPoint source preflight passed for $SourceCommit."
     return
 }
 
@@ -89,7 +89,7 @@ $cache = New-Item -ItemType Directory -Path $cacheRoot -Force
 if ($cache.Attributes -band [IO.FileAttributes]::ReparsePoint) {
     throw 'The build cache cannot be a junction or symbolic link.'
 }
-$run = New-Item -ItemType Directory -Path (Join-Path $cacheRoot ("clickpilot-candidate-" + [guid]::NewGuid().ToString('N')))
+$run = New-Item -ItemType Directory -Path (Join-Path $cacheRoot ("buttonpoint-candidate-" + [guid]::NewGuid().ToString('N')))
 $stage = Join-Path $run.FullName 'native-stage'
 $stageSrc = Join-Path $stage 'src'
 $dist = Join-Path $run.FullName 'dist'
@@ -153,7 +153,7 @@ try {
     $receipt = [ordered]@{
         source_commit = $SourceCommit
         source_tree = $tree
-        distribution_evidence_sha256 = (Get-FileHash -LiteralPath (Join-Path $RepoRoot '.clickpilot-public-distribution.json') -Algorithm SHA256).Hash
+        distribution_evidence_sha256 = (Get-FileHash -LiteralPath (Join-Path $RepoRoot '.buttonpoint-public-distribution.json') -Algorithm SHA256).Hash
         version = $paths.Presentation.version
         signing = 'unsigned'
         format = 'windows-runtime-directory'
@@ -162,9 +162,9 @@ try {
         main_exe_sha256 = (Get-FileHash -LiteralPath $paths.MainExecutable -Algorithm SHA256).Hash
         hid_helper_sha256 = (Get-FileHash -LiteralPath $paths.HidHelper -Algorithm SHA256).Hash
     } | ConvertTo-Json
-    [IO.File]::WriteAllText((Join-Path $run.FullName 'clickpilot-candidate.json'), "$receipt`n",
+    [IO.File]::WriteAllText((Join-Path $run.FullName 'buttonpoint-candidate.json'), "$receipt`n",
         [Text.UTF8Encoding]::new($false))
-    Write-Host "Unsigned ClickPilot runtime: $runtime"
+    Write-Host "Unsigned ButtonPoint runtime: $runtime"
     Write-Host "Verification logs and receipt: $($run.FullName)"
 } finally {
     Pop-Location

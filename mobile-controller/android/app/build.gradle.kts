@@ -3,21 +3,21 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val realtimeQa = providers.gradleProperty("clickpilotRealtimeQa").orNull == "true"
-val axonPointer = providers.gradleProperty("clickpilotAxonPointer").map { it.toBooleanStrict() }.orElse(false)
-val publicSource = rootProject.file("../../.clickpilot-public-source").isFile
-val skinAssets = layout.buildDirectory.dir("generated/clickPilotSkinAssets")
+val realtimeQa = providers.gradleProperty("buttonpointRealtimeQa").orNull == "true"
+val axonPointer = providers.gradleProperty("buttonpointAxonPointer").map { it.toBooleanStrict() }.orElse(false)
+val publicSource = rootProject.file("../../.buttonpoint-public-source").isFile
+val skinAssets = layout.buildDirectory.dir("generated/buttonPointSkinAssets")
 val prepareSkinAssets by tasks.registering(Sync::class) {
     val registry = rootProject.file("../../apps/windows/rc003/src/motedeck/assets/skin-spec/registry-v1.json")
-    val template = rootProject.file("../../skin-spec/bundled/ClickPilot-Skin-Template-Android.zip")
-    val windowsTemplate = rootProject.file("../../skin-spec/bundled/ClickPilot-Skin-Template-Windows.zip")
-    val eva08 = rootProject.file("../../skin-spec/examples/ClickPilot-Skin-EVA-08-Android.clickpilotskin")
-    val eva08Sharing = rootProject.file("../../skin-spec/examples/ClickPilot-Skin-EVA-08-Dual.clickpilotskin")
+    val template = rootProject.file("../../skin-spec/bundled/ButtonPoint-Skin-Template-Android.zip")
+    val windowsTemplate = rootProject.file("../../skin-spec/bundled/ButtonPoint-Skin-Template-Windows.zip")
+    val eva08 = rootProject.file("../../skin-spec/examples/ButtonPoint-Skin-EVA-08-Android.clickpilotskin")
+    val eva08Sharing = rootProject.file("../../skin-spec/examples/ButtonPoint-Skin-EVA-08-Dual.clickpilotskin")
     val sources = listOf(registry, template, windowsTemplate) + if (publicSource) emptyList() else listOf(eva08, eva08Sharing)
     from(sources) { into("skin-spec") }
     into(skinAssets)
     doFirst {
-        check(sources.all { it.isFile }) { "Required ClickPilot skin inputs are missing" }
+        check(sources.all { it.isFile }) { "Required ButtonPoint skin inputs are missing" }
     }
 }
 
@@ -26,23 +26,23 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.clickpilot.mobile"
-        manifestPlaceholders["clickPilotLabel"] = "ClickPilot Mobile"
+        manifestPlaceholders["buttonPointLabel"] = "ButtonPoint Mobile"
         minSdk = 26
         targetSdk = 35
         buildConfigField("boolean", "AXON_POINTER_CANDIDATE", axonPointer.get().toString())
         buildConfigField("boolean", "AXON_STOP_QA", "false")
         buildConfigField("boolean", "PRIVATE_BUILTIN_SKINS", (!publicSource).toString())
-        versionCode = 34
-        versionName = "0.2.21-prototype"
+        versionCode = 35
+        versionName = "0.2.22-prototype"
     }
     buildTypes {
         debug {
-            buildConfigField("boolean", "AXON_STOP_QA", providers.gradleProperty("clickpilotAxonStopQa")
+            buildConfigField("boolean", "AXON_STOP_QA", providers.gradleProperty("buttonpointAxonStopQa")
                 .map { it.toBooleanStrict() }.orElse(false).get().toString())
             // Local and CI previews must not claim the production package ID.
             applicationIdSuffix = if (realtimeQa) ".realtimeqa76" else ".debug"
             versionNameSuffix = if (axonPointer.get()) "-axon-dev" else "-dev"
-            manifestPlaceholders["clickPilotLabel"] = if (realtimeQa) "ClickPilot Realtime QA" else "@string/debug_app_name"
+            manifestPlaceholders["buttonPointLabel"] = if (realtimeQa) "ButtonPoint Realtime QA" else "@string/debug_app_name"
         }
     }
     buildFeatures {
@@ -53,7 +53,7 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.all {
         val fixtures = rootProject.file("../../skin-spec/fixtures")
-        val dualEva08 = rootProject.file("../../skin-spec/examples/ClickPilot-Skin-EVA-08-Dual.clickpilotskin")
+        val dualEva08 = rootProject.file("../../skin-spec/examples/ButtonPoint-Skin-EVA-08-Dual.clickpilotskin")
         it.systemProperty("clickpilot.skin.fixtures", fixtures.absolutePath)
         it.inputs.files(fileTree(fixtures))
         if (!publicSource) {
@@ -71,7 +71,8 @@ tasks.named("preBuild") { dependsOn(prepareSkinAssets) }
 if (publicSource) {
     val verifyPublicDistribution by tasks.registering(Exec::class) {
         val publicRoot = rootProject.file("../..")
-        val python = providers.environmentVariable("CLICKPILOT_PYTHON")
+        val python = providers.environmentVariable("BUTTONPOINT_PYTHON")
+            .orElse(providers.environmentVariable("CLICKPILOT_PYTHON"))
             .orElse(if (System.getProperty("os.name").startsWith("Windows")) "python.exe" else "python3")
         workingDir(publicRoot)
         commandLine(python.get(), publicRoot.resolve("tools/check_public_source.py").absolutePath)

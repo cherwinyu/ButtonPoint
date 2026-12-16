@@ -46,7 +46,7 @@
 
 Android 正式包 `applicationId` 保持 `com.clickpilot.mobile`。debug 继续使用后缀，不和正式包互相覆盖。本轮应用代码改动时 `versionCode` 必须大于 23。回退用更高 `versionCode` 的修复包，不靠卸载清数据。
 
-Windows 正式候选使用独立的 ClickPilot 安装身份：独立 AppId、安装目录、卸载项和单实例名。不覆盖 MoteDeck 的目录、配置、服务和快捷方式。现有 `build-candidate.ps1` 在私有树开头拒绝执行，本轮不删掉这个拒绝。候选安装器另走隔离入口，并在实现时把命令写回 [打包规则](../../../docs/development/packaging-and-release.md)。
+Windows 正式候选使用独立的 ButtonPoint 安装身份：独立 AppId、安装目录、卸载项和单实例名。不覆盖 MoteDeck 的目录、配置、服务和快捷方式。现有 `build-candidate.ps1` 在私有树开头拒绝执行，本轮不删掉这个拒绝。候选安装器另走隔离入口，并在实现时把命令写回 [打包规则](../../../docs/development/packaging-and-release.md)。
 
 Windows 未签名按现有政策可以交付，安装说明必须写明未签名。Android 生产签名材料不在仓库里。没有材料时不做一份新密钥代替，正式签名和同签覆盖升级记为待验。
 

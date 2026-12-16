@@ -673,7 +673,7 @@ class ControlService:
         binding = _VoiceBinding(phone_id, recording_id, epoch, connection_id, job)
         self._voice_bindings[phone_id] = binding
         threading.Thread(
-            target=self._watch_voice, args=(binding,), name="clickpilot-voice-end", daemon=True
+            target=self._watch_voice, args=(binding,), name="buttonpoint-voice-end", daemon=True
         ).start()
 
     def _watch_voice(self, binding: _VoiceBinding) -> None:

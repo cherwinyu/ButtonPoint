@@ -64,7 +64,7 @@
     <string name="skin_template_saved">Official Android template saved.</string>
     <string name="skin_template_failed">Could not save the template. Check the selected location and available space, then try again.</string>
     <string name="skin_error_no_assets">This archive has no usable Android artwork or palette. Add a valid Android base PNG or palette from the official template.</string>
-    <string name="skin_error_version">This skin format or Android contract is unsupported. Use a template that matches this version of ClickPilot.</string>
+    <string name="skin_error_version">This skin format or Android contract is unsupported. Use a template that matches this version of ButtonPoint.</string>
     <string name="skin_error_invalid">The skin could not be loaded. Check the listed file against the official template and create the ZIP again.</string>
     <string name="skin_error_file">File</string>
     <string name="skin_error_actual">Found</string>

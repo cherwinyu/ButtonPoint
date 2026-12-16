@@ -47,7 +47,7 @@ class CaptureJobApi(managed.DevnullJobApi):
             # Named pipe is private to this launch; only its write handle is
             # inherited. The parent read end is explicitly overlapped, never
             # synchronous PeekNamedPipe on a multi-threaded process.
-            name = r"\\.\pipe\ClickPilot.Diagnostic." + uuid.uuid4().hex
+            name = r"\\.\pipe\ButtonPoint.Diagnostic." + uuid.uuid4().hex
             read = self.k.CreateNamedPipeW(name, 0x40000000 | 0x00080000 | 1,
                                           8, 1, 4096, 4096, 0, None)
             if read in (None, C.c_void_p(-1).value):

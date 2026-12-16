@@ -326,7 +326,7 @@ def format_summary(
     fallback = _SUMMARY_RUNTIME_STATES.get(runtime_state, "暂无记录")
     endpoint = endpoint_type if endpoint_type in _SUMMARY_ENDPOINTS else "未知"
     fields = (
-        ("ClickPilot 版本 %1", version_label),
+        ("ButtonPoint 版本 %1", version_label),
         ("遥控器 %1", _SUMMARY_REMOTES.get(remote_profile, "未知")),
         ("当前语音方案 %1", mode),
         ("输出类型 %1", endpoint),

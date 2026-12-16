@@ -71,7 +71,7 @@ def _collect(path: Path, pids: list[int], seconds: int) -> dict:
     api.ControlTraceW.argtypes = (_U64, ct.c_wchar_p, ct.c_void_p, _U32)
     api.ControlTraceW.restype = _U32
 
-    name = f"ClickPilot-WeTypeAudio-{uuid.uuid4().hex}"
+    name = f"ButtonPoint-WeTypeAudio-{uuid.uuid4().hex}"
     name_bytes = (name + "\0").encode("utf-16-le")
     file_bytes = (str(path) + "\0").encode("utf-16-le")
     buffer = ct.create_string_buffer(ct.sizeof(_TraceProperties) + len(name_bytes) + len(file_bytes))
@@ -205,7 +205,7 @@ def main() -> None:
 
     processes = dict(list_ime_processes())
     cable = resolve_cable_output()
-    with tempfile.TemporaryDirectory(prefix="clickpilot-wetype-audio-") as directory:
+    with tempfile.TemporaryDirectory(prefix="buttonpoint-wetype-audio-") as directory:
         etl, xml = (Path(directory) / name for name in ("audio.etl", "audio.xml"))
         coverage = _collect(etl, list(processes), args.seconds)
         coverage["processes_changed"] = processes != dict(list_ime_processes())

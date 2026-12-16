@@ -1,4 +1,4 @@
-"""ClickPilot's offline catalog for Qt Quick interface text."""
+"""ButtonPoint's offline catalog for Qt Quick interface text."""
 from __future__ import annotations
 
 import json
@@ -73,7 +73,7 @@ class UiTranslator(QTranslator):
             suffix_template = (
                 "{} The original file was kept. Unreadable fields show temporary "
                 "values. Saving and the remote service are paused. Export logs, "
-                "repair the file, and reopen ClickPilot."
+                "repair the file, and reopen ButtonPoint."
             )
         result = suffix_template.format("; ".join(details))
         flush = tail.strip()
@@ -94,7 +94,7 @@ def translate_user_text(source: str) -> str:
     app = QCoreApplication.instance()
     if app is None:
         return text
-    return app.translate("ClickPilot", text)
+    return app.translate("ButtonPoint", text)
 
 
 def install_ui_translator(app, engine, qml_directory: Path) -> UiTranslator:

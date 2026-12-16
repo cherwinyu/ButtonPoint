@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-module isolated unittest runner for ClickPilot on Linux."""
+"""Per-module isolated unittest runner for ButtonPoint on Linux."""
 from __future__ import annotations
 
 import json

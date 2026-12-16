@@ -88,7 +88,7 @@ HELPER_PROTOCOL_VERSION = 1
 # Generation 23 was the isolated PR 6/7/8 lifecycle QA candidate.
 # Generation 24 combines the reviewed lifecycle fixes with the PR 9 source closure.
 # Generation 27 identifies settings and input code with retired actions disabled.
-HELPER_GENERATION = 38
+HELPER_GENERATION = 39
 TASK_CONTRACT_VERSION = 5
 MANIFEST_FILENAME = "helper-manifest.json"
 INJECTION_RESULT_FILENAME = "hid-injection-result.json"
@@ -1308,7 +1308,7 @@ def task_definition_xml(
     return f"""<?xml version=\"1.0\" encoding=\"UTF-16\"?>
 <Task version=\"1.4\" xmlns=\"{TASK_XML_NAMESPACE}\">
   <RegistrationInfo>
-    <Description>ClickPilot RC003 narrow HID report injector.</Description>
+    <Description>ButtonPoint RC003 narrow HID report injector.</Description>
     <URI>{html.escape(expected_task_name)}</URI>
   </RegistrationInfo>
   <Principals>

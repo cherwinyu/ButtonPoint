@@ -63,8 +63,8 @@ class ComponentSpec:
 # Historical PIDs are not part of this table. Counts are qualitative.
 COMPONENT_SPECS: Tuple[ComponentSpec, ...] = (
     ComponentSpec(
-        key="clickpilot_wrapper",
-        name="ClickPilot launcher",
+        key="buttonpoint_wrapper",
+        name="ButtonPoint launcher",
         kind=KIND_SHORT_LIVED_LAUNCHER,
         ownership=OWNERSHIP_INSTANCE,
         expected_count="ephemeral",
@@ -73,8 +73,8 @@ COMPONENT_SPECS: Tuple[ComponentSpec, ...] = (
         check_focus="correct install directory and app version; wrapper liveness is not app health",
     ),
     ComponentSpec(
-        key="clickpilot_app",
-        name="ClickPilot app",
+        key="buttonpoint_app",
+        name="ButtonPoint app",
         kind=KIND_RESIDENT_PROCESS,
         ownership=OWNERSHIP_INSTANCE,
         expected_count="exactly_1",
@@ -400,7 +400,7 @@ def _evaluate_identity(snapshot: RuntimeHealthSnapshot) -> Tuple[LayerFinding, .
         findings.append(
             _finding(
                 LAYER_IDENTITY,
-                "clickpilot_app",
+                "buttonpoint_app",
                 RESULT_NOT_APPLICABLE,
                 "shutting_down",
                 stage="shutdown",
@@ -412,7 +412,7 @@ def _evaluate_identity(snapshot: RuntimeHealthSnapshot) -> Tuple[LayerFinding, .
         findings.append(
             _finding(
                 LAYER_IDENTITY,
-                "clickpilot_app",
+                "buttonpoint_app",
                 RESULT_FAILED,
                 "app_not_running",
                 stage="app_process",
@@ -426,7 +426,7 @@ def _evaluate_identity(snapshot: RuntimeHealthSnapshot) -> Tuple[LayerFinding, .
         findings.append(
             _finding(
                 LAYER_IDENTITY,
-                "clickpilot_app",
+                "buttonpoint_app",
                 RESULT_FAILED,
                 "app_path_mismatch",
                 stage="app_path",
@@ -442,7 +442,7 @@ def _evaluate_identity(snapshot: RuntimeHealthSnapshot) -> Tuple[LayerFinding, .
         findings.append(
             _finding(
                 LAYER_IDENTITY,
-                "clickpilot_app",
+                "buttonpoint_app",
                 RESULT_FAILED,
                 "session_mismatch",
                 stage="session",
@@ -452,7 +452,7 @@ def _evaluate_identity(snapshot: RuntimeHealthSnapshot) -> Tuple[LayerFinding, .
         findings.append(
             _finding(
                 LAYER_IDENTITY,
-                "clickpilot_app",
+                "buttonpoint_app",
                 RESULT_OK,
                 "app_identity_matches",
                 stage="app_process",
@@ -464,7 +464,7 @@ def _evaluate_identity(snapshot: RuntimeHealthSnapshot) -> Tuple[LayerFinding, .
         findings.append(
             _finding(
                 LAYER_IDENTITY,
-                "clickpilot_wrapper",
+                "buttonpoint_wrapper",
                 RESULT_FAILED,
                 "wrapper_alive_app_missing",
                 stage="wrapper_is_not_app",
@@ -474,7 +474,7 @@ def _evaluate_identity(snapshot: RuntimeHealthSnapshot) -> Tuple[LayerFinding, .
         findings.append(
             _finding(
                 LAYER_IDENTITY,
-                "clickpilot_wrapper",
+                "buttonpoint_wrapper",
                 RESULT_OK,
                 "launcher_exit_is_normal",
                 stage="short_lived_launcher",
@@ -484,7 +484,7 @@ def _evaluate_identity(snapshot: RuntimeHealthSnapshot) -> Tuple[LayerFinding, .
         findings.append(
             _finding(
                 LAYER_IDENTITY,
-                "clickpilot_wrapper",
+                "buttonpoint_wrapper",
                 RESULT_UNKNOWN,
                 "wrapper_not_observed",
                 stage="short_lived_launcher",
@@ -494,7 +494,7 @@ def _evaluate_identity(snapshot: RuntimeHealthSnapshot) -> Tuple[LayerFinding, .
         findings.append(
             _finding(
                 LAYER_IDENTITY,
-                "clickpilot_wrapper",
+                "buttonpoint_wrapper",
                 RESULT_OK,
                 "wrapper_observed",
                 stage="short_lived_launcher",

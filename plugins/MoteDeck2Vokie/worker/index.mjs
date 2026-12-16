@@ -1,13 +1,13 @@
-// ClickPilot —— Vokie 外部设备插件 Worker
+// ButtonPoint —— Vokie 外部设备插件 Worker
 //
 // 这个 Worker 做两件事：
-//   1. 讲完 Vokie Host 的插件协议（握手 + 生命周期 + 配置确认），让 ClickPilot
+//   1. 讲完 Vokie Host 的插件协议（握手 + 生命周期 + 配置确认），让 ButtonPoint
 //      出现在 Vokie 的插件列表里，并提供「连接本软件」所需的配置开关。
-//   2. 读取 ClickPilot 私有配置目录的发现信息，优先
+//   2. 读取 ButtonPoint 私有配置目录的发现信息，优先
 //      %LOCALAPPDATA%\ClickPilot\vokie-bridge.json，并兼容历史路径
 //      %LOCALAPPDATA%\MoteDeckMouseControlPrivate\RC003\vokie-bridge.json。
 //      不连接官方 MoteDeck，也不回退到官方配置目录。
-//      用 TCP + 行分隔 JSON 把 Vokie 的语音模式（名称 + 真实快捷键）交给 ClickPilot。
+//      用 TCP + 行分隔 JSON 把 Vokie 的语音模式（名称 + 真实快捷键）交给 ButtonPoint。
 //
 // 只使用 Node 内置模块：不依赖 npm install，也不依赖全局 WebSocket。
 
@@ -730,7 +730,7 @@ function handleSessionResponse(message) {
 function discoveryPaths() {
   const localAppData =
     process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
-  // 私有构建仅连接 ClickPilot，严禁回退到官方配置目录。
+  // 私有构建仅连接 ButtonPoint，严禁回退到官方配置目录。
   return [
     path.join(localAppData, 'ClickPilot', 'vokie-bridge.json'),
     path.join(localAppData, 'MoteDeckMouseControlPrivate', 'RC003', 'vokie-bridge.json'),
@@ -774,7 +774,7 @@ class MoteDeckLink {
   start() {
     if (this.running) return;
     this.running = true;
-    this._setStatus('waiting', '等待 ClickPilot 开启插件连接');
+    this._setStatus('waiting', '等待 ButtonPoint 开启插件连接');
     this._attempt();
   }
 
@@ -823,11 +823,11 @@ class MoteDeckLink {
     if (!this.running) return;
     const discovery = readDiscovery();
     if (!discovery) {
-      this._setStatus('waiting', '等待 ClickPilot 开启插件连接');
+      this._setStatus('waiting', '等待 ButtonPoint 开启插件连接');
       this._scheduleRetry();
       return;
     }
-    this._setStatus('connecting', '正在连接 ClickPilot');
+    this._setStatus('connecting', '正在连接 ButtonPoint');
     this.port = discovery.port;
     const socket = net.connect({ host: discovery.host, port: discovery.port });
     this.socket = socket;
@@ -849,7 +849,7 @@ class MoteDeckLink {
         if (Date.now() - this.lastSeen > BRIDGE_IDLE_MS) {
           log('motedeck bridge idle, reconnecting');
           this._dropSocket();
-          this._setStatus('waiting', '与 ClickPilot 的连接已断开');
+          this._setStatus('waiting', '与 ButtonPoint 的连接已断开');
           this._scheduleRetry();
           return;
         }
@@ -881,7 +881,7 @@ class MoteDeckLink {
       this.socket = null;
       abortVoiceSession('device');
       if (!this.running) return;
-      this._setStatus('waiting', 'ClickPilot 未开启插件连接');
+      this._setStatus('waiting', 'ButtonPoint 未开启插件连接');
       this._scheduleRetry();
     });
   }
@@ -911,21 +911,21 @@ class MoteDeckLink {
     }
     if (!payload || typeof payload !== 'object') return;
     if (payload.type === 'hello_ok') {
-      this.app = typeof payload.app === 'string' ? payload.app : 'ClickPilot';
+      this.app = typeof payload.app === 'string' ? payload.app : 'ButtonPoint';
       this.appVersion =
         typeof payload.appVersion === 'string' ? payload.appVersion : '';
       this._setStatus('connected', '');
       return;
     }
     if (payload.type === 'hello_rejected') {
-      this.message = 'ClickPilot 拒绝了插件连接';
+      this.message = 'ButtonPoint 拒绝了插件连接';
       this._dropSocket();
       this._setStatus('error', this.message);
       this._scheduleRetry();
       return;
     }
     if (payload.type === 'goodbye') {
-      this.message = 'ClickPilot 已断开插件连接';
+      this.message = 'ButtonPoint 已断开插件连接';
       this._dropSocket();
       this._setStatus('waiting', this.message);
       this._scheduleRetry();

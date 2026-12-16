@@ -1,6 +1,6 @@
-"""ClickPilot does not use official MoteDeck voice-slot tray badges.
+"""ButtonPoint does not use official MoteDeck voice-slot tray badges.
 
-The tray, window, and taskbar keep the ClickPilot brand icon. Voice slots
+The tray, window, and taskbar keep the ButtonPoint brand icon. Voice slots
 and the separate voice-mode toast stay intact; leftover slot badge fields
 are left in place so names, hotkeys, audio, and toast colors are not reset.
 """

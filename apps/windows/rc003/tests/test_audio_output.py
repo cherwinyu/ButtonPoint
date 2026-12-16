@@ -4,6 +4,20 @@ from motedeck import audio_output
 
 
 class ResolveSelectedEndpointTests(unittest.TestCase):
+    def test_saved_linux_virtual_microphone_name_resolves_to_the_same_endpoint(self):
+        previous_name = "ClickPilot Virtual Microphone"
+        endpoint = audio_output.AudioEndpoint("ButtonPoint Virtual Microphone", "PipeWire-PulseAudio")
+        unrelated = audio_output.AudioEndpoint(endpoint.name, "Windows WASAPI")
+
+        for host_api in (None, endpoint.host_api):
+            with self.subTest(host_api=host_api):
+                self.assertEqual(
+                    audio_output.resolve_selected_endpoint([unrelated, endpoint], previous_name, host_api),
+                    endpoint,
+                )
+        with self.assertRaises(audio_output.AudioOutputUnavailableError):
+            audio_output.resolve_selected_endpoint([unrelated], previous_name)
+
     def setUp(self):
         self.endpoints = [
             audio_output.AudioEndpoint(name="Speakers (Realtek)", host_api="Windows WASAPI"),

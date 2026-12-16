@@ -1,4 +1,4 @@
-"""Exercise host loading with only the ClickPilot source package on PYTHONPATH."""
+"""Exercise host loading with only the ButtonPoint source package on PYTHONPATH."""
 import os
 from pathlib import Path
 import subprocess

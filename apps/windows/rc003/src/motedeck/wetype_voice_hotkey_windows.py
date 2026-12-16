@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Detect the local WeType / WeChat IME hold-to-talk shortcut.
 
-Each computer can use a different host key. ClickPilot reads the value
+Each computer can use a different host key. ButtonPoint reads the value
 WeType already stores in ``WeTypeSharedData.pb`` (VoiceSettings._hold_shortcut)
 and maps it to the same token format the voice page records. Nothing here
 assumes Right Alt, writes WeType's files, or changes Windows startup.
@@ -195,7 +195,7 @@ def build_shared_data_bytes(*, hold_label: str, hands_free_label: str = "Ctrl + 
 
 
 def canonicalize_wetype_hold_label(label: str) -> str:
-    """Map a WeType hold-key label to a ClickPilot hotkey token.
+    """Map a WeType hold-key label to a ButtonPoint hotkey token.
 
     Lone left/right modifiers are accepted. Multi-key labels (the hands-free
     shortcut, or any ``+`` combo) are rejected so this path never copies

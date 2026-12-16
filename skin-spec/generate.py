@@ -1,4 +1,4 @@
-"""Generate reproducible ClickPilot v1 templates, example and compatibility inputs."""
+"""Generate reproducible ButtonPoint v1 templates, example and compatibility inputs."""
 
 from __future__ import annotations
 
@@ -254,7 +254,7 @@ def _guide_atlas(slots, platform):
         block = slots[start:start + 9]
         canvas = Image.new("RGB", (1130, 58 + len(block) * 123), "#eff2ed")
         draw = ImageDraw.Draw(canvas)
-        draw.text((22, 16), f"ClickPilot | {platform.title()} skin atlas | {start // 9 + 1}", fill="#15332f", font=FONT)
+        draw.text((22, 16), f"ButtonPoint | {platform.title()} skin atlas | {start // 9 + 1}", fill="#15332f", font=FONT)
         for index, spec in enumerate(block):
             y = 58 + index * 123
             image = artwork(spec, "light")
@@ -329,7 +329,7 @@ def _diagrams(platforms):
     images = {}
     chart = Image.new("RGB", (960, 460), "#eff2ed")
     draw = ImageDraw.Draw(chart)
-    draw.text((25, 16), "ClickPilot | Palette cells (32 x 32 px in palette.png)", fill="#15332f", font=FONT)
+    draw.text((25, 16), "ButtonPoint | Palette cells (32 x 32 px in palette.png)", fill="#15332f", font=FONT)
     for index, role in enumerate(SPEC["palette"]["roles"]):
         x, y = 20 + 235 * (index % 4), 56 + 96 * (index // 4)
         draw.rectangle((x, y, x + 53, y + 53), fill=colors[index], outline="#66756d", width=1)
@@ -439,14 +439,14 @@ def _bundle(platforms, cache, example=False, baseline=False):
 def bundles(output, bundled=False):
     cache = {}
     for label, platforms in PLATFORMS.items():
-        name = f"ClickPilot-Skin-Template-{label}.zip"
+        name = f"ButtonPoint-Skin-Template-{label}.zip"
         target = output / name
         _zip(target, _bundle(platforms, cache, baseline=True))
         if bundled and label != "Dual":
             package = ROOT / "skin-spec/bundled" / name
             package.parent.mkdir(parents=True, exist_ok=True)
             package.write_bytes(target.read_bytes())
-    _zip(output / "ClickPilot-Skin-Example-Juniper.clickpilotskin", _bundle(("windows", "android"), cache, example=True))
+    _zip(output / "ButtonPoint-Skin-Example-Juniper.clickpilotskin", _bundle(("windows", "android"), cache, example=True))
 
 
 def stress_bundle(output):
@@ -466,7 +466,7 @@ def stress_bundle(output):
                     for y in range(14, height - 6, 31):
                         draw.line((6, y, width - 7, y), fill="#000000", width=3)
             entries[f"{spec['platform']}/{theme}/{spec['relativePath']}"] = _png(image)
-    _zip(output / "ClickPilot-Skin-QA-Stress.clickpilotskin", entries)
+    _zip(output / "ButtonPoint-Skin-QA-Stress.clickpilotskin", entries)
 
 
 def _write_sums(output):
@@ -495,7 +495,7 @@ def fixtures(output, bundles_dir):
 
     for label, platforms in PLATFORMS.items():
         name = f"v1-complete-{label.lower()}.zip"
-        (output / name).write_bytes((bundles_dir / f"ClickPilot-Skin-Template-{label}.zip").read_bytes())
+        (output / name).write_bytes((bundles_dir / f"ButtonPoint-Skin-Template-{label}.zip").read_bytes())
         results.append({"file": name, **{p: "ok" if p in platforms else "no-assets" for p in ("windows", "android")}})
     add("v1-minimal.clickpilotskin", minimal, "ok")
     add("v1-optional-missing.zip", {**minimal, "windows/dark/controls/button-pressed.png": png_windows}, "ok")
@@ -592,7 +592,7 @@ def fixtures(output, bundles_dir):
 def verify_archives(output):
     from motedeck.skin.archive import validate_archive
 
-    packages = [*output.glob("ClickPilot-Skin-Template-*.zip"), *output.glob("ClickPilot-Skin-*.clickpilotskin")]
+    packages = [*output.glob("ButtonPoint-Skin-Template-*.zip"), *output.glob("ButtonPoint-Skin-*.clickpilotskin")]
     for package in packages:
         with zipfile.ZipFile(package) as archive:
             names = set(archive.namelist())
@@ -601,7 +601,7 @@ def verify_archives(output):
                 continue
             with tempfile.TemporaryDirectory() as stage:
                 verified = validate_archive(package, Path(stage), Contract(platform))
-                is_template = package.name.startswith("ClickPilot-Skin-Template-")
+                is_template = package.name.startswith("ButtonPoint-Skin-Template-")
                 expected_palettes = set() if is_template else set(THEMES)
                 if verified.missing or verified.orphaned or set(verified.palettes) != expected_palettes:
                     raise ValueError(f"{package.name}: incomplete {platform} template")

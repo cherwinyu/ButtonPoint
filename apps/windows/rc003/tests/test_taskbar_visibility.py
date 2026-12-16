@@ -172,7 +172,7 @@ from PySide6.QtGui import QGuiApplication, QWindow
 from motedeck import taskbar_identity_windows as t
 app = QGuiApplication([])
 window = QWindow()
-window.setTitle("ClickPilot taskbar QA")
+window.setTitle("ButtonPoint taskbar QA")
 window.setFlag(Qt.WindowDoesNotAcceptFocus, True)
 window.resize(240, 100)
 window.create()

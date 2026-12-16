@@ -1,4 +1,4 @@
-# ClickPilot development
+# ButtonPoint development
 
 - [Build and test the development checkout](public-build.md)
 - [Architecture](architecture.md) and [feature modules](modules/README.md)

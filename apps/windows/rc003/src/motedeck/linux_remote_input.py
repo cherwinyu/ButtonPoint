@@ -80,7 +80,7 @@ class RemoteInput:
             self._wake = os.pipe2(os.O_CLOEXEC | os.O_NONBLOCK)
             self._stop.clear()
             self._thread = threading.Thread(
-                target=self._run, name="clickpilot-evdev", daemon=True
+                target=self._run, name="buttonpoint-evdev", daemon=True
             )
             self._thread.start()
         except BaseException:

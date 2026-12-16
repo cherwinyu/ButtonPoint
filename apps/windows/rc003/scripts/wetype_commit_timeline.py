@@ -1,4 +1,4 @@
-"""Read ClickPilot's local WeType logs and print a text-free incident timeline."""
+"""Read ButtonPoint's local WeType logs and print a text-free incident timeline."""
 
 from __future__ import annotations
 
@@ -134,12 +134,12 @@ def trace_events(root, since, until, expected_pid, attempt_prefix):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log-dir", type=Path,
-                        default=Path(os.environ["LOCALAPPDATA"]) / "ClickPilot" / "logs"
+                        default=Path(os.environ["LOCALAPPDATA"]) / "ButtonPoint" / "logs"
                         if "LOCALAPPDATA" in os.environ else None)
     parser.add_argument("--since", type=datetime.fromisoformat, help="Local ISO timestamp")
     parser.add_argument("--until", type=datetime.fromisoformat, help="Local ISO timestamp (default: now)")
     parser.add_argument("--minutes", type=int, default=10, help="Lookback when --since is omitted")
-    parser.add_argument("--pid", type=int, help="Filter to a ClickPilot process")
+    parser.add_argument("--pid", type=int, help="Filter to a ButtonPoint process")
     parser.add_argument("--attempt", help="Filter trace entries by attempt ID prefix")
     args = parser.parse_args()
     if args.log_dir is None or not args.log_dir.is_dir():

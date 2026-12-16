@@ -462,7 +462,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                 voice = if (release == null) VoiceState.STARTING else VoiceState.STOPPING
                 val fixed = fixedQaRequest == request
                 val captureTiming = fixedQaTiming.takeIf { request != null && client.isStreamingVoice(request) }
-                if (fixed) android.util.Log.i("ClickPilotRealtimeQA", "ready_ns=" + System.nanoTime())
+                if (fixed) android.util.Log.i("ButtonPointRealtimeQA", "ready_ns=" + System.nanoTime())
                 val accepted = VoiceHostReceipts.onReady(
                     message, client, capture, request, foreground, ready, true,
                     client.controlGeneration(),
@@ -605,7 +605,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                 status = getString(if (client.voiceRequestLimitReached()) R.string.voice_request_limit else R.string.voice_unsent)
                 return null
             }
-            if (fixed) android.util.Log.i("ClickPilotRealtimeQA", "press_ns=" + System.nanoTime())
+            if (fixed) android.util.Log.i("ButtonPointRealtimeQA", "press_ns=" + System.nanoTime())
             return next
         }
     }
@@ -990,7 +990,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 Text(
-                                    "ClickPilot", style = MaterialTheme.typography.titleLarge,
+                                    "ButtonPoint", style = MaterialTheme.typography.titleLarge,
                                     fontSize = if (largeText) 18.sp else 22.sp, fontWeight = FontWeight.Bold,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
@@ -1168,7 +1168,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         if (!BuildConfig.AXON_STOP_QA || stopQaRunning) return
         val source = service?.client ?: return
         val token = source.beginTouchpadGesture() ?: return
-        val tag = "ClickPilotStopQa"
+        val tag = "ButtonPointStopQa"
         val run = SystemClock.elapsedRealtimeNanos()
         stopQaRunning = true
         android.util.Log.i(tag, "source_begin run=$run")
@@ -1204,13 +1204,13 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
             SkinFilledButton(
                 onClick = {
                     if (BuildConfig.AXON_STOP_QA) {
-                        android.util.Log.i("ClickPilotStopQa", "stop_enter ns=${SystemClock.elapsedRealtimeNanos()}")
+                        android.util.Log.i("ButtonPointStopQa", "stop_enter ns=${SystemClock.elapsedRealtimeNanos()}")
                     }
                     cancelOwnedInput(getString(R.string.stopped))
                     service?.disconnect()
                     ready = false
                     if (BuildConfig.AXON_STOP_QA) {
-                        android.util.Log.i("ClickPilotStopQa", "stop_complete ns=${SystemClock.elapsedRealtimeNanos()}")
+                        android.util.Log.i("ButtonPointStopQa", "stop_complete ns=${SystemClock.elapsedRealtimeNanos()}")
                     }
                 },
                 modifier = action,
@@ -1406,8 +1406,8 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                         fun emitMotion(dx: Float, dy: Float, count: Int, contactsChanged: Boolean = false) {
                             val (x, y) = motion.step(dx, dy, count, contactsChanged)
                             if (BuildConfig.DEBUG && BuildConfig.AXON_POINTER_CANDIDATE &&
-                                android.util.Log.isLoggable("ClickPilotW2", android.util.Log.DEBUG)) {
-                                android.util.Log.d("ClickPilotW2", "raw token=$touchToken dx=$dx dy=$dy x=$x y=$y fingers=$count")
+                                android.util.Log.isLoggable("ButtonPointW2", android.util.Log.DEBUG)) {
+                                android.util.Log.d("ButtonPointW2", "raw token=$touchToken dx=$dx dy=$dy x=$x y=$y fingers=$count")
                             }
                             if (x == 0 && y == 0) return
                             hasMoved = true

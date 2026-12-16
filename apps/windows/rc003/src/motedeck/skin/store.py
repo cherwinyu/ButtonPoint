@@ -23,10 +23,10 @@ from .contract import Contract, SkinError, THEMES, strict_json
 
 EVA08_ID = "99c0af46475654c982ba27a46b9b322c"
 EVA08_NAME = "EVA 08"
-EVA08_ARCHIVE = "ClickPilot-Skin-EVA-08.clickpilotskin"
+EVA08_ARCHIVE = "ButtonPoint-Skin-EVA-08.clickpilotskin"
 ASUKA_ID = "ad576431347e45d487ced82107ce5683"
 ASUKA_NAME = "Asuka EVA-02"
-ASUKA_ARCHIVE = "ClickPilot-Skin-Asuka-EVA02.clickpilotskin"
+ASUKA_ARCHIVE = "ButtonPoint-Skin-Asuka-EVA02.clickpilotskin"
 # Built-in skins: fixed identity, protected from rename/delete/overwrite by imports.
 BUILTIN_SKINS = {
     EVA08_ID: (EVA08_NAME, EVA08_ARCHIVE),
@@ -80,7 +80,7 @@ def _plain_name(value: str) -> str:
         char for char in unicodedata.normalize("NFC", value)
         if unicodedata.category(char) not in {"Cc", "Cf", "Cs"}
     ).strip()[:80]
-    return cleaned or "ClickPilot Skin"
+    return cleaned or "ButtonPoint Skin"
 
 
 def revision_metadata(skin: dict, revision: str) -> dict:

@@ -90,7 +90,7 @@ class RC003RealtimeAdapter:
             try:
                 for frame in preroll:
                     self.write(frame)
-                worker = self.thread_factory(target=self._watch, name="ClickPilot-rc003-realtime", daemon=True)
+                worker = self.thread_factory(target=self._watch, name="ButtonPoint-rc003-realtime", daemon=True)
                 worker.start()
             except Exception:
                 self.cancel("voice_source_start_failed")

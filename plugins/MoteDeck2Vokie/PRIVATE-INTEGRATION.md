@@ -1,4 +1,4 @@
-# ClickPilot private plugin
+# ButtonPoint private plugin
 
 This directory is based on MoteDeck2Vokie 0.2.1 (MoteDeck upstream `2d45d5c`). It keeps the Vokie 2.0 protocol-compatibility updates and listen-in mode. All published modes are resolved by stable IDs; a change in the display name does not change routing.
 Unknown IDs safely fall back to ordinary input, and older sessions that only sent a name remain compatible.
@@ -12,12 +12,12 @@ The new configuration root is `%LOCALAPPDATA%\ClickPilot`. The plugin prefers th
 
 ## Manual ZIP and plugin identity
 
-The private plugin's display name is `ClickPilot2Vokie`. It uses an independent plugin ID and does not overwrite the official `MoteDeck2Vokie` install identity. The configuration-bridge protocol remains compatible with Vokie 2.0. Enable only the plugin you actually use, so that two plugins do not record at the same time.
+The private plugin's display name is `ButtonPoint2Vokie`. It uses an independent plugin ID and does not overwrite the official `MoteDeck2Vokie` install identity. The configuration-bridge protocol remains compatible with Vokie 2.0. Enable only the plugin you actually use, so that two plugins do not record at the same time.
 
 Generate the ZIP and SHA-256 checksum file offline:
 
 ```sh
-python plugins/MoteDeck2Vokie/package_private.py --output-dir /tmp/clickpilot-plugin
+python plugins/MoteDeck2Vokie/package_private.py --output-dir /tmp/buttonpoint-plugin
 ```
 
 This command only packs the listed local source. It does not go online, install anything, or trigger a program update. The ZIP root contains `vokie.plugin.json`, which the user must install manually in Vokie. Producing the package and passing static checks does not mean it has been accepted on a real Vokie Host.

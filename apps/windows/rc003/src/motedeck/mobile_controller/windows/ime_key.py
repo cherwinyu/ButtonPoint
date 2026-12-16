@@ -45,7 +45,7 @@ class TrackedHold:
                     self.replies.put_nowait(reply)
             finally:
                 self.replies.put_nowait(b"")
-        threading.Thread(target=read_replies, name="ClickPilot-key-owner-replies", daemon=True).start()
+        threading.Thread(target=read_replies, name="ButtonPoint-key-owner-replies", daemon=True).start()
         self._send(json.dumps([self.keys[0], list(self.target)]).encode("ascii") + b"\n")
         self._expect(b"ready\n")
 

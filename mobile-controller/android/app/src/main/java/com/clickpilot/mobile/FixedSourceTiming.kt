@@ -60,11 +60,11 @@ internal class FixedSourceTiming(directory: File) {
                     writer.write("# ${reason}\n")
                 }
                 check(temporary.renameTo(target))
-                Log.i("ClickPilotRealtimeQA", "trace_saved=${target.name} rows=${snapshot.size}")
+                Log.i("ButtonPointRealtimeQA", "trace_saved=${target.name} rows=${snapshot.size}")
             } catch (error: Exception) {
                 temporary.delete()
-                Log.w("ClickPilotRealtimeQA", "trace_export_failed=${error.javaClass.simpleName}")
+                Log.w("ButtonPointRealtimeQA", "trace_export_failed=${error.javaClass.simpleName}")
             }
-        }, "ClickPilot-fixed-source-timing").start()
+        }, "ButtonPoint-fixed-source-timing").start()
     }
 }

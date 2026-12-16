@@ -35,7 +35,7 @@ it is not the application name the user sees. Upstream source and its GPL licens
 
 On top of MoteDeck 0.2.3 (GPL-3.0-only), a "Mouse control" page was added to start, stop, and configure a Mousemaster executable prepared by the user. This is not an official HZDavy release, and it does not ship Mousemaster with the package. The Mousemaster repository does not declare a license for the main program; the release page only describes the licenses of the Qt / QtJambi components in it. Therefore this build only invokes a `mousemaster.exe` already present on the machine.
 
-The new code is still provided under GPL-3.0-only. ClickPilot's configuration root is `%LOCALAPPDATA%\ClickPilot`, and the mutex and startup entries use private identifiers. The exact boundaries are in `docs/guides/private-mouse-control.md` in the source repository.
+The new code is still provided under GPL-3.0-only. ButtonPoint's configuration root is `%LOCALAPPDATA%\ClickPilot`, and the mutex and startup entries use private identifiers. The exact boundaries are in `docs/guides/private-mouse-control.md` in the source repository.
 
 ## Modification statement (GPL-3.0 §5(a))
 
@@ -93,4 +93,4 @@ launch must be explicitly chosen by the user and go through Windows UAC; MoteDec
 
 ## 2026-11-17 private upstream-feature integration
 
-Applicable fixes from HZDavy/MoteDeck v0.2.3 through v0.2.8 were brought back onto the existing ClickPilot customization. The review scope included upstream main `2d45d5c52637a91ecc502cd3a8c1a6592863dc7a`. Original authors' copyright and GPL-3.0-only are retained. The upstream motedeck package name and core module split were adopted, with compatibility forwarding for the old package kept. Official configuration migration was changed to private-directory migration only. Application updates and rescue install were removed as requested by the user. The full scope, modification statement, and unverified items are in the integration record in the history documentation.
+Applicable fixes from HZDavy/MoteDeck v0.2.3 through v0.2.8 were brought back onto the existing ButtonPoint customization. The review scope included upstream main `2d45d5c52637a91ecc502cd3a8c1a6592863dc7a`. Original authors' copyright and GPL-3.0-only are retained. The upstream motedeck package name and core module split were adopted, with compatibility forwarding for the old package kept. Official configuration migration was changed to private-directory migration only. Application updates and rescue install were removed as requested by the user. The full scope, modification statement, and unverified items are in the integration record in the history documentation.

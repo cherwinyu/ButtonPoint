@@ -577,7 +577,7 @@ def _handoff_previous_application(
         handoff_guard.__enter__()
     except single_instance.DuplicateInstanceError:
         single_instance.show_bridge_startup_blocked_notice(
-            "正在切换 ClickPilot 版本，请稍候。\n\n"
+            "正在切换 ButtonPoint 版本，请稍候。\n\n"
             "如果一直没有完成，请从旧版通知区域选择“完全退出”。"
         )
         return False
@@ -1103,7 +1103,7 @@ def _migrate_legacy_bridge_before_desktop_start() -> bool:
     single_instance.show_bridge_startup_blocked_notice(
         "旧版遥控器服务仍在运行，当前版本没有打开。\n\n"
         "请从旧版通知区域选择“完全退出”；看不到图标时，"
-        "请在任务管理器结束旧版 ClickPilot 后重试。"
+        "请在任务管理器结束旧版 ButtonPoint 后重试。"
     )
     raise SystemExit(LEGACY_BRIDGE_STARTUP_BLOCKED_EXIT_CODE)
 
@@ -1133,7 +1133,7 @@ def _run_settings(
             hid_elevation_windows.query_process_elevated()
         except Exception:  # noqa: BLE001 - the desktop startup must fail closed
             single_instance.show_bridge_startup_blocked_notice(
-                "无法确认 ClickPilot 当前的权限状态。\n\n"
+                "无法确认 ButtonPoint 当前的权限状态。\n\n"
                 "请关闭程序后重新普通双击打开。"
             )
             raise SystemExit(DESKTOP_PERMISSION_UNAVAILABLE_EXIT_CODE)
@@ -1150,7 +1150,7 @@ def _run_settings(
         if maintenance_active:
             if not start_hidden:
                 single_instance.show_bridge_startup_blocked_notice(
-                    "ClickPilot 正在安装或卸载。完成后再打开。"
+                    "ButtonPoint 正在安装或卸载。完成后再打开。"
                 )
             raise SystemExit(INSTALLER_MAINTENANCE_ACTIVE_EXIT_CODE)
 
@@ -1211,7 +1211,7 @@ def _run_settings(
                 except single_instance.DuplicateInstanceError:
                     single_instance.activate_existing_settings_window()
                     single_instance.show_bridge_startup_blocked_notice(
-                        "旧版退出后，另一个 ClickPilot 副本先取得了运行权。"
+                        "旧版退出后，另一个 ButtonPoint 副本先取得了运行权。"
                         "当前副本没有继续启动，请使用已经打开的窗口。"
                     )
     except single_instance.DuplicateInstanceError:
@@ -1242,7 +1242,7 @@ def _run_isolated_settings() -> None:
                 settings_ui.main(start_bridge=False)
     except single_instance.DuplicateInstanceError:
         single_instance.show_bridge_startup_blocked_notice(
-            "隔离测试没有启动。请先从通知区域完全退出正在运行的 ClickPilot，再打开测试版。"
+            "隔离测试没有启动。请先从通知区域完全退出正在运行的 ButtonPoint，再打开测试版。"
         )
         raise SystemExit(single_instance.DUPLICATE_INSTANCE_EXIT_CODE)
     except Exception as exc:

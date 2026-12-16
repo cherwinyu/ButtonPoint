@@ -1,1 +1,1 @@
-"""ClickPilot Bluetooth phone controller."""
+"""ButtonPoint Bluetooth phone controller."""

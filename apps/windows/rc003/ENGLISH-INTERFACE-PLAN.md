@@ -1,4 +1,4 @@
-# ClickPilot UI copy and English-support work plan
+# ButtonPoint UI copy and English-support work plan
 
 ## Goals and acceptance scope
 

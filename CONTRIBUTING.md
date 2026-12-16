@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for contributing to ClickPilot. The main application's maintenance entry point is [RC003](apps/windows/rc003/README.md).
+Thank you for contributing to ButtonPoint. The main application's maintenance entry point is [RC003](apps/windows/rc003/README.md).
 See the [build guide](docs/development/public-build.md), [Android guide](mobile-controller/android/README.md) and [experimental Linux notes](apps/windows/rc003/LINUX.md).
 
 ## Reporting issues
@@ -34,6 +34,12 @@ $env:PYTHONIOENCODING = 'utf-8'
 A full build, hardware acceptance, and release are not default steps for every change. Choose verification depth using
 [`VALIDATION-AND-DELIVERY.md`](apps/windows/rc003/VALIDATION-AND-DELIVERY.md).
 Physical RC003 behavior, voice input, audio endpoints, and long-running operation still require manual checks.
+
+## Product name and compatibility
+
+Use **ButtonPoint** for current product text, public build entry points and new artifacts. Preserve official MoteDeck and private repository references when they identify those projects, and keep original filenames in historical build evidence.
+
+The Windows installer AppId, program and configuration roots, startup ownership and taskbar identity retain their established values. Android retains its application ID, component namespace and intent identifiers. Existing bridge headers, skin format identifiers and supported environment variables remain compatible. Validate upgrade ownership before migrating old shortcuts and executable paths. See the [public build guide](docs/development/public-build.md) for the current entry points.
 
 ## Versioning
 

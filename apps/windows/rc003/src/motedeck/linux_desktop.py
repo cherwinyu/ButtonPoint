@@ -47,7 +47,7 @@ def install(app, window, controller):
     # Caller already holds ApplicationInstanceGuard. Only stale socket remains.
     QLocalServer.removeServer(path)
     if not server.listen(path):
-        raise OSError("ClickPilot local control socket unavailable")
+        raise OSError("ButtonPoint local control socket unavailable")
     clients = set()
 
     def connected():

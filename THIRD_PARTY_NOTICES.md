@@ -269,7 +269,7 @@ and Edge. They poll every 100 ms. Their two-second window is an observation
 window while capture is already active, not a wait inserted before the hotkey.
 This repository does not vendor, run, or redistribute those two scripts.
 
-ClickPilot keeps the pinned commit and the full MIT text because the playback
+ButtonPoint keeps the pinned commit and the full MIT text because the playback
 eligibility idea (an already audible, not-muted, volume-above-zero render
 session) is the referenced strategy. The product implementation is separate
 event-driven native Windows code plus Python, owned by this GPL-3.0-only

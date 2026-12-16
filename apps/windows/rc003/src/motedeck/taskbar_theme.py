@@ -1,7 +1,7 @@
 """Which figure to draw on the Windows taskbar.
 
 The notification area follows the system theme (SystemUsesLightTheme), not
-the app theme (AppsUseLightTheme) and not ClickPilot's own appearance
+the app theme (AppsUseLightTheme) and not ButtonPoint's own appearance
 setting. A light app on a dark taskbar still needs the light figure.
 """
 

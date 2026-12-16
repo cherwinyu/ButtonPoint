@@ -35,7 +35,7 @@ if source_root_override:
 if not SRC_ROOT.is_dir():
     raise SystemExit(f"required build source directory is missing: {SRC_ROOT}")
 REPO_ROOT = RC003_ROOT.parents[2]
-PUBLIC_SOURCE = (REPO_ROOT / ".clickpilot-public-source").is_file()
+PUBLIC_SOURCE = (REPO_ROOT / ".buttonpoint-public-source").is_file()
 if PUBLIC_SOURCE:
     subprocess.run([sys.executable, str(REPO_ROOT / "tools/check_public_source.py")], check=True)
 REMOTE_PHOTO = REPO_ROOT / "Resources" / "RC003-remote-photo.png"
@@ -90,7 +90,7 @@ WINUHID_PACKAGE_DIR = RC003_ROOT / "build" / "third_party" / "winuhid"
 if PUBLIC_SOURCE and WINUHID_PACKAGE_DIR.exists() and (
     not WINUHID_PACKAGE_DIR.is_dir() or any(WINUHID_PACKAGE_DIR.iterdir())
 ):
-    raise SystemExit("public ClickPilot build cannot bundle WinUHid without verified source provenance")
+    raise SystemExit("public ButtonPoint build cannot bundle WinUHid without verified source provenance")
 # Interception's user-mode shim (interception.dll).  The kernel driver is a
 # separate one-time machine-wide administrator install; this DLL is only the
 # client the frozen app loads when a user switches a button to the optional
@@ -212,7 +212,7 @@ if not PUBLIC_SOURCE and not RC001_PHOTO.is_file():
     )
 
 docs = ("README.md", "LICENSE.md", "apps/windows/rc003/README.md", "apps/windows/rc003/ATTRIBUTION.md")
-datas = [(str(REPO_ROOT / path), str(Path("clickpilot_docs") / Path(path).parent)) for path in docs]
+datas = [(str(REPO_ROOT / path), str(Path("buttonpoint_docs") / Path(path).parent)) for path in docs]
 datas.append((str(VERSION_FILE), "motedeck"))
 # Compile the Windows helper into the build cache. The app resolves the bundled
 # EXE next to its built-in module, under the private runtime directory.
@@ -263,15 +263,15 @@ if QML_SOURCE_DIR.is_dir():
     datas.append((str(QML_SOURCE_DIR), "motedeck_qml"))
 _skin_resources = [
     SRC_ROOT / "motedeck" / "assets" / "skin-spec" / "registry-v1.json",
-    REPO_ROOT / "skin-spec" / "bundled" / "ClickPilot-Skin-Template-Windows.zip",
-    REPO_ROOT / "skin-spec" / "bundled" / "ClickPilot-Skin-Template-Android.zip",
+    REPO_ROOT / "skin-spec" / "bundled" / "ButtonPoint-Skin-Template-Windows.zip",
+    REPO_ROOT / "skin-spec" / "bundled" / "ButtonPoint-Skin-Template-Android.zip",
 ]
 if not PUBLIC_SOURCE:
     _skin_resources.extend(
         REPO_ROOT / "skin-spec" / "examples" / archive
         for archive in (
-            "ClickPilot-Skin-EVA-08.clickpilotskin", "ClickPilot-Skin-EVA-08-Dual.clickpilotskin",
-            "ClickPilot-Skin-Asuka-EVA02.clickpilotskin",
+            "ButtonPoint-Skin-EVA-08.clickpilotskin", "ButtonPoint-Skin-EVA-08-Dual.clickpilotskin",
+            "ButtonPoint-Skin-Asuka-EVA02.clickpilotskin",
         )
     )
 for _skin_data in _skin_resources:

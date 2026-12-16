@@ -232,7 +232,7 @@ SettingsDialog {
     QuickDialogs.FileDialog {
         id: chooseArchive
         title: dialog.words("Validate a skin", "校验皮肤")
-        nameFilters: ["ClickPilot (*.clickpilotskin *.zip)"]
+        nameFilters: ["ButtonPoint (*.clickpilotskin *.zip)"]
         onAccepted: {
             dialog.archiveSource = selectedFile
             replaceMetadata.checked = false

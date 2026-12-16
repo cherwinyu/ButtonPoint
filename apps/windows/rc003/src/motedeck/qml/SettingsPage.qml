@@ -374,7 +374,7 @@ Item {
                     objectName: "uiLanguageRow"
                     tokens: root.tokens
                     titleText: qsTr("界面语言")
-                    descriptionText: qsTr("更改 ClickPilot 的菜单、提示和按钮语言。")
+                    descriptionText: qsTr("更改 ButtonPoint 的菜单、提示和按钮语言。")
                     descriptionNeverElide: true
                     showDivider: false
 

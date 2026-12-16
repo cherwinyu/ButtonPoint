@@ -1,7 +1,7 @@
 MoteDeck installed edition
 ====================================================
 
-Scope: the install and uninstall steps below describe the upstream MoteDeck installer. The ClickPilot private tree prevents generating an installer that would overwrite upstream; private runtime data uses %LOCALAPPDATA%\ClickPilot. For private-edition run, verification, and delivery entry points, see docs/guides/private-mouse-control.md in the source repository.
+Scope: the install and uninstall steps below describe the upstream MoteDeck installer. The ButtonPoint private tree prevents generating an installer that would overwrite upstream; private runtime data uses %LOCALAPPDATA%\ClickPilot. For private-edition run, verification, and delivery entry points, see docs/guides/private-mouse-control.md in the source repository.
 
 The installer is the primary distribution method for MoteDeck: it installs per user, automatically creates Start Menu and desktop shortcuts,
 and registers a standard uninstall entry (Windows Settings → Apps → MoteDeck → Uninstall).
@@ -55,7 +55,7 @@ Install
 
 Fixed-version development
 ------------
-ClickPilot has removed application auto-update, official installer download, and rescue-install features.
+ButtonPoint has removed application auto-update, official installer download, and rescue-install features.
 Do not overwrite a private build with an official installer or official plugin package. The private Vokie plugin must be installed manually.
 
 Pairing Xiaomi Bluetooth Remote 2 Pro

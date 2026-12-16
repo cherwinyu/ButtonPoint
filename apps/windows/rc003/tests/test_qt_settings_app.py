@@ -5890,7 +5890,7 @@ class SettingsControllerTests(unittest.TestCase):
         with mock.patch.object(shell_targets, "open_external_target") as opener:
             self.assertFalse(controller.openVokiePluginDownload())
         opener.assert_not_called()
-        self.assertIn("ClickPilot2Vokie", controller.statusMessage)
+        self.assertIn("ButtonPoint2Vokie", controller.statusMessage)
         self.assertIn("手动安装", controller.statusMessage)
         self.assertIn("官方插件使用不同的配置目录", controller.statusMessage)
 
@@ -10044,7 +10044,7 @@ vokie_guide = lookup(window, "vokieInstallGuide")
 assert not vokie_guide.property("visible")
 click_control(vokie_guide_button)
 assert vokie_guide.property("visible")
-assert "ClickPilot2Vokie" in vokie_guide.property("text")
+assert "ButtonPoint2Vokie" in vokie_guide.property("text")
 controller._vokie_bridge.start = lambda: False
 click_control(lookup(window, "vokieConnectButton"))
 assert vokie_dialog.property("connectionFailed")
@@ -11055,7 +11055,7 @@ class SettingsShellSourceContractTests(unittest.TestCase):
 
 
 
-    def test_editor_drawer_keeps_clickpilot_delay_and_mouse_sim_controls(self):
+    def test_editor_drawer_keeps_buttonpoint_delay_and_mouse_sim_controls(self):
         buttons = Path(__file__).resolve().parents[1] / "src" / "motedeck" / "qml" / "ButtonsPage.qml"
         mapping = Path(__file__).resolve().parents[1] / "src" / "motedeck" / "qml" / "MappingCard.qml"
         buttons_qml = buttons.read_text(encoding="utf-8")
@@ -13061,7 +13061,7 @@ finally:
             ("Basic", 880, 520, "420"),
         )
         screenshot_dir = os.environ.get(
-            "PLAYBACK_UNMUTE_SCREENSHOT_DIR", str(Path(tempfile.gettempdir()) / "clickpilot-qa")
+            "PLAYBACK_UNMUTE_SCREENSHOT_DIR", str(Path(tempfile.gettempdir()) / "buttonpoint-qa")
         )
         for style, width, height, page_height in scenarios:
             with self.subTest(style=style, width=width, height=height), tempfile.TemporaryDirectory() as tmpdir:

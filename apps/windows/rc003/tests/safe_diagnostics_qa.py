@@ -28,7 +28,7 @@ NATIVE_SKIPS = {
 }
 
 def main():
-    sandbox = Path(tempfile.mkdtemp(prefix="clickpilot-safe-diagnostics-"))
+    sandbox = Path(tempfile.mkdtemp(prefix="buttonpoint-safe-diagnostics-"))
     for key in ("LOCALAPPDATA", "APPDATA", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"):
         os.environ[key] = str(sandbox / key)
         Path(os.environ[key]).mkdir()

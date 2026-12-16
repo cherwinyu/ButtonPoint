@@ -203,7 +203,7 @@ class RemoteLayoutMatrixTest {
                     else -> activity.getString(R.string.language_title)
                 }
                 val area = visibleLabel(workspace, page)
-                val brand = visibleLabel("ClickPilot", page)
+                val brand = visibleLabel("ButtonPoint", page)
                 assertTrue("$caption page=$page tab row must follow the connection header", nav.all {
                     it.boundsInRoot.top >= brand.boundsInRoot.bottom &&
                         it.boundsInRoot.bottom <= area.boundsInRoot.top + .5f

@@ -44,11 +44,11 @@ foreach ($check in @('--dry-run', '--qt-runtime-check')) {
     $process = Start-Process -FilePath $paths.MainExecutable -ArgumentList $check `
         -WorkingDirectory $product -Wait -PassThru -WindowStyle Hidden
     if ($process.ExitCode -ne 0) {
-        throw "Frozen ClickPilot check $check failed with exit code $($process.ExitCode)."
+        throw "Frozen ButtonPoint check $check failed with exit code $($process.ExitCode)."
     }
 }
 
-$zip = Join-Path $run.FullName ("ClickPilot-" + $paths.Presentation.version + "-local-test.zip")
+$zip = Join-Path $run.FullName ("ButtonPoint-" + $paths.Presentation.version + "-local-test.zip")
 Compress-Archive -LiteralPath $product -DestinationPath $zip -CompressionLevel Optimal
 Write-Host "Local test ZIP: $zip"
 Write-Host "ZIP SHA-256: $((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash)"

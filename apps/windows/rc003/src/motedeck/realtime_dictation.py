@@ -105,7 +105,7 @@ class RealtimeDictationJob:
         self.drained = False
         self.buffered_bytes = lambda: 0
         self.thread = threading.Thread(target=self._run,
-                                       name="ClickPilot-realtime-dictation", daemon=True)
+                                       name="ButtonPoint-realtime-dictation", daemon=True)
 
     @property
     def audio_summary(self):
@@ -236,7 +236,7 @@ class RealtimeDictationJob:
                 raise VoiceError("voice_cancelled")
             self.buffered_bytes = getattr(session, "buffered_bytes", lambda: 0)
             self.writer = PlaybackWriteWorker(write, failed,
-                                              thread_name="ClickPilot-realtime-playback")
+                                              thread_name="ButtonPoint-realtime-playback")
             self.writer.set_output_generation(self.generation)
             self.writer.start()
             while self._preroll:

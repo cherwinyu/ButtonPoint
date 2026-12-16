@@ -86,26 +86,41 @@ def _manifest(values: Mapping[str, str]) -> tuple[dict[str, str], set[str]]:
     return files, directories
 
 
-def _verify_tree(root: Path, manifest: tuple[dict[str, str], set[str]]) -> None:
+def _verify_tree(
+    root: Path, manifest: tuple[dict[str, str], set[str]], *, locked: frozenset[str] = frozenset(),
+    uninstall_required: frozenset[str] | None = None,
+) -> None:
     files, directories = manifest
+    uninstall_names = (
+        {name.casefold(): name for name in files.keys() | directories}
+        if uninstall_required is not None else None
+    )
     seen: set[str] = set()
     pending = [root]
     while pending:
         for child in pending.pop().iterdir():
             relative = child.relative_to(root).as_posix()
             mode = _plain_mode(child)
+            if uninstall_names is not None:
+                # Inno deletes by exact path, with Windows case-insensitive matching.
+                owned = uninstall_names.get(relative.casefold())
+                if owned is None:
+                    continue
+                relative = owned
             if mode is not None and stat.S_ISDIR(mode) and relative in directories:
                 pending.append(child)
                 continue
             if mode is None or not stat.S_ISREG(mode) or relative not in files:
                 raise UpgradeError(f"Unexpected runtime entry: {relative}")
-            with child.open("rb") as stream:
-                digest = hashlib.file_digest(stream, "sha256").hexdigest()
-            if digest != files[relative]:
-                raise UpgradeError(f"Runtime digest mismatch: {relative}")
+            if relative not in locked:
+                with child.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                if digest != files[relative]:
+                    raise UpgradeError(f"Runtime digest mismatch: {relative}")
             seen.add(relative)
-    if seen != files.keys():
-        raise UpgradeError(f"Missing runtime entry: {min(files.keys() - seen)}")
+    required = files.keys() if uninstall_required is None else uninstall_required
+    if missing := required - seen:
+        raise UpgradeError(f"Missing runtime entry: {min(missing)}")
 
 
 def stage_runtime(source: Path, staged: Path, new_files: Mapping[str, str]) -> None:

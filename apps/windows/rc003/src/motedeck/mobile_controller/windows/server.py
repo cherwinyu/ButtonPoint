@@ -82,7 +82,7 @@ class MobileServer:
             self.listener.listen()
             self._needs_listener_close = True
             self._attach_control_locked()
-            self._thread = threading.Thread(target=self._serve, name="clickpilot-mobile", daemon=True)
+            self._thread = threading.Thread(target=self._serve, name="buttonpoint-mobile", daemon=True)
             self._thread.start()
 
     @staticmethod

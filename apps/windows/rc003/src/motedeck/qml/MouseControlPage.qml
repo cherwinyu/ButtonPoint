@@ -325,7 +325,7 @@ Item {
                     tokens: root.tokens
                     visible: Qt.platform.os !== "linux"
                     titleText: qsTr("允许模拟按键")
-                    descriptionText: qsTr("让 Mousemaster 接收 ClickPilot 发送的退出组合键。")
+                    descriptionText: qsTr("让 Mousemaster 接收 ButtonPoint 发送的退出组合键。")
                     rowHeight: 64
                     Layout.fillWidth: true
                     showDivider: false

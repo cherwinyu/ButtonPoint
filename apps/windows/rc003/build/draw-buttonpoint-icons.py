@@ -1,4 +1,4 @@
-"""Draw ClickPilot's original geometric icon masters without external artwork."""
+"""Draw ButtonPoint's original geometric icon masters without external artwork."""
 
 from pathlib import Path
 

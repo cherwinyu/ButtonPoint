@@ -12,14 +12,10 @@ from pathlib import Path, PurePath
 from typing import Any
 
 
-DISPLAY_NAME = "ClickPilot"
-# Packaging and executable recognition stay on the historical product name so
-# existing installers and tests keep working. Visible UI uses DISPLAY_NAME.
-WINDOWS_PRODUCT_NAME = "MoteDeck"
-# Older releases shipped as ``MiOpention+ win版``, ``MiOpention+`` and
-# ``MiOpention``. Startup entries and helper lookups must keep recognising
-# them so an upgrade does not strand an installed旧版.
-LEGACY_WINDOWS_PRODUCT_NAMES = ("MiOpention", "MiOpention+ win版", "MiOpention+")
+DISPLAY_NAME = "ButtonPoint"
+WINDOWS_PRODUCT_NAME = DISPLAY_NAME
+# Preserve startup and helper recognition for executables from older releases.
+LEGACY_WINDOWS_PRODUCT_NAMES = ("MoteDeck", "MiOpention", "MiOpention+ win版", "MiOpention+")
 LEGACY_WINDOWS_EXECUTABLE_NAME = "RemoteMicRC003.exe"
 WINDOWS_RUNTIME_DIRECTORY_NAME = "app"
 WINDOWS_DOCUMENTATION_DIRECTORY_NAME = "docs"

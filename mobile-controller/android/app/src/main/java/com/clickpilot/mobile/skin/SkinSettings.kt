@@ -364,7 +364,7 @@ private fun createDocumentLaunchers(session: SkinSession): SkinDocuments {
                 try {
                     requestedExport = options.encode()
                     session.lastError = null
-                    saveTemplate.launch("ClickPilot-Skin-Template-${options.platform}.zip")
+                    saveTemplate.launch("ButtonPoint-Skin-Template-${options.platform}.zip")
                 } catch (error: SkinError) {
                     session.lastError = error
                 }

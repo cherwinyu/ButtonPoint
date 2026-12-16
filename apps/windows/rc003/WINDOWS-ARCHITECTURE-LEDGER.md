@@ -967,7 +967,7 @@ preflight streams in order; a failure in one step does not skip later cleanup.
 
 ### 11.1 Manual-update boundary
 
-> The following records the update and distribution design from the upstream phase. ClickPilot removed the in-app update, rescue install, and official installer-download entries when 0.2.8 was integrated. For the current private-runtime and packaging boundary, see [ClickPilot private runtime and mouse control](../../../docs/guides/private-mouse-control.md).
+> The following records the update and distribution design from the upstream phase. ButtonPoint removed the in-app update, rescue install, and official installer-download entries when 0.2.8 was integrated. For the current private-runtime and packaging boundary, see [ButtonPoint private runtime and mouse control](../../../docs/guides/private-mouse-control.md).
 
 The official source of software updates is `application_update.py`. Only after the user
 clicks “检查更新” does the settings controller, in a background worker, access the fixed

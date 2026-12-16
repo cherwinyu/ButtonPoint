@@ -23,10 +23,10 @@ def write_new_or_identical(path: Path, content: bytes) -> None:
 
 def package(output_dir: Path) -> tuple[Path, str]:
     repository = ROOT.parents[1]
-    if (repository / ".clickpilot-public-source").is_file():
+    if (repository / ".buttonpoint-public-source").is_file():
         subprocess.run([sys.executable, str(repository / "tools/check_public_source.py")], check=True)
     manifest = json.loads((ROOT/'vokie.plugin.json').read_text(encoding='utf-8'))
-    if manifest['name'] != 'ClickPilot2Vokie':
+    if manifest['name'] != 'ButtonPoint2Vokie':
         raise ValueError('Only the isolated private plugin may be packaged')
     version = manifest['version']
     if not version or any(ch not in '0123456789.' for ch in version):
@@ -44,7 +44,7 @@ def package(output_dir: Path) -> tuple[Path, str]:
     content=archive.getvalue()
     digest=hashlib.sha256(content).hexdigest()
     output_dir.mkdir(parents=True,exist_ok=True)
-    target=output_dir/f'ClickPilot2Vokie-{version}-private.zip'
+    target=output_dir/f'ButtonPoint2Vokie-{version}-private.zip'
     write_new_or_identical(target,content)
     write_new_or_identical(target.with_suffix('.zip.sha256'),f'{digest}  {target.name}\n'.encode())
     return target,digest

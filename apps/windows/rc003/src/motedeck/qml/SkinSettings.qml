@@ -243,13 +243,13 @@ SectionFrame {
         id: chooseFile
         title: root.words("Import a skin", "导入皮肤")
         fileMode: QuickDialogs.FileDialog.OpenFile
-        nameFilters: [root.words("ClickPilot skins (*.zip *.clickpilotskin)", "ClickPilot 皮肤 (*.zip *.clickpilotskin)"), "All files (*)"]
+        nameFilters: [root.words("ButtonPoint skins (*.zip *.clickpilotskin)", "ButtonPoint 皮肤 (*.zip *.clickpilotskin)"), "All files (*)"]
         onAccepted: root.controller.previewArchive(selectedFile, root.updateId)
     }
 
     QuickDialogs.FileDialog {
         id: saveFile
-        title: root.words("Save ClickPilot skin template", "保存 ClickPilot 皮肤模板")
+        title: root.words("Save ButtonPoint skin template", "保存 ButtonPoint 皮肤模板")
         fileMode: QuickDialogs.FileDialog.SaveFile
         nameFilters: ["ZIP (*.zip)"]
         defaultSuffix: "zip"

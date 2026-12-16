@@ -25,9 +25,9 @@ class LogExportTests(unittest.TestCase):
         path.write_bytes(content)
         return path
 
-    def test_default_filename_is_language_neutral_clickpilot_archive(self):
+    def test_default_filename_is_language_neutral_buttonpoint_archive(self):
         name = log_export.default_filename()
-        self.assertRegex(name, r"^ClickPilot-logs-\d{8}-\d{6}\.zip$")
+        self.assertRegex(name, r"^ButtonPoint-logs-\d{8}-\d{6}\.zip$")
         self.assertTrue(name.isascii())
 
     def test_actual_zip_includes_known_logs_and_backups_without_private_extras(self):
@@ -102,7 +102,7 @@ class LogExportTests(unittest.TestCase):
         self.assertIn('暂无可导出的日志', log_export.describe_result(result))
         self.assertEqual(self.destination.read_bytes(), b'previous archive')
         self.assertTrue(all((self.logs / name).read_bytes() == b'' for name in names))
-        self.assertEqual(list(self.root.glob('.clickpilot-logs-*')), [])
+        self.assertEqual(list(self.root.glob('.buttonpoint-logs-*')), [])
 
     def test_empty_logs_beside_real_content_keep_the_zip_manifest_consistent(self):
         self.write_log(content=b'')
@@ -192,7 +192,7 @@ class LogExportTests(unittest.TestCase):
             result = log_export.export_logs(self.destination, root=self.root)
         self.assertEqual(result.outcome, 'write_failed')
         self.assertEqual(self.destination.read_bytes(), b'keep')
-        self.assertEqual(list(self.root.glob('.clickpilot-logs-*')), [])
+        self.assertEqual(list(self.root.glob('.buttonpoint-logs-*')), [])
 
     def test_cancellation_during_compression_discards_temporary_zip(self):
         self.write_log()
@@ -205,7 +205,7 @@ class LogExportTests(unittest.TestCase):
             result = log_export.export_logs(self.destination, root=self.root, cancel=cancelled)
         self.assertEqual(result.outcome, 'cancelled')
         self.assertFalse(self.destination.exists())
-        self.assertEqual(list(self.root.glob('.clickpilot-logs-*')), [])
+        self.assertEqual(list(self.root.glob('.buttonpoint-logs-*')), [])
 
     def test_relative_and_non_zip_destinations_are_rejected(self):
         for destination in (Path('file.zip'), self.root / 'file.txt'):
