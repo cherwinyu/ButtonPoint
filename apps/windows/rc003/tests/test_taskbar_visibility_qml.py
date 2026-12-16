@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from textwrap import indent
 import unittest
 
 from tests.qt_test_bootstrap import QT_TEST_BOOTSTRAP
@@ -121,7 +122,12 @@ class TaskbarSettingsQmlTests(unittest.TestCase):
             env = dict(os.environ, LOCALAPPDATA=directory, QT_QPA_PLATFORM="offscreen",
                        RC003_DISABLE_LIVE_INPUT="1", PYTHONUTF8="1", PYTHONIOENCODING="utf-8",
                        PROBE_STYLE=style, PROBE_WIDTH="1160", PROBE_HEIGHT="680")
-            result = subprocess.run([sys.executable, "-c", QT_TEST_BOOTSTRAP + _SETUP + _PROBE],
+            # Keep the mouse worker and its shutdown assertion while isolating status file I/O.
+            script = QT_TEST_BOOTSTRAP + (
+                "from tests.qt_test_bootstrap import without_mouse_status_disk_writes\n"
+                "with without_mouse_status_disk_writes():\n"
+            ) + indent(_SETUP + _PROBE, "    ")
+            result = subprocess.run([sys.executable, "-c", script],
                                     env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertTrue(json.loads(result.stdout.strip().splitlines()[-1])["hwnd_stable"])

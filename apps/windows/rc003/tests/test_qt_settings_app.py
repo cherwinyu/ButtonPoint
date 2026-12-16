@@ -8412,6 +8412,7 @@ print(json.dumps(result))
 _PRIVATE_ABOUT_DIALOG_PROBE_SCRIPT = r"""
 import json
 import os
+from time import monotonic
 
 from PySide6.QtCore import QMetaObject, QPointF, Qt
 from PySide6.QtTest import QTest
@@ -8673,10 +8674,10 @@ for enabled in (False, True):
         for name in ("app.log", "hid-helper.log", "diagnostic-trace.jsonl"):
             (log_directory / name).write_bytes(b'event\n')
     QMetaObject.invokeMethod(log_dialog, "accept", Qt.DirectConnection)
-    for _ in range(60):
-        render(window, app, 1)
-        if not controller.logExportBusy:
-            break
+    deadline = monotonic() + 5
+    while controller.logExportBusy and monotonic() < deadline:
+        QTest.qWait(10)
+    assert not controller.logExportBusy, "log export did not complete within 5 seconds"
     if enabled:
         import zipfile
         assert "已导出 3 个" in controller.statusMessage

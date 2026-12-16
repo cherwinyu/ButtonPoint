@@ -510,7 +510,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "b60cfa116b89cd48fc16f6c84fab4ed0edb7883ebff1ddc3012da8afe108aebb"
+      "sha256": "ade131a11daddda9632fdb8b9e6631b1174c705ca8791d5d195a163157fea679"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -3102,7 +3102,7 @@
     },
     "apps/windows/rc003/tests/test_qt_settings_app.py": {
       "distribution": "source_reviewed",
-      "sha256": "7a2a0e8b3171139c89c52d2ebb1fa325d47c857f1048ab4f6db213fda767b7f0"
+      "sha256": "808c7475dca6dce4318f4d5238b369d5dc96f86681b673bf63c0e25732191b4d"
     },
     "apps/windows/rc003/tests/test_qt_settings_worker_cache.py": {
       "distribution": "source_reviewed",
@@ -3262,7 +3262,7 @@
     },
     "apps/windows/rc003/tests/test_taskbar_visibility_qml.py": {
       "distribution": "source_reviewed",
-      "sha256": "83096245c55d360876dcf37d401800a4a0ac000e0b9b03eb03d1b3070cab2ad6"
+      "sha256": "3a3974db1fb8f6234feb6071a818d1975f2147ba191e4327340a2f9358722ec4"
     },
     "apps/windows/rc003/tests/test_test_bootstrap.py": {
       "distribution": "source_reviewed",
