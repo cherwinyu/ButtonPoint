@@ -90,6 +90,7 @@ function Assert-CandidateContent {
     if ((Test-Path -LiteralPath $paths.ProvenanceFile) -or
         (Test-Path -LiteralPath (Join-Path $runtime 'clickpilot-candidate.json')) -or
         (Test-Path -LiteralPath (Join-Path $runtime 'clickpilot-runtime-files.txt')) -or
+        (Test-Path -LiteralPath (Join-Path $runtime 'clickpilot-runtime-sha256.txt')) -or
         $artifact.FingerprintSha256 -ine $receipt.fingerprint_sha256 -or
         $artifact.FileCount -ne $receipt.file_count -or
         (Get-FileHash -LiteralPath $paths.MainExecutable -Algorithm SHA256).Hash -ine $receipt.main_exe_sha256 -or
@@ -115,11 +116,13 @@ if (Test-Path -LiteralPath $installerDir) {
     throw 'This candidate already has an installer output directory.'
 }
 $inventoryPath = Join-Path $installerDir 'clickpilot-runtime-files.txt'
+$contentPath = Join-Path $installerDir 'clickpilot-runtime-sha256.txt'
 $definitions = @(
     "/DCandidateDir=$runtime"
     "/DCandidateReceipt=$receiptPath"
     "/DCandidateReceiptSHA256=$receiptFileHash"
     "/DCandidateInventory=$inventoryPath"
+    "/DCandidateContent=$contentPath"
     "/DCandidateVersion=$version"
     "/DCandidateExe=$($paths.Presentation.main_executable_name)"
     "/DCandidateExeSHA256=$($receipt.main_exe_sha256)"
@@ -138,18 +141,27 @@ if ($runtimePaths.Count -ne $receipt.file_count -or $runtimePaths -match '[\x00-
     throw 'The runtime file inventory could not be reproduced.'
 }
 [System.Array]::Sort($runtimePaths, [System.StringComparer]::Ordinal)
+$runtimeHashes = foreach ($relative in $runtimePaths) {
+    (Get-RC003FileState -Path (Join-Path $runtime $relative)).Sha256
+}
 New-Item -ItemType Directory -Path $installerDir | Out-Null
 [IO.File]::WriteAllLines($inventoryPath, [string[]]$runtimePaths, [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllLines($contentPath, [string[]]$runtimeHashes, [Text.UTF8Encoding]::new($false))
 $inventoryHash = (Get-FileHash -LiteralPath $inventoryPath -Algorithm SHA256).Hash
-& $compiler.FullName @definitions "/DCandidateInventorySHA256=$inventoryHash" /NI /NS $setup
+$contentHash = (Get-FileHash -LiteralPath $contentPath -Algorithm SHA256).Hash
+& $compiler.FullName @definitions "/DCandidateInventorySHA256=$inventoryHash" "/DCandidateContentSHA256=$contentHash" $setup
 if ($LASTEXITCODE -ne 0) { throw "ClickPilot Setup compilation failed (exit $LASTEXITCODE)." }
 
 Assert-CandidateContent
-if ((Get-FileHash -LiteralPath $inventoryPath -Algorithm SHA256).Hash -ine $inventoryHash) {
+if ((Get-FileHash -LiteralPath $inventoryPath -Algorithm SHA256).Hash -ine $inventoryHash -or
+    (Get-FileHash -LiteralPath $contentPath -Algorithm SHA256).Hash -ine $contentHash) {
     throw 'The runtime inventory changed during installer compilation.'
 }
 & $sourceCheck -SourceCommit $SourceCommit -PythonExecutable $PythonExecutable
 $installer = Get-Item -LiteralPath (Join-Path $installerDir "ClickPilotSetup-$version-unsigned.exe")
+if ((Get-AuthenticodeSignature -LiteralPath $installer.FullName).Status -ne 'NotSigned') {
+    throw 'The development installer must be unsigned.'
+}
 $installerReceipt = [ordered]@{
     source_commit = $SourceCommit
     source_tree = $tree
@@ -157,6 +169,7 @@ $installerReceipt = [ordered]@{
     signing = 'unsigned'
     runtime_receipt_sha256 = $receiptFileHash
     runtime_inventory_sha256 = $inventoryHash
+    runtime_content_sha256 = $contentHash
     installer = $installer.Name
     sha256 = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash
 } | ConvertTo-Json

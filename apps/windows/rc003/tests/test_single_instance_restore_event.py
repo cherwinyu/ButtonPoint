@@ -192,6 +192,7 @@ import sys
 import time
 from PySide6.QtCore import QTimer
 from motedeck import qt_settings_app as m
+from tests.qt_test_bootstrap import without_mouse_status_disk_writes
 si = m.single_instance
 si.bridge_instance_running = lambda: False
 published = {}
@@ -255,7 +256,10 @@ def connect(app, controller):
     timer.start()
     QTimer.singleShot(9000, lambda: app.exit(3))
 m._connect_application_exit = connect
-result = m.run_settings_window(start_hidden=True)
+# The restore scenario still requires real worker shutdown and event cleanup.
+# Mouse status file latency is covered separately.
+with without_mouse_status_disk_writes():
+    result = m.run_settings_window(start_hidden=True)
 assert not si._settings_window_restore_events, "event leaked after shutdown"
 sys.exit(result)
 '''

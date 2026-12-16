@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>WeType 浏览器事件采集</title>
+  <style>
+    body { font: 1rem/1.6 system-ui, sans-serif; color: #162620; background: #f3f7f5; margin: 0; }
+    main { max-width: 58rem; margin: auto; padding: 1.5rem; }
+    h1 { font-size: 1.75rem; }
+    .controls, .editors { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-block: 1rem; }
+    .controls { align-items: center; }
+    .editors > div { flex: 1 1 18rem; }
+    textarea { display: block; width: 100%; box-sizing: border-box; padding: 0.65rem; border: 1px solid #48665b; border-radius: 0.35rem; resize: vertical; }
+    button, select, textarea { font: inherit; color: inherit; background: white; }
+    button, select { padding: 0.35rem 0.6rem; }
+    button:disabled { opacity: 0.5; }
+    :focus-visible { outline: 3px solid #00775d; outline-offset: 2px; }
+  </style>
+  <script src="wetype-field-lab.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>WeType 浏览器事件采集</h1>
+    <p>每次只测一个场景。从空白编辑框 A 开始，用测试语音或手工编辑，再按场景切换到 B 或取消。复位会清空两框和本次事件，先下载需要保留的记录。</p>
+    <p>记录焦点、输入与组合事件、文本长度和选择区位置。报告不含输入内容，仅用于浏览器现场观察。浏览器事件无法单独归因到某次 WeType 录音，也无法证明取消后不会再输出。</p>
+    <div class="controls">
+      <label for="scenario">预期场景</label>
+      <select id="scenario">
+        <option value="commit">在原编辑器提交</option>
+        <option value="cancel">停止或取消</option>
+        <option value="wrong-target">切换编辑器</option>
+        <option value="manual-edit">手工编辑对照</option>
+      </select>
+      <button id="start" type="button">开始采集</button>
+      <button id="stop" type="button" disabled>停止采集</button>
+      <button id="download" type="button" disabled>下载 JSON</button>
+      <button id="reset" type="button" disabled>复位</button>
+    </div>
+    <p id="status" role="status">尚未开始采集。</p>
+    <div class="editors">
+      <div>
+        <label for="editor-a">测试编辑框 A</label>
+        <textarea id="editor-a" rows="7" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <label for="editor-b">测试编辑框 B</label>
+        <textarea id="editor-b" rows="7" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

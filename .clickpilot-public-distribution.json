@@ -230,7 +230,7 @@
     },
     "apps/windows/rc003/build/build-clickpilot-installer.ps1": {
       "distribution": "source_reviewed",
-      "sha256": "eebae5b8a5512d5a07f5754d30fc5d8bf1057e57c1996291ff365172b00e1365"
+      "sha256": "e3b20dd043ad0ab9b79b7bb725863782223a1251dc563f20983b1ba958e31967"
     },
     "apps/windows/rc003/build/build-private-portable.ps1": {
       "distribution": "source_reviewed",
@@ -374,7 +374,7 @@
     },
     "apps/windows/rc003/installer/ClickPilotSetup.iss": {
       "distribution": "source_reviewed",
-      "sha256": "0f23d87b3239f72f2c36c6e4341b8857c075f4d62c2ce37badc79ce84d835b76"
+      "sha256": "d272aa158aabaf367f388cd06ea663e86ad309c68a21e93e16cb2aa440ad4474"
     },
     "apps/windows/rc003/installer/RemoteMicRC003Setup.iss": {
       "distribution": "source_reviewed",
@@ -391,6 +391,10 @@
     "apps/windows/rc003/installer/readme-rc003.txt": {
       "distribution": "source_reviewed",
       "sha256": "d404b674b457b29d97cacd5fd337fd1a022ea1baf763355cb903dc23a7472864"
+    },
+    "apps/windows/rc003/installer/runtime_upgrade.py": {
+      "distribution": "source_reviewed",
+      "sha256": "68e665e6d76579d8e153908d61a9ee0bbb5c668ec6a5e6b1a0144c8fdcf26ea5"
     },
     "apps/windows/rc003/installer/stop-app.ps1": {
       "distribution": "source_reviewed",
@@ -498,7 +502,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "1135561ed74690feda6e0c6292d321221fd747bbe2c50cb689df88f6a8763f5f"
+      "sha256": "fe67f13881a0ed402a862dcf33dfcab7e222894b6e330b23977cdfc9ea27edcc"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -2696,6 +2700,10 @@
       "distribution": "source_reviewed",
       "sha256": "fd9708a0bbb74c4efae830db1f4d963afb4b80cf3d2addd0295be9c9030c56cb"
     },
+    "apps/windows/rc003/tests/test_field_performance.py": {
+      "distribution": "source_reviewed",
+      "sha256": "b82dd357596113c505cf6d11f4896e76c3163d74b8c530990b6d4d9f4ace5660"
+    },
     "apps/windows/rc003/tests/test_fixture_gesture_timer_ownership.py": {
       "distribution": "source_reviewed",
       "sha256": "f50f51557315e8e54296eeda7c93b0f06a887d387a6795c768ebe227536f80e4"
@@ -2815,6 +2823,10 @@
     "apps/windows/rc003/tests/test_input_environment_diagnostics.py": {
       "distribution": "source_reviewed",
       "sha256": "095028b8962c78f5c0420eebee328386ad6490f9eeded3eeb5662b0a0b4144fd"
+    },
+    "apps/windows/rc003/tests/test_installer_runtime_upgrade.py": {
+      "distribution": "source_reviewed",
+      "sha256": "bbfe0ee41ff30b9890fda4eb93f4ff80a11ea3b2b85dc8d4d38696e4f03852c1"
     },
     "apps/windows/rc003/tests/test_interception_driver_install.py": {
       "distribution": "source_reviewed",
@@ -3110,7 +3122,7 @@
     },
     "apps/windows/rc003/tests/test_realtime_rc003.py": {
       "distribution": "source_reviewed",
-      "sha256": "afb02310e04b4046eb565f9959b1d905aacfb6db26e1e03af7e4fede0c4ac52a"
+      "sha256": "83186c16be1df82772537312cd704cdbcab36a95c5cc4076ac86eca6b20b7929"
     },
     "apps/windows/rc003/tests/test_remote_confirm.py": {
       "distribution": "source_reviewed",
@@ -3186,7 +3198,7 @@
     },
     "apps/windows/rc003/tests/test_single_instance_restore_event.py": {
       "distribution": "source_reviewed",
-      "sha256": "18842b606bb8519ce750878cb5d0febd0628de269f2ec06cd7217bc2769e9628"
+      "sha256": "3a6fad9c9604c8d797753882afe863fff8199df4ef5cd83e4e3c1213d4a75ddc"
     },
     "apps/windows/rc003/tests/test_skin_app_appearance.py": {
       "distribution": "source_reviewed",
@@ -3528,9 +3540,13 @@
       "distribution": "source_reviewed",
       "sha256": "272df56984661efd75e5eba4e780e41084dd2255c7c1a830d72a7362643f04cb"
     },
+    "docs/development/field-acceptance.md": {
+      "distribution": "source_reviewed",
+      "sha256": "414d57568503523eb9e979b7cabf74b9d93bba92aaacc2a6d9a0a6ce2defb6d2"
+    },
     "docs/development/handoff.md": {
       "distribution": "source_reviewed",
-      "sha256": "480292dc33b68c146fe6ec95e4cd52e9c8e3550e8bd836a749b57a60a284a97b"
+      "sha256": "87423ad494fea619f61c5a2c3ab9bf2bdedc690afb0a8d04eafbb9414f2a26e4"
     },
     "docs/development/modules/README.md": {
       "distribution": "source_reviewed",
@@ -3590,7 +3606,7 @@
     },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
-      "sha256": "64fc4de74585be5b8ab70e3810695ed8abdf1e565b3a51e1c2450a6bd109a771"
+      "sha256": "b9b64ee284f05604f016d17cde9babfba9d138c92bbb2faa921f195cbf009a26"
     },
     "docs/development/packaging-and-release.md": {
       "distribution": "source_reviewed",
@@ -3602,7 +3618,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "79a3af35d7c37375a116b3d71190b4d4d1ac359387d39459d8df624ade18579b"
+      "sha256": "7f49fbdf567b89db6591d30f5f15a19e9e352baafb82b4ad218ab53bdbc5ced9"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
@@ -4288,9 +4304,25 @@
       "distribution": "source_reviewed",
       "sha256": "b7ddd10ccc3e287cee433c483c5fa56bc80a8b0abd7694bb909438940edd2541"
     },
+    "tools/check_field_performance.py": {
+      "distribution": "source_reviewed",
+      "sha256": "6a36ee0aca4da3034864096e6fb83cb4a0b6e49fba2931695ea2a5a4a1d3c970"
+    },
     "tools/check_public_source.py": {
       "distribution": "source_reviewed",
       "sha256": "bb3513e4e31b24f279dadcb87823e0e3722d56005622a0396628774088953c5f"
+    },
+    "tools/test-wetype-field-lab.js": {
+      "distribution": "source_reviewed",
+      "sha256": "7673ceaa696816c9333768e0db2a65db194a6f6a16a4df522d34fcf6f1df66ae"
+    },
+    "tools/wetype-field-lab.html": {
+      "distribution": "source_reviewed",
+      "sha256": "11136dda46a86560707cd797226add3118d9700fe32da47efcdcb76cec54d588"
+    },
+    "tools/wetype-field-lab.js": {
+      "distribution": "source_reviewed",
+      "sha256": "58ad65be6c118b7e849018c2a5fbf8a0c2e76ea12e274b37f3d3cdcd96493a11"
     }
   },
   "format": 1,
