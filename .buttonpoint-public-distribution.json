@@ -30,7 +30,7 @@
     },
     ".github/workflows/android-ci.yml": {
       "distribution": "source_reviewed",
-      "sha256": "58209abdfef911b66ca85b20850caf51476de22607e1743190ddcc29f94b441d"
+      "sha256": "76c91dd1c2d6999e4b0839cea9e037a4cb2611b9bcb503b2a4d62fcb752e73e4"
     },
     ".github/workflows/linux-compatibility.yml": {
       "distribution": "source_reviewed",
@@ -38,7 +38,7 @@
     },
     ".github/workflows/windows-rc003-ci.yml": {
       "distribution": "source_reviewed",
-      "sha256": "bfd583769a1d822b2b32884e9c6bfb650f8946e47b137ea89891e1a18f50f33a"
+      "sha256": "1ee8eaef4df8d0dbcddcc1871443f26f77a7ddc559566386c27e30130e112b55"
     },
     ".gitignore": {
       "distribution": "source_reviewed",
@@ -50,7 +50,7 @@
     },
     "ASSET_LICENSES.md": {
       "distribution": "source_reviewed",
-      "sha256": "5164dfdb6a26d1009db15cac8c34d6a36fe0f0befbd361653b47f54df8b0ef0d"
+      "sha256": "5594d35b5ccd2e91a7f3183717611383ecec3aa685bc955836c94177da6e6bc9"
     },
     "CODE_OF_CONDUCT.md": {
       "distribution": "source_reviewed",
@@ -70,7 +70,11 @@
     },
     "README.md": {
       "distribution": "source_reviewed",
-      "sha256": "147a0ddb8efd70a5f33ffe18f32a342ecc9c3c8baf172483b81bb063f89d8b76"
+      "sha256": "97369e7951ff30c869e94e09a10b9fb4b516c061e560a5bac03686cbe48dc127"
+    },
+    "README.zh-CN.md": {
+      "distribution": "source_reviewed",
+      "sha256": "37a75ef82372ebcdf003b130540fe7dfa893082e12fc2b550034de5f578cd830"
     },
     "Resources/RC003-remote-photo.png": {
       "distribution": "basis_recorded",
@@ -182,7 +186,7 @@
     },
     "apps/windows/rc003/CHANGELOG.md": {
       "distribution": "source_reviewed",
-      "sha256": "740f13cd93bf1c7c05d7f3c29cc963cb9cb7f07b5512d07d5c25da55e3c7b81f"
+      "sha256": "1635f57e5ff63960812ad2a4e85e9f806db834d6207db06d178a0db5a34e18fd"
     },
     "apps/windows/rc003/ENGLISH-INTERFACE-PLAN.md": {
       "distribution": "source_reviewed",
@@ -510,7 +514,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "ade131a11daddda9632fdb8b9e6631b1174c705ca8791d5d195a163157fea679"
+      "sha256": "cb44e0f4ae42f7448988ec0f9370f81cfc1a04e294378bbe31fab4a4906656a5"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -3538,11 +3542,11 @@
     },
     "docs/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "a36145dd49f45a0553f8dc5b23528068e8e1abc4b5f7401e958a2dde8483c19f"
+      "sha256": "5b648cbf38ccff140ef7221e8d58110cb44ef53e39e42cd3fb6db3a01922f3e1"
     },
     "docs/development/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "297bd6ea23490cff17fab0c1c9af7706fe9be85311efb91c5b8619e109c0917e"
+      "sha256": "f6e640c45411f195db791eec2eea36ee4506a3174e6ec6a0f5bed9f420ec17d4"
     },
     "docs/development/architecture.md": {
       "distribution": "source_reviewed",
@@ -3558,11 +3562,11 @@
     },
     "docs/development/field-acceptance.md": {
       "distribution": "source_reviewed",
-      "sha256": "fef506b51f324828b7fdc6097c83a80795631a20a732846ff135f836b1bc45af"
+      "sha256": "494c867bc1eea7f36ad6c59a70d32be9a3f3a0348fb6085085fe1cf7b5b9d195"
     },
     "docs/development/handoff.md": {
       "distribution": "source_reviewed",
-      "sha256": "fcc1c4633027bb53c30b7ed8984d44cdf583e13fc67403ec0e274e6c377d4157"
+      "sha256": "93f5cc22b6c0ec594300f41da1d3850eb616eb6ddd2b5a29bd7ce315bac2a4f5"
     },
     "docs/development/modules/README.md": {
       "distribution": "source_reviewed",
@@ -3622,7 +3626,7 @@
     },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
-      "sha256": "b2854f043103acd606aa114c50cae91c84948d9ea89d340438f562ee1c3dbb96"
+      "sha256": "22b41888dd0e0bb2041a3ac39a80ac9c4ad0aa60264c563e15d0f12648245015"
     },
     "docs/development/packaging-and-release.md": {
       "distribution": "source_reviewed",
@@ -3631,6 +3635,10 @@
     "docs/development/public-build.md": {
       "distribution": "source_reviewed",
       "sha256": "b83638f87ef18348a3cf022405b23cd5235790e691f1a3c86e947c6954c4aedd"
+    },
+    "docs/development/public-maintenance-transition.md": {
+      "distribution": "source_reviewed",
+      "sha256": "c171ddfcc6ef7963ffdd7fa817a4f224e10225bf4e1e307c1320fc2242149e45"
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
@@ -3652,6 +3660,10 @@
       "distribution": "source_reviewed",
       "sha256": "b71c5facdb177c63b3f22fe37399d9f165949ec4da542f173ff92c2290d0f6aa"
     },
+    "docs/guides/install-and-faq.md": {
+      "distribution": "source_reviewed",
+      "sha256": "6574cbe6d45d06232d2f27ec6578a91d3afcf8afbfa240ac97eb2ca79c044c51"
+    },
     "docs/guides/playback-unmute-on-voice.md": {
       "distribution": "source_reviewed",
       "sha256": "00ecabc756edd2e53017ff2ac3355d588c400edec570163c4f060eab02a3f9cf"
@@ -3667,6 +3679,14 @@
     "docs/guides/wetype-wecom-audio-troubleshooting.md": {
       "distribution": "source_reviewed",
       "sha256": "1458feb020c7c0a8c2e4b8879ade46971a6966d7b782686449f584f3e57880d6"
+    },
+    "docs/screenshots/buttonpoint-buttons.png": {
+      "distribution": "basis_recorded",
+      "sha256": "d682c5fa1cf0f2ac0e06c50bdc2d1b2acab17eebc1c5202e9bd0fb1e3a204866"
+    },
+    "docs/screenshots/buttonpoint-voice.png": {
+      "distribution": "basis_recorded",
+      "sha256": "503f0c9bd2d11bada2ae404e07cd7575ea537c96ca26580b34177fd7d7cc04be"
     },
     "docs/screenshots/settings-buttons.png": {
       "distribution": "basis_recorded",

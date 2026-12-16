@@ -35,6 +35,6 @@
 - 在获准的构建环境准备 Inno Setup、Windows 生产签名、Android 原签名以及可复原的测试机。按 [构建与发布](packaging-and-release.md)冻结同源候选并记录源码、tree、版本、构件哈希和签名校验。证书、密码和真实配置留在受控环境。
 - Windows 按实际签名安装器验证 AppId、普通权限首装、单实例、设置迁移、旧版保数据升级、模拟失败的回滚和卸载策略。准备可恢复的旧版及初始化测试数据，每个场景记录前后版本和配置保留结果。
 - Android 用生产包 `com.clickpilot.mobile` 验证签名连续性、versionCode 单调、同签名覆盖升级、原配对档案和设置保留。测试签名不一致的安装失败及恢复方式时使用隔离设备和可恢复档案。
-- 支持性检查通过后，把完整日志摘要和未决项写回 [Issue #1](https://github.com/cherwinyu/ButtonPoint/issues/1)。正式 Tag、Release、分发及对真实设备的安装按用户授权执行。
+- 支持性检查通过后，把脱敏摘要和未决项写入当前候选的验收问题，并从 [现场验收入口](field-acceptance.md) 接续。正式 Tag、Release、分发及对真实设备的安装按用户授权执行。
 
 前一版计划及源码验收历史见 [0.8.93 候选](https://github.com/cherwinyu/ButtonPoint/blob/1711aded2564541387fdb8db5411ba68db59b64b/docs/development/next-work.md)。

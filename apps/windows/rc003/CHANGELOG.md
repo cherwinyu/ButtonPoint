@@ -1,8 +1,16 @@
-# Changelog — MoteDeck RC003 (Windows)
+# ButtonPoint Windows changelog
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
-The candidate numbers, tags, and attachment names below describe upstream release history. During the candidate phase, a continuously incrementing `candidate.N` test sequence was used.
+## ButtonPoint 0.8.105 — source update
+
+- Added bilingual onboarding, current UI screenshots and an installation guide.
+- Assigned distinct Windows and Android CI check names and updated the field acceptance handoff.
+- Check the public release page for distribution status. Existing application identities and voice limitations continue to apply.
+
+## Historical version records
+
+Upstream candidate numbers, tags and attachment names follow the MoteDeck conventions described here. During the candidate phase, a continuously incrementing `candidate.N` test sequence was used.
 
 Official releases place the finally adopted candidate number in the last version digit: adopting `candidate.30` was published as `v1.0.30`,
 and later candidates continued incrementing from `candidate.31`. Official tags do not include `windows`, `rc003`, or `candidate`.

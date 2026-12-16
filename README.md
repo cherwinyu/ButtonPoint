@@ -1,21 +1,38 @@
 # ButtonPoint
 
-ButtonPoint is a development repository for controlling Windows with compatible Bluetooth remotes or the ButtonPoint Android controller. This snapshot provides source and build instructions. There are no published ButtonPoint installation packages for this snapshot.
+English | [简体中文](README.zh-CN.md)
 
-- Windows uses an independent ButtonPoint configuration and supports workflows for compatible Bluetooth remotes and Android phone control. Automated evidence covers the control protocol, ownership changes, voice transport and input guards. Normal UI, individual hardware combinations, and external speech-to-text behavior require separate acceptance.
-- The Android Bluetooth controller targets Android 8.0 and later. It has a prototype interface for pairing, confirming a control request, switching and stopping control. Automated protocol and lifecycle checks cover software behavior. Phone and physical Bluetooth acceptance are still open.
-- External WeType text completion is unresolved. ButtonPoint guards the handoff of its own audio and input. An external IME may still commit text it already received.
-- Linux support is experimental.
+[![Windows checks](https://github.com/cherwinyu/ButtonPoint/actions/workflows/windows-rc003-ci.yml/badge.svg?branch=main)](https://github.com/cherwinyu/ButtonPoint/actions/workflows/windows-rc003-ci.yml)
+[![Android checks](https://github.com/cherwinyu/ButtonPoint/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/cherwinyu/ButtonPoint/actions/workflows/android-ci.yml)
+[![Linux checks](https://github.com/cherwinyu/ButtonPoint/actions/workflows/linux-compatibility.yml/badge.svg?branch=main)](https://github.com/cherwinyu/ButtonPoint/actions/workflows/linux-compatibility.yml)
+
+Control a Windows PC with compatible Bluetooth remotes or the ButtonPoint Android controller. Map button gestures, move the pointer and route voice to a supported desktop input host.
+
+| Device or platform | Current scope |
+| --- | --- |
+| Xiaomi RC003 | Primary target for Windows button mapping, pointer control and voice. Individual setups require hardware acceptance. |
+| Xiaomi RC001 and compatible Chromecast remotes | Selected device profiles and functions. Hardware and firmware coverage varies. |
+| Android 8.0 and newer | Prototype Bluetooth controller with pairing, control requests, switching and Stop. |
+| Linux | Experimental source support. |
 
 ## Start here
 
-- [Build and test a development checkout](docs/development/public-build.md)
-- [Run from source on Windows](docs/guides/run-from-source.md)
-- [Windows first use](docs/guides/first-use.md)
-- [Pair and control Windows from Android](docs/guides/android-bluetooth-control.md)
-- [Documentation](docs/README.md), [Contributing](CONTRIBUTING.md) and [security reports](SECURITY.md)
+ButtonPoint currently provides source and build instructions. There are no published installers or prebuilt Android APKs. Start with [Windows source setup](docs/guides/run-from-source.md) and [first use](docs/guides/first-use.md), or build the [Android debug APK](docs/development/public-build.md) and follow the [pairing guide](docs/guides/android-bluetooth-control.md).
 
-The ButtonPoint product mainline is [ButtonPoint's `main` branch](https://github.com/cherwinyu/ButtonPoint/tree/main). For ordinary feedback, use [ButtonPoint Issues](https://github.com/cherwinyu/ButtonPoint/issues). Build check results are available under [Actions](https://github.com/cherwinyu/ButtonPoint/actions). [Upstream MoteDeck releases](https://github.com/HZDavy/MoteDeck/releases) serve the upstream product. The Windows source version is in [VERSION](apps/windows/rc003/src/motedeck/VERSION).
+[Installation and FAQ](docs/guides/install-and-faq.md) · [Windows changelog](apps/windows/rc003/CHANGELOG.md) · [Source version](apps/windows/rc003/src/motedeck/VERSION)
+
+![ButtonPoint button mapping page](docs/screenshots/buttonpoint-buttons.png)
+![ButtonPoint voice settings page](docs/screenshots/buttonpoint-voice.png)
+
+Screenshots show current screens with controlled Qt test data.
+
+## Compatibility and known limits
+
+ButtonPoint guards its audio and input handoff. An external WeType IME may still commit text after Stop if it already received the audio. The [field acceptance guide](docs/development/field-acceptance.md) tracks evaluation of real editor completion, Bluetooth devices and installed upgrades.
+
+ButtonPoint is independently maintained and derived from MoteDeck. Each project has its own configuration and support channel. [MoteDeck releases](https://github.com/HZDavy/MoteDeck/releases) serve the upstream application. ButtonPoint is GPL-3.0-only and is unaffiliated with Xiaomi.
+
+[Documentation](docs/README.md) · [Issues](https://github.com/cherwinyu/ButtonPoint/issues) · [Contributing](CONTRIBUTING.md) · [Private security reporting](SECURITY.md)
 
 ## Contributors
 

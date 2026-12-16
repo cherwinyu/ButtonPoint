@@ -56,14 +56,16 @@ Third-party product names visible in the interface are compatibility examples
 only. Their names and marks remain the property of their respective owners and
 do not imply inclusion in, sponsorship of, or endorsement of this project.
 
-## Homepage interface screenshots
+## Current ButtonPoint screenshots
 
-- Files: `docs/screenshots/xiaomi-buttons.jpg`,
-  `docs/screenshots/device-overview.jpg`, and
-  `docs/screenshots/voice-overview.jpg`
-- Origin: application screenshots supplied by the repository maintainer on
-  2026-09-24 for the public GitHub homepage
-- Modification: dark outer corner pixels were replaced with white and the
-  JPEG files were re-encoded; the displayed interface content was unchanged
-- Permission: the maintainer expressly authorized publication in this
-  repository's README; this entry does not assign a license to unrelated uses
+- Files: `docs/screenshots/buttonpoint-buttons.png` and
+  `docs/screenshots/buttonpoint-voice.png`.
+- Origin: rendered from ButtonPoint's Qt interface in an isolated test
+  environment using the remote-selection and HID upgrade probes, with controlled data.
+- License: GPL-3.0-only for repository-created interface content. The licensed
+  RC003 illustration retains the terms and attribution described above.
+- Review: check text, device identifiers, account details and file paths before
+  replacing the images.
+
+Three homepage JPEGs previously recorded here are absent from the distribution.
+The earlier maintainer permission applied to those exact historical files.

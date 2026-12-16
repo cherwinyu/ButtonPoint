@@ -2,6 +2,7 @@
 
 ## Using ButtonPoint
 
+- [Install, upgrade and troubleshoot / 安装与常见问题](guides/install-and-faq.md)
 - [Run from source on Windows](guides/run-from-source.md)
 - [First use and troubleshooting](guides/first-use.md)
 - [Control Windows over Bluetooth from an Android phone](guides/android-bluetooth-control.md)
