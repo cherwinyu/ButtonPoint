@@ -3,7 +3,7 @@
 ## 从哪里接
 
 - 产品仓是 [cherwinyu/ButtonPoint](https://github.com/cherwinyu/ButtonPoint)。先读取仓根 `AGENTS.md`，确认 `git status --short --branch`、`git worktree list`、当前 HEAD 和远端 main。将本地现有修改留在原工作树。
-- 现场工具与安装器准备从 [`190df3a`](https://github.com/cherwinyu/ButtonPoint/commit/190df3adbdd1ba80018cfc439ae0241083fe3ea9) 接续，tree `78421c3165eb088f84b59e7417c6bacae7429b25`。从 [Issue #1](https://github.com/cherwinyu/ButtonPoint/issues/1) 核对最新现场分支、QA 与构件记录。原始 0.8.95 候选和后续 0.8.96 软件修复均包含在此基线。按实际构件回执 SHA 与 tree 选择安装包。
+- 从公开 main 冻结本轮候选。记录 SHA、tree、CI 和构件 SHA-256。旧版构件和验收记录见 [历史 Issue #1](https://github.com/cherwinyu/ButtonPoint/issues/1)，后续任务与历史分支的处置见 [公开仓维护交接](public-maintenance-transition.md)。
 - [现场采样与安装准备](field-acceptance.md) 列出本轮工具和现场条件。[QA 工作报告](qa-work-report.md) 保留历史失败与各次候选的证据归属。主干更新时先核包含关系，再决定是否切换现场输入。
 
 ## 接手第一天

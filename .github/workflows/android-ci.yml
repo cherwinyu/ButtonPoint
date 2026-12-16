@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   tests:
+    name: android-tests
     runs-on: windows-2025
     timeout-minutes: 35
     defaults:

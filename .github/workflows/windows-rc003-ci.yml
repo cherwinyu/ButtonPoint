@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   tests:
+    name: windows-tests
     runs-on: windows-2025
     timeout-minutes: 45
     defaults:
