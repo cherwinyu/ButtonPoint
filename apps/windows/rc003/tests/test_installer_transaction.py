@@ -145,6 +145,20 @@ class InstallerTransactionTests(unittest.TestCase):
             self.installation.check_uninstall()
         self.assertEqual(unowned.read_bytes(), b"keep")
 
+    def test_first_record_write_failure_leaves_the_original_install_retryable(self):
+        with mock.patch.object(transaction, "save", side_effect=OSError("first record write failed")):
+            with self.assertRaisesRegex(OSError, "first record write failed"):
+                self._prepare()
+        self._assert_old()
+        self.assertFalse(self.installation.work.exists())
+
+        self._prepare()
+        self.installation.activate()
+        self._native()
+        self.installation.finish()
+        self.assertEqual(self.registry.read(), self.installation.registration())
+        self.assertTrue(self.installation.executable.is_file())
+
     def test_bad_stage_digest_recovers_the_untouched_legacy_install(self):
         self.manifest[self.installation.executable.name] = "0" * 64
         with self.assertRaisesRegex(transaction.UpgradeError, "digest mismatch"):

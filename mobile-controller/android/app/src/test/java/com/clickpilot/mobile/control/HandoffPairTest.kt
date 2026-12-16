@@ -868,8 +868,10 @@ class HandoffPairTest {
         .inputStream.bufferedReader().readText().trim()
 
     private fun pythonCommand(root: File): List<String> {
-        val override = System.getenv("buttonpoint_PYTHON")
-        if (!override.isNullOrBlank()) return listOf(override)
+        val override = System.getenv("BUTTONPOINT_PYTHON")?.takeIf { it.isNotBlank() }
+            ?: System.getenv("CLICKPILOT_PYTHON")?.takeIf { it.isNotBlank() }
+        if (override != null) return listOf(override)
+        if (!System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) return listOf("python3")
         val local = File(root, "apps/windows/rc003/.venv/Scripts/python.exe")
         if (local.isFile) return listOf(local.absolutePath)
         return listOf("py", "-3.12")

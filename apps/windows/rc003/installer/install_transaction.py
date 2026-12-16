@@ -18,6 +18,7 @@ import stat
 import struct
 import subprocess
 import sys
+import tempfile
 import zipfile
 import zlib
 from contextlib import contextmanager
@@ -346,7 +347,6 @@ class Installation:
                 shell_link(path, old_executable)
         for path in self.links(self.version):
             require(link_contents(path) is None, f"Occupied versioned ButtonPoint shortcut: {path}")
-        self.work.mkdir()
         state = {
             "format": 1, "root": str(self.root), "version": self.version, "phase": "preparing",
             "previous_files": old_files, "previous_registration": registration, "previous_startup": startup,
@@ -354,7 +354,11 @@ class Installation:
             "previous_links": previous_links, "new_links": [None, None], "manifest": manifest,
             "desktop": desktop or previous_links[1] is not None,
         }
-        save(self.record, state)
+        # Publish the work directory only after its recovery record is durable.
+        with tempfile.TemporaryDirectory(prefix="ButtonPoint.begin-", dir=self.root.parent) as directory:
+            initial = Path(directory)
+            save(initial / self.record.name, state)
+            move(initial, self.work)
         extract(payload, self.stage, manifest)
         for index in range(1 + state["desktop"]):
             path = self.work / f"new-{index}.lnk"

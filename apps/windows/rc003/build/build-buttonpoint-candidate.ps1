@@ -22,6 +22,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $RC003Root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $RC003Root '..\..\..')).Path
+$RootMarker = '.clickpilot-public-source'
 $PublicMarker = '.buttonpoint-public-source'
 $MarkerPath = Join-Path $RepoRoot $PublicMarker
 
@@ -36,9 +37,9 @@ function Assert-ExactSource {
     $rootCommits = @(git -C $RepoRoot rev-list --max-parents=0 HEAD)
     Assert-ExitCode 'git rev-list'
     if ($rootCommits.Count -ne 1) { throw 'The public source must have a single, independent root.' }
-    $rootMarker = git -C $RepoRoot show ("{0}:{1}" -f $rootCommits[0], $PublicMarker)
+    $rootMarkerValue = git -C $RepoRoot show ("{0}:{1}" -f $rootCommits[0], $RootMarker)
     Assert-ExitCode 'read public root marker'
-    if ($rootMarker -cne 'buttonpoint-public-source-v1') { throw 'The public root source marker is invalid.' }
+    if ($rootMarkerValue -cne 'clickpilot-public-source-v1') { throw 'The public root source marker is invalid.' }
     $status = @(git -C $RepoRoot status --porcelain=v1 --untracked-files=all)
     Assert-ExitCode 'git status'
     if ($status.Count -ne 0) { throw 'Candidate source must be clean.' }

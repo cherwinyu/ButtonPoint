@@ -222,7 +222,7 @@
     },
     "apps/windows/rc003/build/build-buttonpoint-candidate.ps1": {
       "distribution": "source_reviewed",
-      "sha256": "564020f0446be9f9a65295d63a32b231ff0f14662f7179e5126d99ca0ab5ac8f"
+      "sha256": "9707d1c9443ebc0ba4ee165b8bba5aa10a9ede1c82a886fe101365c7ea42d4a1"
     },
     "apps/windows/rc003/build/build-buttonpoint-installer.ps1": {
       "distribution": "source_reviewed",
@@ -390,7 +390,7 @@
     },
     "apps/windows/rc003/installer/install_transaction.py": {
       "distribution": "source_reviewed",
-      "sha256": "314fd3e8fc7c824e55755214192e313671c9aa3adc58c639a3959fa0b02e33a3"
+      "sha256": "c3b65a0f6b6ebe032dd4e59c6bcf99d43e12f3f799ac067451937fb228548d17"
     },
     "apps/windows/rc003/installer/readme-portable-rc003.txt": {
       "distribution": "source_reviewed",
@@ -510,7 +510,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "b7fadacd17bca24e6b7a45ec779a04d069c5cfbd0eae251c27af61468d895c6b"
+      "sha256": "b60cfa116b89cd48fc16f6c84fab4ed0edb7883ebff1ddc3012da8afe108aebb"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -2838,7 +2838,7 @@
     },
     "apps/windows/rc003/tests/test_installer_transaction.py": {
       "distribution": "source_reviewed",
-      "sha256": "50613661319cb4ce36772864cefc0f87ccf01b991d16c6577a01176c1bd87836"
+      "sha256": "6021bf758054d1ba328b97730c061012d09d5c990ab7323dff70afa13625f7ff"
     },
     "apps/windows/rc003/tests/test_interception_driver_install.py": {
       "distribution": "source_reviewed",
@@ -3634,7 +3634,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "cd4de458ec685ed440ac0ae099b6b1165e0d4c43182673354a48bd27adc3f869"
+      "sha256": "711f3160808c2643476894cf00b7bcef29e0350a8bd5f1a7a91e87b8c6aa92df"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
@@ -3970,7 +3970,7 @@
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/control/HandoffPairTest.kt": {
       "distribution": "source_reviewed",
-      "sha256": "c4f1eb03dea93764789de6020f8d6914bbc360254479d6ed8e697a394b3ae08c"
+      "sha256": "009c623ba65555af16c70a4a8c1040b356be7500e4c1ad024454b79a98936815"
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/control/ProductionPathTest.kt": {
       "distribution": "source_reviewed",
@@ -4138,11 +4138,11 @@
     },
     "skin-spec/bundled/ButtonPoint-Skin-Template-Android.zip": {
       "distribution": "basis_recorded",
-      "sha256": "589bd66bb1583758da923105b3af34892f13407fe794e4d533038808db6582a5"
+      "sha256": "1625db17e16664704b08a0813a0f8403b3e1be1d878a7a7ea6beb84a7167c094"
     },
     "skin-spec/bundled/ButtonPoint-Skin-Template-Windows.zip": {
       "distribution": "basis_recorded",
-      "sha256": "9b901b8f5a86291487977e6224bd33d821e0dd0ec05e3c79ac612c42ee9aeef4"
+      "sha256": "28a3cb61882af83086137980f164a35ef8553736c348df9095be8bdc1f142e4c"
     },
     "skin-spec/coverage-v1.tsv": {
       "distribution": "source_reviewed",
