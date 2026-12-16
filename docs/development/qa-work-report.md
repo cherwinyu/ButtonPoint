@@ -1,5 +1,51 @@
 # ClickPilot 全量 QA 工作报告
 
+## 2026-12-16 公开主干合入与 Windows 卸载恢复
+
+PR #3 以合并提交 `91e1dd16cad0bcdf1527d23f70659c7b55dc0c96` 进入 `main`，随后 PR #4 转向 `main`，以合并提交 `68d5504823c07414e770740fe7c126ed7c3ec560` 合入。最终主干版本为 `0.8.99-rc1`，tree 为 `8d0542e42d99d860bc79a33602ebdcf7e2a3c136`，与 #4 最终头 `2431556bb5be54d84b70a5266fdc1b4823f59c89` 一致。两次合并均保留原提交关系。 [PR #3](https://github.com/cherwinyu/ButtonPoint/pull/3) · [PR #4](https://github.com/cherwinyu/ButtonPoint/pull/4)
+
+### CI 回执
+
+下表中的 head SHA 来自 GitHub Actions 按提交查询，checkout 来自各作业的 `git log -1 --format=%H`。PR #4 的旧目标和改指 `main` 后的合并预览分别为 `82c95a414bac320f6f37277c3b65617f447c34e4` 和 `eb00b8ae3b1718a5f1c5a8538e8fa1d21843b73b`，与最终主干文件树一致。
+
+| 范围 | Event / Attempt | API head SHA | 实际 checkout | 三端结果 |
+| --- | --- | --- | --- | --- |
+| #3 冻结头 | `push` / 1 | `190df3adbdd1ba80018cfc439ae0241083fe3ea9` | 同 head | [Windows 5,267 项、59 跳过](https://github.com/cherwinyu/ButtonPoint/actions/runs/49466195649/attempts/1) · [Linux](https://github.com/cherwinyu/ButtonPoint/actions/runs/49466195661/attempts/1) · [Android](https://github.com/cherwinyu/ButtonPoint/actions/runs/49466195663/attempts/1) 均通过 |
+| #3 合入前验证 | `pull_request` / 1 | `190df3adbdd1ba80018cfc439ae0241083fe3ea9` | `f78e3acef8a29768ccfd89451cdda432d6ad86e8` | [Windows](https://github.com/cherwinyu/ButtonPoint/actions/runs/49466202400/attempts/1) · [Linux](https://github.com/cherwinyu/ButtonPoint/actions/runs/49466202350/attempts/1) · [Android](https://github.com/cherwinyu/ButtonPoint/actions/runs/49466202343/attempts/1) 均通过 |
+| #4 最终头 | `push` / 1 | `2431556bb5be54d84b70a5266fdc1b4823f59c89` | 同 head | [Windows 5,289 项、59 跳过](https://github.com/cherwinyu/ButtonPoint/actions/runs/49528396424/attempts/1) · [Linux](https://github.com/cherwinyu/ButtonPoint/actions/runs/49528396386/attempts/1) · [Android](https://github.com/cherwinyu/ButtonPoint/actions/runs/49528396418/attempts/1) 均通过 |
+| #4 串联验证 | `pull_request` / 1 | `2431556bb5be54d84b70a5266fdc1b4823f59c89` | `82c95a414bac320f6f37277c3b65617f447c34e4` | [Windows 5,289 项、59 跳过](https://github.com/cherwinyu/ButtonPoint/actions/runs/49528404212/attempts/1) · [Linux](https://github.com/cherwinyu/ButtonPoint/actions/runs/49528404119/attempts/1) · [Android](https://github.com/cherwinyu/ButtonPoint/actions/runs/49528404117/attempts/1) 均通过 |
+
+合入后的主干 push 以 `68d5504823c07414e770740fe7c126ed7c3ec560` 触发，三端运行均为 attempt 1。其完成状态以各自主干运行为准。 [Windows](https://github.com/cherwinyu/ButtonPoint/actions/runs/49709113065/attempts/1) · [Linux](https://github.com/cherwinyu/ButtonPoint/actions/runs/49709113320/attempts/1) · [Android](https://github.com/cherwinyu/ButtonPoint/actions/runs/49709113051/attempts/1)
+
+- `c009282` 的开发版后缀未通过 Python 打包。切换为 `0.8.99-rc1` 后，Python 可编辑安装元数据为 `0.8.99rc1`，CI 通过原失败步骤。 [Linux 首轮失败](https://github.com/cherwinyu/ButtonPoint/actions/runs/49525175818/job/152474747452)
+- `f6cde00` 的 Windows push 在 Qt 恢复窗口用例退出时报告 `Cleanup pending: Mousemaster`。NB4 用 0.6 秒合成状态写盘延迟复现，退出 `1`。测试夹具复用现有写盘隔离后，同一复现退出 `0`，24 项定向通过。真实恢复事件、worker 退出和生产状态文件仍由原有路径处理。 [Windows 首轮失败](https://github.com/cherwinyu/ButtonPoint/actions/runs/49525634028/job/152476308991)
+
+### 断网 Windows Sandbox 和构件
+
+未签名开发安装器 `ClickPilotSetup-0.8.99-rc1-unsigned.exe` 构建自 `f6cde00e1da498a7f7a080b2bf7f9c755d4cce24`，tree 为 `9bde18716308268b088def9b9a192f5e9ee3c984`。NB4 重算 SHA-256 为 `E520786197F5D074B8E79DF4C7C02AC2C0300DE1924B14B48A308F03220B5A70`，Authenticode 为 `NotSigned`。后续 `2431556` 只修改 Qt 测试夹具和分发清单，构件的冻结来源仍归 `f6cde00`。
+
+在 Windows `10.0.26100.0` 的标准用户 Sandbox 中，确认网络关闭且无 IPv4 默认路由。安装与卸载命令均用 `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=<场景日志>`，安装另加 `/TASKS=desktopicon`。
+
+| 场景 | 退出码 | 验证结果 |
+| --- | --- | --- |
+| 首装与版本读取 | 0 | 启动版本、登记、原生卸载器和快捷方式相符 |
+| 覆盖现有安装 | 7 | 按预期拒绝，现有安装可卸载 |
+| 重解析目录、缺安装回执、DLL 改变 | 均为 1 | 拒绝卸载，原登记及受影响字节保留。DLL 异常日志记录具体路径 |
+| 移出改变的 DLL 后重试卸载 | 0 | 登记、原生卸载器和快捷方式移除。DLL 备份、无归属文件、ClickPilot 和官方 MoteDeck 的合成配置均保持原字节 |
+
+旧版对照采用从 `fb20a31` 重建的 `0.8.98`，SHA-256 为 `77C63DED080CC61AFDDE6A84FA3E6120788FCCAA1EE514E8B1277A2EA98BB8A4`。缺 DLL 时，旧卸载器拒绝且出现阻塞弹窗，测试运行器退出 `124`。旧安装器重试退出 `7`，补回同一 DLL 后卸载退出 `0`。两轮原始日志和构件回执留在 NB4 的合成测试输出目录。
+
+### 独立 QA
+
+- Windows 席从与主干同树的检出独立运行 `python -W error::ResourceWarning -m unittest -v tests.test_installer_runtime_upgrade tests.test_single_instance_restore_event tests.test_hid_runtime_upgrade_qml tests.test_qt_settings_app.RunSettingsWindowShutdownCoverageTests`。合成配置、Qt offscreen、禁用实机输入，38 项通过，退出 `0`。独立重算候选缓存和 Sandbox 输入的安装器摘要，核对两份签名状态、原始日志和退出记录。裁定为定向通过，Sandbox 证据为原现场运行复核。
+- 仓库席独立核对两条 PR 的 12 个成功作业、实际 checkout、历史失败、候选与主干文件树。公开分发清单核对 1,081 个文件，70 份 Markdown 的相对链接、第三方声明、Python 可编辑构建元数据和源码候选发布门禁均退出 `0`。裁定为源码和公开维护准备通过。正式发布门禁退出 `1`，阻塞项为素材许可。
+
+### 公开仓剩余工作
+
+- 先整合后续安装事务和 Android 测试修复。对冻结头 `7fd9988` 的试合并在安装脚本、`VERSION` 和分发清单三处有冲突。整合时需保留已合入的卸载恢复逻辑和后续事务的归属检查，再从统一候选验证首装、真实覆盖、失败恢复和卸载。 [后续任务分支](https://github.com/cherwinyu/ButtonPoint/tree/task/buttonpoint-audit-followup-nb4)
+- 补双 Windows／双 Android、RC003 和适用 Chromecast 的真机与性能证据。 [现场验收计划](next-work.md)
+- 正式发布检查仍因素材许可未获批准退出 `1`。生产签名、对应构件的安装验收和正式发布均待授权。 [构建与发布](packaging-and-release.md)
+
 ## 0.8.98 Windows 安装升级准备
 
 本轮实现逐文件 SHA-256 的安装与卸载校验，并增加运行目录事务，用于在隔离目录验证暂存、切换、旧版保留和恢复。安装登记、版本化快捷方式、自启动和卸载归属尚待接入同一维护事务。现行安装入口对已有安装继续采取安全拒绝。原 0.8.97 Windows 安装器及 Android Debug APK 各自保留原始构件回执。

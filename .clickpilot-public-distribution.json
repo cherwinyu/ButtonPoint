@@ -3546,7 +3546,7 @@
     },
     "docs/development/handoff.md": {
       "distribution": "source_reviewed",
-      "sha256": "87423ad494fea619f61c5a2c3ab9bf2bdedc690afb0a8d04eafbb9414f2a26e4"
+      "sha256": "9551ec707ad2cabe250ef0fe090047a2a22034aedfabeb68fa9ef6678a1225ba"
     },
     "docs/development/modules/README.md": {
       "distribution": "source_reviewed",
@@ -3618,7 +3618,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "7f49fbdf567b89db6591d30f5f15a19e9e352baafb82b4ad218ab53bdbc5ced9"
+      "sha256": "3e01d86249ee6864708d343eb7c034c23d22478b80d0a87d4039d4e19813bc29"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",
