@@ -3102,7 +3102,7 @@
     },
     "apps/windows/rc003/tests/test_qt_settings_app.py": {
       "distribution": "source_reviewed",
-      "sha256": "7a2a0e8b3171139c89c52d2ebb1fa325d47c857f1048ab4f6db213fda767b7f0"
+      "sha256": "808c7475dca6dce4318f4d5238b369d5dc96f86681b673bf63c0e25732191b4d"
     },
     "apps/windows/rc003/tests/test_qt_settings_worker_cache.py": {
       "distribution": "source_reviewed",
