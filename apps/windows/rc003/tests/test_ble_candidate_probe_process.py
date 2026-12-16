@@ -171,11 +171,29 @@ class NativeProcessTests(unittest.TestCase):
         records = [identity.RC003Candidate("MI RC", False, mock.Mock(id=value), key)
                    for value in ("private-stale-record", "private-live-record")]
         commands = [self.command(blocked=True), self.command()]
-        with mock.patch.object(worker, "_command", side_effect=commands):
-            chosen = asyncio.run(ble_transport_winrt.select_connectable_candidate(
-                records, selected_key=key, probe_timeout=1))
+        deadline_armed = False
+
+        def probe_clock():
+            nonlocal deadline_armed
+            if len(self.processes) == 1:
+                # Start the deadline before advancing it, even if the child is already ready.
+                timed_out = deadline_armed and self.marker.exists()
+                deadline_armed = True
+                return 1.0 if timed_out else 0.0
+            return 0.0
+
+        async def choose():
+            return await asyncio.wait_for(ble_transport_winrt.select_connectable_candidate(
+                records, selected_key=key, probe_timeout=1), timeout=8)
+
+        # Drive the first real child's timeout from its blocked-call marker.
+        # The real event loop still bounds both subprocesses independently of the probe clock.
+        with mock.patch.object(worker, "_command", side_effect=commands), \
+                mock.patch.object(worker, "time", mock.Mock(monotonic=probe_clock)):
+            chosen = asyncio.run(choose())
         self.assertIs(chosen, records[1])
         self.assertTrue(all(process.poll() is not None for process in self.processes))
+        self.assertFalse(worker._owners)
 
     def test_application_stop_restart_reconnect_and_exit(self):
         from motedeck import app as app_module, bridge_runtime_status, config

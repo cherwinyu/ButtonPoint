@@ -31,7 +31,7 @@ import time
 import unittest
 from pathlib import Path
 from unittest import mock
-from tests.qt_test_bootstrap import QT_TEST_BOOTSTRAP, run_isolated_probe
+from tests.qt_test_bootstrap import QT_TEST_BOOTSTRAP, run_isolated_probe, without_mouse_status_disk_writes
 
 from motedeck import (
     app_profiles,
@@ -7750,6 +7750,8 @@ class RunSettingsWindowShutdownCoverageTests(unittest.TestCase):
     def setUp(self):
         from motedeck import owned_diagnostic_process
 
+        # Keep this test of shutdown ordering independent of status-file latency.
+        self.enterContext(without_mouse_status_disk_writes())
         # A simulated final exit must not close admission for later tests.
         self.enterContext(mock.patch.object(owned_diagnostic_process, "_closing", threading.Event()))
         # Window plumbing/cleanup tests do not exercise host audio enumeration.

@@ -498,7 +498,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "8cacb73d123be972f0a82313fdfb2a22081dbc7602ea8432ccc14380555e0ed1"
+      "sha256": "1135561ed74690feda6e0c6292d321221fd747bbe2c50cb689df88f6a8763f5f"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -2510,7 +2510,7 @@
     },
     "apps/windows/rc003/tests/test_ble_candidate_probe_process.py": {
       "distribution": "source_reviewed",
-      "sha256": "bc51a0c6511c11db8f5128814a040a3fc18cfad5b68ac05812597dc893df1740"
+      "sha256": "5595654f42032772905f23ee8e0a0e82296543dfb74ae9573331db1ef73f98b4"
     },
     "apps/windows/rc003/tests/test_ble_transport_contract.py": {
       "distribution": "source_reviewed",
@@ -3078,7 +3078,7 @@
     },
     "apps/windows/rc003/tests/test_qt_settings_app.py": {
       "distribution": "source_reviewed",
-      "sha256": "d2bf2900c42d64fc8f8302f14b17711ae13d457f8bec17205e422f63bf314e78"
+      "sha256": "c11509d6c4a455ca8410135853c4c2fb688512fd3503f0ccf7675cf9b3291ad9"
     },
     "apps/windows/rc003/tests/test_qt_settings_worker_cache.py": {
       "distribution": "source_reviewed",
@@ -3454,7 +3454,7 @@
     },
     "apps/windows/rc003/tests/wetype_continuation/test_continuation.py": {
       "distribution": "source_reviewed",
-      "sha256": "fe0020a3a1d6ec50664cb7fd20a229018839ec2b391f277024d506e8b01fb896"
+      "sha256": "bb124b3d9779dd18ee965e3ad1c381abd25c09b25bdb94d204076a5f491ff6bf"
     },
     "apps/windows/rc003/tests/wetype_continuation/test_cycle_windows.py": {
       "distribution": "source_reviewed",
@@ -3602,7 +3602,7 @@
     },
     "docs/development/qa-work-report.md": {
       "distribution": "source_reviewed",
-      "sha256": "4ebce6c274c2c58bcaeba1a05ba4e699dfbfeb6a6fb3dcb99151aaf4080ad7c7"
+      "sha256": "79a3af35d7c37375a116b3d71190b4d4d1ac359387d39459d8df624ade18579b"
     },
     "docs/development/testing.md": {
       "distribution": "source_reviewed",

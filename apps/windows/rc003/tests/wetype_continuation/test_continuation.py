@@ -1620,10 +1620,25 @@ class ContinuationTests(unittest.TestCase):
     def test_zero_frames_after_tail_never_starts_empty_session(self):
         with tempfile.TemporaryDirectory() as directory, bridge(Path(directory)) as c:
             c.receipts[0].applied = True
-            self.assertTrue(c.down())
-            draft = c.host._wetype_auto.pending
-            c.up()
-            self.assertTrue(draft.done.wait(1))
+            plugin = c.host._wetype_auto
+            tail_elapsed = threading.Event()
+            work = plugin._work
+
+            def work_after_tail(draft, scheduled_at):
+                tail_elapsed.wait()
+                work(draft, scheduled_at)
+
+            with patch.object(plugin, "_work", side_effect=work_after_tail):
+                try:
+                    self.assertTrue(c.down())
+                    draft = plugin.pending
+                    c.up()
+                    with c.host._voice_shortcut.lock:
+                        draft.physical_up -= c.host._ime_voice_release_tail_seconds
+                        self.assertTrue(plugin._input_ended(draft))
+                finally:
+                    tail_elapsed.set()
+                self.assertTrue(draft.done.wait(1))
             self.assertEqual(c.keys, ["key_down", "key_up"])
             self.assertIn("未收到遥控器音频", c.messages[-1])
             self.assertFalse(draft.reservation.path.exists())
@@ -1811,20 +1826,42 @@ class ContinuationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, bridge(Path(directory)) as c:
             p = c.host._wetype_auto
             p.output_timeout = 2
-            b,pcm = self._flush_without_text(c)
-            self.assertTrue(c.down())  # new producer is accepted during B's receipt wait
-            third = p.pending
-            self.assertIsNot(third,b)
-            c.pcm(array.array("h", [1234])*320)
-            c.up()
-            c.receipts[1].visible = True  # local text visible, no terminal paste confirming B for C
-            self.assertTrue(b.done.wait(2))
-            self.assertEqual(c.written,pcm)
+            receipt_waiting = threading.Event()
+            publish_receipt = threading.Event()
+            check_receipt = p._receipt
+
+            def check_after_observation(draft):
+                receipt_waiting.set()
+                if not publish_receipt.wait(2):
+                    raise AssertionError("the fixture did not publish the editor observation")
+                return check_receipt(draft)
+
+            with patch.object(p, "_receipt", side_effect=check_after_observation):
+                try:
+                    b, pcm = self._flush_without_text(c)
+                    self.assertTrue(receipt_waiting.wait(2))
+                    # The new producer can cache while a busy modifier prevents its DOWN.
+                    p.keys_free = lambda: False
+                    self.assertTrue(c.down())
+                    third = p.pending
+                    self.assertIsNot(third, b)
+                    later_pcm = array.array("h", [1234]) * 320
+                    c.pcm(later_pcm)
+                    self.assertEqual(third.pcm, later_pcm)
+                    c.up()
+                    self.assertFalse(b.done.is_set())
+                    c.receipts[1].visible = True
+                finally:
+                    publish_receipt.set()
+                self.assertTrue(b.done.wait(2))
+            self.assertEqual(c.written, pcm)
             self.assertFalse(b.reservation.path.exists())
             self.assertEqual(c.keys, ["key_down","key_up"]*2)
             self.assertIn("text_confirmed", c.stages)
             p.shutdown()
             self.assertTrue(third.reservation.path.exists())
+            with wave.open(str(third.reservation.path)) as saved:
+                self.assertEqual(saved.readframes(saved.getnframes()), later_pcm.tobytes())
 
     def test_exit_during_unconfirmed_output_keeps_wav(self):
         with tempfile.TemporaryDirectory() as directory, bridge(Path(directory)) as c:
