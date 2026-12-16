@@ -1,4 +1,4 @@
-# ClickPilot skin resources
+# ButtonPoint skin resources
 
 Windows Settings and Android Devices can save their platform's official template from **Appearance and skins**. Save or download a template, extract it, replace a PNG in the same path and size, and create a ZIP. The bilingual [author and user guide](author-guide.txt) covers importing, updating, rollback, and asset authoring.
 

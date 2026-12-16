@@ -153,7 +153,7 @@ class MouseControlController(QObject):
                 acceleration=view.acceleration,
             )
         )
-        # This is a start-with-ClickPilot option only. It never registers a
+        # This is a start-with-ButtonPoint option only. It never registers a
         # Windows boot entry. Turning it on also starts the engine now so the
         # user does not have to relaunch the app just to test.
         if enabled:

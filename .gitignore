@@ -30,5 +30,5 @@ apps/windows/rc003/build/cython-work/
 !/docs/screenshots/*.jpg
 
 # Local QA records and source backup stay outside version control.
-/ClickPilot-QA/
-/clickpilot-voice-fix-20261116-1913/
+/ButtonPoint-QA/
+/buttonpoint-voice-fix-20261116-1913/

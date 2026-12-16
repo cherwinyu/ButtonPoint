@@ -1,4 +1,4 @@
-"""User-controlled Windows login startup for the ClickPilot desktop shell.
+"""User-controlled Windows login startup for the ButtonPoint desktop shell.
 
 The official compatibility value is ``RemoteMicRC003``. After
 ``private_profile.activate()``, the private build writes

@@ -1,6 +1,6 @@
 """ChromecastVoiceMixin implementation, split along upstream MoteDeck module boundaries.
 
-Method bodies retain ClickPilot private behavior; lifecycle ownership stays
+Method bodies retain ButtonPoint private behavior; lifecycle ownership stays
 with RC003App. This module does not start threads or devices on import.
 """
 from __future__ import annotations
@@ -398,7 +398,7 @@ class ChromecastVoiceMixin:
         这次按下由按键映射执行，语音流被忽略。
         """
 
-        # ClickPilot stores voice holds in secondary long-press bindings.
+        # ButtonPoint stores voice holds in secondary long-press bindings.
         # Consult the same complete mapping as the AudioStarted arbiter.
         return not self._is_voice_primary_button("mic")
 

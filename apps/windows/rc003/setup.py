@@ -11,7 +11,7 @@ from setuptools.command.build_py import build_py
 class BuildWithSharedResources(build_py):
     def run(self):
         repository = Path(__file__).resolve().parents[3]
-        if (repository / ".clickpilot-public-source").is_file() and not self.editable_mode:
+        if (repository / ".buttonpoint-public-source").is_file() and not self.editable_mode:
             subprocess.run([sys.executable, str(repository / "tools/check_public_source.py")], check=True)
         super().run()
         destination = Path(self.build_lib) / "motedeck" / "assets"

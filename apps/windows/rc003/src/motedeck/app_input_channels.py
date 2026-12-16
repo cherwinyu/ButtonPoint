@@ -1,6 +1,6 @@
 """InputChannelsMixin implementation, split along upstream MoteDeck module boundaries.
 
-Method bodies retain ClickPilot private behavior; lifecycle ownership stays
+Method bodies retain ButtonPoint private behavior; lifecycle ownership stays
 with RC003App. This module does not start threads or devices on import.
 """
 from __future__ import annotations

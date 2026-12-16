@@ -192,7 +192,7 @@ class VoiceSetupVerificationTests(unittest.TestCase):
             stage="unexpected/path", runtime_state="success",
         )
         self.assertEqual(summary.splitlines(), [
-            "ClickPilot 版本 0.4.6",
+            "ButtonPoint 版本 0.4.6",
             "遥控器 小米遥控器 2 Pro（RC003）",
             "当前语音方案 自定义语音",
             "输出类型 未知",

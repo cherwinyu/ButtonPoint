@@ -1,4 +1,4 @@
-# ClickPilot 接手说明
+# ButtonPoint 接手说明
 
 ## 从哪里接
 

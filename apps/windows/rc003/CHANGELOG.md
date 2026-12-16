@@ -1,6 +1,6 @@
 # Changelog — MoteDeck RC003 (Windows)
 
-The current ClickPilot source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
+The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
 The candidate numbers, tags, and attachment names below describe upstream release history. During the candidate phase, a continuously incrementing `candidate.N` test sequence was used.
 
@@ -10,86 +10,86 @@ Official release attachments are the unsigned installer `MoteDeckSetup-<version>
 and the fixed filename `MoteDeck2Vokie.zip`. The complete naming rules follow
 the "Version and naming rules" section of `VALIDATION-AND-DELIVERY.md`.
 
-## ClickPilot December 11 development candidate
+## ButtonPoint December 11 development candidate
 
 - Integrated the WeType capture-route restoration changes and isolated v2 recording requests, Android connection ownership and incoming frame parsing.
 - Added Android multi-computer selection and target-side offers. The Windows receiver can manage new admission and stop the current v2 generation.
 - Added temporary configuration migration recovery, sparse application profiles and selected upstream Chromecast and physical keyboard updates.
 - The private candidate remains experimental pending external IME completion, full candidate acceptance, device tests and same-source artifacts. [Connection and acceptance](../../../docs/guides/android-bluetooth-control.md)
 
-## ClickPilot 0.8.6 — source record
+## ButtonPoint 0.8.6 — source record
 
 - Tightened the Android phone-control motion and frame-length contracts to the published wire protocol, and made the RFCOMM server UUID a single shared constant.
 - Included unexpected-exit desktop-run markers in log export, skipped Linux backend tests cleanly when evdev is missing, updated packaging license metadata plus egg-info ignore rules, and raised the HID helper generation after the scheduled-task description changed.
 - Corrected English UI translations, export warnings, plugin and receipt copy, diagnostic environment names, and documentation that had drifted from the 0.8.5 source.
 - This is a source record from the full audit of `e31b77eb`. It is not a signed installer or a freeze-acceptance release. Skin freeze and public-release gates remain blocked. Historical non-noreply commit emails were not rewritten.
 
-## ClickPilot 0.8.5 — source record
+## ButtonPoint 0.8.5 — source record
 
 - Records the current Windows source version `0.8.5` at `e31b77eb`. Intermediate 0.7.x and 0.8.x headings were not written in this file at the time; this entry does not invent a feature list for those batches.
 
-## ClickPilot 0.6.13 — source record
+## ButtonPoint 0.6.13 — source record
 
 - Restored the Windows phone Bluetooth management entry and kept its skin in sync with the main window.
 - Deferred system light/dark appearance changes until the active input is released.
 - Kept the isolated test session's language and appearance preferences in its own profile.
 
-## ClickPilot 0.4.25 — source record
+## ButtonPoint 0.4.25 — source record
 
 - Tidied the documentation boundaries between the private edition and upstream for configuration, installation, and logs; added the voice-mode and WeType continuation prerequisites; and corrected the development and history entry points. This entry records a source change; no release artifact was produced.
 
-## ClickPilot 0.4.24 — source record
+## ButtonPoint 0.4.24 — source record
 
 - Updated the HID helper generation and source fingerprint. Corresponding commit `3d4306b`.
 
-## ClickPilot 0.4.23 — source record
+## ButtonPoint 0.4.23 — source record
 
 - Updated the Windows private data paths and documentation navigation assertions. Corresponding commit `b18569e`.
 
-## ClickPilot 0.4.22 — source record
+## ButtonPoint 0.4.22 — source record
 
 - On Windows, subscribed to connection events for the selected RC003 to drive voice-connection recovery for the remote. Manual reconnect is retained when connection notifications are unavailable. Corresponding commit `bf1fda9`. Live recovery still needs on-site verification.
 
-## ClickPilot 0.4.21 — source record
+## ButtonPoint 0.4.21 — source record
 
 - Added WeType long-voice continuation, off by default, with local enablement, controlled retransmission, and in-order delivery.
 - Persisted the local enablement state and added diagnostics from the start of WeType voice through confirmed playback. Corresponding commits `76139d4` through `14dd140`.
 
-## ClickPilot 0.4.20 — 2026-11-22
+## ButtonPoint 0.4.20 — 2026-11-22
 
-- The 「关于」 page uses a high-contrast ClickPilot silhouette under the dark theme.
+- The 「关于」 page uses a high-contrast ButtonPoint silhouette under the dark theme.
 - Updated the HID helper generation, completed playback-restore thread cleanup in the voice tests, and corrected brand-copy assertions in three startup prompts.
 
-## ClickPilot 0.4.19 — 2026-11-22
+## ButtonPoint 0.4.19 — 2026-11-22
 
 - The settings page gained 「隐藏任务栏图标」, keeps the lower-right tray restore entry, and saves the choice; the window handle is retained when toggling, and the setting continues to be honored after the window is restored and after theme changes.
 - Existing behavior is unchanged for hiding to the tray or fully exiting after the window is closed.
 
-## ClickPilot 0.4.18 — 2026-11-22
+## ButtonPoint 0.4.18 — 2026-11-22
 
-- Removed the upstream icon-selection dialog, related artwork, and switching logic. The sidebar, window, taskbar, tray, and About page now always use the ClickPilot mark; an old icon setting cannot re-enable the upstream icon.
-- Project and help entry points now go to the ClickPilot repository. Upstream product copy was cleaned from the running UI, while source attribution, licenses, and the existing isolation protections were kept.
+- Removed the upstream icon-selection dialog, related artwork, and switching logic. The sidebar, window, taskbar, tray, and About page now always use the ButtonPoint mark; an old icon setting cannot re-enable the upstream icon.
+- Project and help entry points now go to the ButtonPoint repository. Upstream product copy was cleaned from the running UI, while source attribution, licenses, and the existing isolation protections were kept.
 
-## ClickPilot 0.4.17 — 2026-11-22
+## ButtonPoint 0.4.17 — 2026-11-22
 
 - On key cards and the edit panel, the interval status changed from 「已继承」 to 「默认」, matching the wording of the 「使用默认」 action. Functional logic and styling are unchanged.
 
-## ClickPilot 0.4.16 — 2026-11-22
+## ButtonPoint 0.4.16 — 2026-11-22
 
 - On key cards and the edit panel, the interval action changed from 「恢复继承」 to 「使用默认」, and the text uses regular weight. Interval fallback logic is unchanged.
 
-## ClickPilot 0.4.15 — 2026-11-22
+## ButtonPoint 0.4.15 — 2026-11-22
 
 - On the device page, the remote service and pointer control now both use switches. The enabled state and the actual connected/running state are shown separately.
 - Closing the service still requires confirmation. If the user cancels or stop fails, the actual on state is kept. Reconnect, restart, and authorization entries remain available on errors.
 
-## ClickPilot 0.4.13 — cloud QA candidate
+## ButtonPoint 0.4.13 — cloud QA candidate
 
 - After voice output is closed, late PCM frames are no longer accepted, and flush requests that cannot complete are no longer queued.
 - Doubao and Chatterfly quick setup show a prompt when driver injection is unavailable, and do not save an incorrect binding.
 - Added coverage for the synthesized-audio shutdown race and the voice-app binding matrix. Real Windows/peripheral acceptance is recorded separately.
 
-## ClickPilot 0.4.9 — 2026-11-21
+## ButtonPoint 0.4.9 — 2026-11-21
 
 - Network connectivity is pre-checked before starting WeType voice. When the network is down, a login is required, or connectivity cannot be confirmed in time,
   the reason is shown on screen and this start is paused. When the network is observed to be unstable but still reachable, a prompt is shown and voice continues.

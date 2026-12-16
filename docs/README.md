@@ -1,6 +1,6 @@
-# ClickPilot documentation
+# ButtonPoint documentation
 
-## Using ClickPilot
+## Using ButtonPoint
 
 - [Run from source on Windows](guides/run-from-source.md)
 - [First use and troubleshooting](guides/first-use.md)
@@ -8,7 +8,7 @@
 - [Private configuration, Mousemaster, and connection troubleshooting](guides/private-mouse-control.md)
 - [Restore playback during voice input](guides/playback-unmute-on-voice.md)
 - [Audio crackling when using WeType voice input in a WeCom meeting](guides/wetype-wecom-audio-troubleshooting.md)
-- [ClickPilot2Vokie](../plugins/MoteDeck2Vokie/PRIVATE-INTEGRATION.md) and [WeType automatic continuation](../plugins/WeTypeAutoContinuation/README.md)
+- [ButtonPoint2Vokie](../plugins/MoteDeck2Vokie/PRIVATE-INTEGRATION.md) and [WeType automatic continuation](../plugins/WeTypeAutoContinuation/README.md)
 
 ## Features and architecture
 

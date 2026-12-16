@@ -1,7 +1,7 @@
 """Production-entry tests for TV / task-switcher attribution diagnostics.
 
 These call the real routing, hook, and IME entry points with mocks. They do
-not install a low-level hook, send keys, or start the ClickPilot application.
+not install a low-level hook, send keys, or start the ButtonPoint application.
 Module-API tests in test_task_switcher_diagnostics.py are not a substitute
 for this wiring.
 """

@@ -176,7 +176,7 @@ if __name__ == "__main__":
 
 
 class DiagnosticTraceEnvironmentTests(unittest.TestCase):
-    def test_clickpilot_and_legacy_env_aliases_enable_the_trace(self):
+    def test_buttonpoint_and_legacy_env_aliases_enable_the_trace(self):
         from motedeck.diagnostic_trace import _env_trace_enabled
 
         cases = [
@@ -191,13 +191,13 @@ class DiagnosticTraceEnvironmentTests(unittest.TestCase):
                 with mock.patch.dict("os.environ", environ, clear=True):
                     self.assertEqual(_env_trace_enabled(), expected)
 
-    def test_writer_thread_uses_the_clickpilot_name(self):
+    def test_writer_thread_uses_the_buttonpoint_name(self):
         with tempfile.TemporaryDirectory() as tmp:
             trace = DiagnosticTrace(Path(tmp), enabled=True)
             try:
-                self.assertEqual(trace._thread.name, "clickpilot-diagnostic-trace")
+                self.assertEqual(trace._thread.name, "buttonpoint-diagnostic-trace")
             except AttributeError:
                 names = {thread.name for thread in threading.enumerate()}
-                self.assertIn("clickpilot-diagnostic-trace", names)
+                self.assertIn("buttonpoint-diagnostic-trace", names)
             finally:
                 trace.close()

@@ -22,7 +22,7 @@ if ($DisableLocal) {
     $file = [IO.File]::Open($disabledMarker, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write, [IO.FileShare]::Read)
     $file.Dispose()
     if ([IO.File]::Exists($marker)) { [IO.File]::Delete($marker) }
-    Write-Output 'Local continuation disabled. Restart ClickPilot to apply.'
+    Write-Output 'Local continuation disabled. Restart ButtonPoint to apply.'
     return
 }
 $recordings = Join-Path $env:LOCALAPPDATA 'ClickPilot\WeTypeRecovery'
@@ -66,7 +66,7 @@ if ($Check -or $EnableLocal) {
             $file = [IO.File]::Open($marker, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write, [IO.FileShare]::Read)
             $file.Dispose()
             if ([IO.File]::Exists($disabledMarker)) { [IO.File]::Delete($disabledMarker) }
-            Write-Output 'Local opt-in enabled for the normal ClickPilot launcher. Restart ClickPilot to apply.'
+            Write-Output 'Local opt-in enabled for the normal ButtonPoint launcher. Restart ButtonPoint to apply.'
         }
     } finally { $child.Dispose() }
 } else {

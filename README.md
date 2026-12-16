@@ -1,10 +1,10 @@
-# ClickPilot
+# ButtonPoint
 
-ClickPilot is a development repository for controlling Windows with compatible Bluetooth remotes or the ClickPilot Android controller. This snapshot provides source and build instructions. There are no published ClickPilot installation packages for this snapshot.
+ButtonPoint is a development repository for controlling Windows with compatible Bluetooth remotes or the ButtonPoint Android controller. This snapshot provides source and build instructions. There are no published ButtonPoint installation packages for this snapshot.
 
-- Windows uses an independent ClickPilot configuration and supports workflows for compatible Bluetooth remotes and Android phone control. Automated evidence covers the control protocol, ownership changes, voice transport and input guards. Normal UI, individual hardware combinations, and external speech-to-text behavior require separate acceptance.
+- Windows uses an independent ButtonPoint configuration and supports workflows for compatible Bluetooth remotes and Android phone control. Automated evidence covers the control protocol, ownership changes, voice transport and input guards. Normal UI, individual hardware combinations, and external speech-to-text behavior require separate acceptance.
 - The Android Bluetooth controller targets Android 8.0 and later. It has a prototype interface for pairing, confirming a control request, switching and stopping control. Automated protocol and lifecycle checks cover software behavior. Phone and physical Bluetooth acceptance are still open.
-- External WeType text completion is unresolved. ClickPilot guards the handoff of its own audio and input. An external IME may still commit text it already received.
+- External WeType text completion is unresolved. ButtonPoint guards the handoff of its own audio and input. An external IME may still commit text it already received.
 - Linux support is experimental.
 
 ## Start here
@@ -15,7 +15,7 @@ ClickPilot is a development repository for controlling Windows with compatible B
 - [Pair and control Windows from Android](docs/guides/android-bluetooth-control.md)
 - [Documentation](docs/README.md), [Contributing](CONTRIBUTING.md) and [security reports](SECURITY.md)
 
-The ClickPilot product mainline is [ButtonPoint's `main` branch](https://github.com/cherwinyu/ButtonPoint/tree/main). For ordinary feedback, use [ButtonPoint Issues](https://github.com/cherwinyu/ButtonPoint/issues). Build check results are available under [Actions](https://github.com/cherwinyu/ButtonPoint/actions). [Upstream MoteDeck releases](https://github.com/HZDavy/MoteDeck/releases) serve the upstream product. The Windows source version is in [VERSION](apps/windows/rc003/src/motedeck/VERSION).
+The ButtonPoint product mainline is [ButtonPoint's `main` branch](https://github.com/cherwinyu/ButtonPoint/tree/main). For ordinary feedback, use [ButtonPoint Issues](https://github.com/cherwinyu/ButtonPoint/issues). Build check results are available under [Actions](https://github.com/cherwinyu/ButtonPoint/actions). [Upstream MoteDeck releases](https://github.com/HZDavy/MoteDeck/releases) serve the upstream product. The Windows source version is in [VERSION](apps/windows/rc003/src/motedeck/VERSION).
 
 ## Contributors
 
@@ -75,7 +75,7 @@ The implementation for Xiaomi Bluetooth Remote 2 (RC001), and model detection fo
 
 The kernel driver used for driver-level injection is the third-party project [Interception](https://github.com/oblitum/Interception) (author [oblitum / Francisco Lopes](https://github.com/oblitum)). This project uses the unmodified `interception.dll` and `install-interception.exe` from the official release package (the official installer installs the original driver), under LGPL-3.0 for non-commercial use. License and verification details are in the [third-party notices](THIRD_PARTY_NOTICES.md).
 
-Another optional driver-level injection backend is the third-party virtual HID driver [WinUHid](https://github.com/cgutman/WinUHid) (author [cgutman / Cameron Gutman](https://github.com/cgutman), MIT license). It turns reported keys into a real HID device, so long presses, chorded keys, and some programs that do not accept `SendInput` can work. Upstream publishes source only. The public development build uses `SendInput` by default and omits the optional WinUHid package. If an imported configuration selects WinUHid explicitly and ClickPilot reports it unavailable, choose `SendInput` in Settings.
+Another optional driver-level injection backend is the third-party virtual HID driver [WinUHid](https://github.com/cgutman/WinUHid) (author [cgutman / Cameron Gutman](https://github.com/cgutman), MIT license). It turns reported keys into a real HID device, so long presses, chorded keys, and some programs that do not accept `SendInput` can work. Upstream publishes source only. The public development build uses `SendInput` by default and omits the optional WinUHid package. If an imported configuration selects WinUHid explicitly and ButtonPoint reports it unavailable, choose `SendInput` in Settings.
 
 “Restore playback during voice input” references only the eligibility policy in [wetype-audio-guard](https://github.com/epanodos/wetype-audio-guard) at commit `128b90ca7beb6bbee1ff9b7495f0afef9a6255c3` (MIT, Copyright (c) 2026 epanodos). That commit's `Guard.ps1` and `CoreAudio.cs` cover only Chrome/Edge and poll every 100 ms. This repository neither bundles nor runs those scripts. The implementation is independent event-driven code. The full license is in the [third-party notices](THIRD_PARTY_NOTICES.md). The project itself remains GPL-3.0-only.
 
@@ -91,4 +91,4 @@ Another optional driver-level injection backend is the third-party virtual HID d
   </tr>
 </table>
 
-Element navigation on the Buttons and Voice pages shares a source with the independent upstream project [`ZSTDJan/orthofocus`](https://github.com/ZSTDJan/orthofocus) (GPL-3.0-only). ClickPilot includes the navigation code needed by its Windows client. Thanks to the upstream maintainers.
+Element navigation on the Buttons and Voice pages shares a source with the independent upstream project [`ZSTDJan/orthofocus`](https://github.com/ZSTDJan/orthofocus) (GPL-3.0-only). ButtonPoint includes the navigation code needed by its Windows client. Thanks to the upstream maintainers.

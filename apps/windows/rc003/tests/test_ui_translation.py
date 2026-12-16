@@ -94,7 +94,7 @@ assert label("voiceDiagnosticSummaryButton") == "Diagnostic summary"
 summary = controller.voiceDiagnosticSummary().splitlines()
 assert len(summary) == 5, summary
 for prefix, line in zip(
-    ("ClickPilot version ", "Remote ", "Current voice mode ", "Output type ", "Last voice session "),
+    ("ButtonPoint version ", "Remote ", "Current voice mode ", "Output type ", "Last voice session "),
     summary,
 ):
     assert line.startswith(prefix) and line.isascii(), line
@@ -149,7 +149,7 @@ if os.environ["PROBE_LANGUAGE_PASS"] == "second":
     assert engine.uiLanguage() == "zh-CN"
     assert label("settingsPageTitle") == "设置"
     assert label("voiceDiagnosticSummaryButton") == "诊断摘要"
-    assert controller.voiceDiagnosticSummary().startswith("ClickPilot 版本 ")
+    assert controller.voiceDiagnosticSummary().startswith("ButtonPoint 版本 ")
     # Remove only the file created for this unique test application name.
     preference = Path(QStandardPaths.writableLocation(QStandardPaths.AppConfigLocation)) / "ui.ini"
     assert preference.parent.name == app.applicationName()
@@ -160,7 +160,7 @@ mouse_controller.shutdown()
 m._shutdown_diagnostics_workers()
 app.removeTranslator(translator)
 '''
-        with tempfile.TemporaryDirectory(prefix="ClickPilotLanguage-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="ButtonPointLanguage-") as temporary:
             for style, phase in (("Basic", "first"), ("FluentWinUI3", "second")):
                 with self.subTest(style=style, phase=phase):
                     env = dict(
@@ -205,7 +205,7 @@ class EnglishTranslatorUnitTests(unittest.TestCase):
 
     def test_exact_messages_and_device_template_groups_are_translated(self):
         translate = self._translator.translate
-        self.assertEqual(translate("", "打开ClickPilot"), "Open ClickPilot")
+        self.assertEqual(translate("", "打开ButtonPoint"), "Open ButtonPoint")
         self.assertEqual(
             translate("", "Grok 回车，否则 Ctrl+Enter"),
             "Enter in Grok Bot, otherwise Ctrl+Enter",
@@ -241,7 +241,7 @@ class EnglishTranslatorUnitTests(unittest.TestCase):
     def test_non_english_language_keeps_the_source_text(self):
         self._engine._language = "zh-CN"
         try:
-            source = "打开ClickPilot"
+            source = "打开ButtonPoint"
             self.assertEqual(self._translator.translate("", source), source)
         finally:
             self._engine._language = "en-US"

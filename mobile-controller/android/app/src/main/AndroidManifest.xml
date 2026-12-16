@@ -16,7 +16,7 @@
         android:icon="@drawable/ic_launcher"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/legacy_backup_rules"
-        android:label="${clickPilotLabel}"
+        android:label="${buttonPointLabel}"
         android:theme="@style/AppTheme"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"

@@ -151,7 +151,7 @@ from . import (
 # Use shipped documentation until the development repository has a public URL.
 def _documentation_path(relative: str) -> str:
     if getattr(sys, "_MEIPASS", None):
-        return str(Path(sys._MEIPASS) / "clickpilot_docs" / relative)
+        return str(Path(sys._MEIPASS) / "buttonpoint_docs" / relative)
     for parent in Path(__file__).resolve().parents:
         if (parent / "LICENSE.md").is_file() and (parent / "apps/windows/rc003/README.md").is_file():
             return str(parent / relative)
@@ -1119,7 +1119,7 @@ def _attach_phone_desktop(app, root_window, controller, skin_controller=None):
         owner = PhoneDesktop(config.config_root(), skin_controller=skin_controller, appearance=appearance)
         signal.connect(owner.open)
         # Retain this exact process owner while any native shutdown is pending.
-        app._clickpilot_phone_desktop = owner
+        app._buttonpoint_phone_desktop = owner
         root_window.setProperty("phoneControllerAvailable", True)
         QTimer.singleShot(0, owner.start_configured)
         return owner
@@ -1208,7 +1208,7 @@ def run_settings_window(
     lifecycle_timer = None
 
     def update_application_icon() -> None:
-        # Title bar and taskbar use ClickPilot artwork in the taskbar theme.
+        # Title bar and taskbar use ButtonPoint artwork in the taskbar theme.
         path = resources.find_window_icon()
         if path is not None:
             _apply_application_icon(app, root_window, QIcon, path)

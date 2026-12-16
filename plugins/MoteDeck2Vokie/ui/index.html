@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClickPilot</title>
+<title>ButtonPoint</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -347,10 +347,10 @@
           <path fill="url(#mdPillBody)" fill-rule="evenodd" d="M12 4.125A3.375 3.375 0 0 1 15.375 7.5V16.5A3.375 3.375 0 0 1 8.625 16.5V7.5A3.375 3.375 0 0 1 12 4.125ZM12 6.9375A1.6875 1.6875 0 1 1 12 10.3125A1.6875 1.6875 0 1 1 12 6.9375Z"/>
         </g>
       </svg>
-      <span class="brand-wordmark-text" role="img" aria-label="ClickPilot">ClickPilot</span>
+      <span class="brand-wordmark-text" role="img" aria-label="ButtonPoint">ButtonPoint</span>
     </div>
 
-    <p class="tagline">连接后，受支持的 Vokie 语音模式会自动同步到 ClickPilot 的语音键配置。</p>
+    <p class="tagline">连接后，受支持的 Vokie 语音模式会自动同步到 ButtonPoint 的语音键配置。</p>
 
     <div class="controls">
       <div class="status">
@@ -360,10 +360,10 @@
       <button id="connectButton" class="btn btn-primary" type="button">开启连接</button>
     </div>
 
-    <p class="footnote">连接前请先启动 ClickPilot，并在「语音」页开启插件连接。</p>
+    <p class="footnote">连接前请先启动 ButtonPoint，并在「语音」页开启插件连接。</p>
 
     <section class="map-card" aria-label="语音通路总图">
-        <svg class="map" viewBox="0 0 660 790" role="img" aria-label="ClickPilot 语音通路总图">
+        <svg class="map" viewBox="0 0 660 790" role="img" aria-label="ButtonPoint 语音通路总图">
           <defs>
             <marker id="mmArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
               <path d="M0,0 L8,4 L0,8 Z" style="fill: var(--line)"/>
@@ -391,7 +391,7 @@
           <!-- 左：虚拟声卡通路 -->
           <rect class="box" x="12" y="134" width="164" height="54" rx="10"/>
           <text class="t" x="94" y="155" text-anchor="middle">CABLE Input</text>
-          <text class="s" x="94" y="172" text-anchor="middle">ClickPilot 写入</text>
+          <text class="s" x="94" y="172" text-anchor="middle">ButtonPoint 写入</text>
           <path class="ln" d="M94,188 V214" marker-end="url(#mmArrow)"/>
           <rect class="box" x="12" y="214" width="164" height="54" rx="10"/>
           <text class="t" x="94" y="235" text-anchor="middle">CABLE Output</text>
@@ -447,7 +447,7 @@
           <text class="n" x="12" y="544">连接流程</text>
 
           <rect class="box" x="12" y="572" width="142" height="54" rx="10"/>
-          <text class="t" x="83" y="596" text-anchor="middle">ClickPilot</text>
+          <text class="t" x="83" y="596" text-anchor="middle">ButtonPoint</text>
           <text class="s" x="83" y="613" text-anchor="middle">开启插件连接</text>
           <path class="ln" d="M154,599 H176" marker-end="url(#mmArrow)"/>
 
@@ -474,17 +474,17 @@
           <path class="ln ln-on dash" d="M162,724 H206" marker-end="url(#mmArrowOn)"/>
           <text class="n" x="184" y="714" text-anchor="middle">同步</text>
           <rect class="box-on" x="206" y="700" width="196" height="48" rx="10"/>
-          <text class="t" x="304" y="720" text-anchor="middle">ClickPilot 语音键配置</text>
+          <text class="t" x="304" y="720" text-anchor="middle">ButtonPoint 语音键配置</text>
           <text class="s" x="304" y="737" text-anchor="middle">长按唤起对应模式</text>
 
           <text class="n" x="12" y="776">短按只切模式，不惊动 Vokie；长按才开会话。</text>
         </svg>
-        <p class="diagram-note">通讯方式：插件与 ClickPilot 通过本机回环 TCP 直连（127.0.0.1 随机端口 + 共享 token），控制指令和遥控器音频都以 JSON 行传输，再由插件推进 Vokie 会话；不开插件时改走虚拟声卡，靠模拟快捷键唤起 Vokie。</p>
+        <p class="diagram-note">通讯方式：插件与 ButtonPoint 通过本机回环 TCP 直连（127.0.0.1 随机端口 + 共享 token），控制指令和遥控器音频都以 JSON 行传输，再由插件推进 Vokie 会话；不开插件时改走虚拟声卡，靠模拟快捷键唤起 Vokie。</p>
     </section>
 
     <section class="about" aria-labelledby="aboutTitle">
-      <h2 class="about-title" id="aboutTitle">关于 ClickPilot</h2>
-      <p class="about-text">ClickPilot 把蓝牙语音遥控器变成电脑上的语音键：不开插件时声音走虚拟声卡，开插件后直连 Vokie。这个插件负责接通两者，并把 Vokie 的语音模式同步到 ClickPilot 的语音键配置。</p>
+      <h2 class="about-title" id="aboutTitle">关于 ButtonPoint</h2>
+      <p class="about-text">ButtonPoint 把蓝牙语音遥控器变成电脑上的语音键：不开插件时声音走虚拟声卡，开插件后直连 Vokie。这个插件负责接通两者，并把 Vokie 的语音模式同步到 ButtonPoint 的语音键配置。</p>
       <p class="about-hint">插件界面不能直接打开浏览器，点任意一项会复制链接，粘贴到浏览器即可。</p>
       <div class="links">
         <button class="link" type="button" data-url="https://github.com/HZDavy/MoteDeck">
@@ -492,7 +492,7 @@
           <span class="link-url">github.com/HZDavy/MoteDeck</span>
         </button>
       </div>
-      <p class="about-author">本插件由 ClickPilot 维护，基于 HZDavy 的公开 MoteDeck2Vokie（GPL-3.0）</p>
+      <p class="about-author">本插件由 ButtonPoint 维护，基于 HZDavy 的公开 MoteDeck2Vokie（GPL-3.0）</p>
     </section>
   </main>
 
@@ -504,8 +504,8 @@
       const connectButton = document.getElementById('connectButton');
 
       const STATUS_TEXT = {
-        waiting: '等待 ClickPilot 启动…',
-        connecting: '正在连接 ClickPilot…',
+        waiting: '等待 ButtonPoint 启动…',
+        connecting: '正在连接 ButtonPoint…',
         error: '连接失败，正在重试…'
       };
 
@@ -537,8 +537,8 @@
         if (connected) {
           dot.classList.add('is-connected');
           text.textContent = ext.appVersion
-            ? '已连接 ' + (ext.app || 'ClickPilot') + ' ' + ext.appVersion
-            : '已连接 ' + (ext.app || 'ClickPilot');
+            ? '已连接 ' + (ext.app || 'ButtonPoint') + ' ' + ext.appVersion
+            : '已连接 ' + (ext.app || 'ButtonPoint');
         } else if (enabled) {
           const status = ext && ext.status;
           if (status === 'error') dot.classList.add('is-error');
@@ -546,7 +546,7 @@
           text.textContent =
             (ext && ext.message) ||
             STATUS_TEXT[status] ||
-            '正在等待 ClickPilot…';
+            '正在等待 ButtonPoint…';
         } else {
           text.textContent = '未连接';
         }

@@ -22,15 +22,15 @@ class ProductIdentityTests(unittest.TestCase):
         version = "1.0.51-candidate.51"
         self.assertEqual(
             product_identity.windows_presentation_label(version),
-            "MoteDeck 1.0.51-candidate.51",
+            "ButtonPoint 1.0.51-candidate.51",
         )
         self.assertEqual(
             product_identity.windows_executable_name(version),
-            "MoteDeck 1.0.51-candidate.51.exe",
+            "ButtonPoint 1.0.51-candidate.51.exe",
         )
         self.assertEqual(
             product_identity.windows_portable_folder_name(version),
-            "MoteDeck 1.0.51-candidate.51",
+            "ButtonPoint 1.0.51-candidate.51",
         )
         self.assertEqual(
             product_identity.windows_fixed_file_version(version),
@@ -42,6 +42,7 @@ class ProductIdentityTests(unittest.TestCase):
         cases = {
             "RemoteMicRC003.exe": "legacy",
             "REMOTEMICRC003.EXE": "legacy",
+            "ButtonPoint 1.0.51-candidate.51.exe": "current",
             "MoteDeck 1.0.51-candidate.51.exe": "current",
             "MIOPENTION 1.0.51-CANDIDATE.51.EXE": "current",
             "MoteDeck 1.0.51.exe": "current",
@@ -133,26 +134,26 @@ class ProductIdentityTests(unittest.TestCase):
         helper = product_identity.windows_hid_helper_version_metadata(
             "1.0.51-candidate.51"
         )
-        self.assertEqual(main["file_description"], "MoteDeck 1.0.51-candidate.51")
-        self.assertEqual(main["original_filename"], "MoteDeck 1.0.51-candidate.51.exe")
+        self.assertEqual(main["file_description"], "ButtonPoint 1.0.51-candidate.51")
+        self.assertEqual(main["original_filename"], "ButtonPoint 1.0.51-candidate.51.exe")
         self.assertEqual(main["internal_name"], "RemoteMicRC003")
-        self.assertEqual(helper["file_description"], "MoteDeck 权限助手")
+        self.assertEqual(helper["file_description"], "ButtonPoint 权限助手")
         self.assertEqual(helper["original_filename"], "RemoteMicRC003HidHelper.exe")
         self.assertTrue(main["prerelease"])
 
     def test_user_visible_name_has_one_runtime_source(self):
-        self.assertEqual(product_identity.DISPLAY_NAME, "ClickPilot")
+        self.assertEqual(product_identity.DISPLAY_NAME, "ButtonPoint")
         self.assertEqual(
             settings_ui._action_to_display(
                 key_mapping.ButtonAction(key_mapping.ActionKind.OPEN_REMOTE_MIC)
             ),
-            "打开ClickPilot",
+            "打开ButtonPoint",
         )
 
         tooltip_default = inspect.signature(
             bridge_tray_windows.BridgeTray
         ).parameters["tooltip"].default
-        self.assertEqual(tooltip_default, "ClickPilot · 小米蓝牙遥控器 2 Pro")
+        self.assertEqual(tooltip_default, "ButtonPoint · 小米蓝牙遥控器 2 Pro")
 
     def test_qml_reads_the_controller_identity_instead_of_copying_the_name(self):
         qml_dir = _RC003_ROOT / "src" / "motedeck" / "qml"

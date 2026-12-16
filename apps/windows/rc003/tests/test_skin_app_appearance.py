@@ -95,15 +95,15 @@ class AppAppearanceStoreTests(unittest.TestCase):
         self.assertEqual(active.hashes, {})
 
     @unittest.skipIf(
-        (Path(__file__).resolve().parents[4] / ".clickpilot-public-source").is_file(), "private sample artwork",
+        (Path(__file__).resolve().parents[4] / ".buttonpoint-public-source").is_file(), "private sample artwork",
     )
     def test_eva08_example_imports_and_restores_program_style(self):
         root = Path(__file__).resolve().parents[4]
-        example = root / "skin-spec/examples/ClickPilot-Skin-EVA-08.clickpilotskin"
+        example = root / "skin-spec/examples/ButtonPoint-Skin-EVA-08.clickpilotskin"
         identity, _ = self.store.install(self.store.prepare(example))
         active, _ = self.store.apply(identity)
         self.assertTrue(active.editorial)
-        self.assertEqual(active.window_title, "ClickPilot · EVA 08")
+        self.assertEqual(active.window_title, "ButtonPoint · EVA 08")
         self.assertEqual(len(active.hashes), 10)
         self.assertEqual(set(active.palettes), {"light", "dark"})
         self.assertEqual(active.hashes["light/app/icon.png"], active.hashes["dark/app/taskbar.png"])
@@ -112,10 +112,10 @@ class AppAppearanceStoreTests(unittest.TestCase):
 
 
     @unittest.skipIf(
-        (Path(__file__).resolve().parents[4] / ".clickpilot-public-source").is_file(), "private sample artwork",
+        (Path(__file__).resolve().parents[4] / ".buttonpoint-public-source").is_file(), "private sample artwork",
     )
     def test_builtin_is_protected_persistent_and_separate_from_import_capacity(self):
-        example = Path(__file__).resolve().parents[4] / "skin-spec/examples/ClickPilot-Skin-EVA-08.clickpilotskin"
+        example = Path(__file__).resolve().parents[4] / "skin-spec/examples/ButtonPoint-Skin-EVA-08.clickpilotskin"
         self.store.contract.budget["installedSkins"] = 1
         custom = self.package("EVA 08", "My custom skin")
         custom_id, _ = self.store.install(self.store.prepare(custom))
@@ -146,22 +146,22 @@ class AppAppearanceStoreTests(unittest.TestCase):
         reopened = SkinStore(self.store.root)
         active, _, error = reopened.start()
         self.assertIsNone(error)
-        self.assertEqual((active.skin_id, active.window_title), (EVA08_ID, "ClickPilot · EVA 08"))
+        self.assertEqual((active.skin_id, active.window_title), (EVA08_ID, "ButtonPoint · EVA 08"))
         restored, state = reopened.apply("")
         self.assertFalse(restored.skin_id)
         self.assertIn(EVA08_ID, state["skins"])
 
     @unittest.skipIf(
-        (Path(__file__).resolve().parents[4] / ".clickpilot-public-source").is_file(), "private sample artwork",
+        (Path(__file__).resolve().parents[4] / ".buttonpoint-public-source").is_file(), "private sample artwork",
     )
     def test_asuka_builtin_installs_applies_and_is_protected(self):
-        example = Path(__file__).resolve().parents[4] / "skin-spec/examples/ClickPilot-Skin-Asuka-EVA02.clickpilotskin"
+        example = Path(__file__).resolve().parents[4] / "skin-spec/examples/ButtonPoint-Skin-Asuka-EVA02.clickpilotskin"
         self.assertEqual(set(BUILTIN_SKINS), {EVA08_ID, ASUKA_ID})
         self.store.install_builtin(ASUKA_ID, example)
         state = self.store._read_state()
         self.assertEqual(state["skins"][ASUKA_ID]["name"], ASUKA_NAME)
         active, _ = self.store.apply(ASUKA_ID)
-        self.assertEqual(active.window_title, "ClickPilot · EVA-02 · 明日香")
+        self.assertEqual(active.window_title, "ButtonPoint · EVA-02 · 明日香")
         self.assertEqual(set(active.palettes), {"light", "dark"})
         # both themes carry a window background; the device photo keeps the stock geometry
         for theme in ("light", "dark"):

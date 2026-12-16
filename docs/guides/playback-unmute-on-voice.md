@@ -8,7 +8,7 @@ Use the [playback-restoration component](../../apps/windows/rc003/src/motedeck/p
 
 The setting is Restore playback during voice input. Its top-level configuration field is `playback_unmute_on_voice`. New configurations and configurations missing the field use `true`; an explicitly saved `false` remains disabled and is not re-enabled at startup. It is not part of per-device `CONFIG_FIELDS`; all saved devices share it. The switch represents a preference, not component health or the outcome of a particular restoration attempt. Missing, modified, or unloadable components produce warnings; the interface must not present a checked switch as proof of success.
 
-Writes are permitted only after ClickPilot actually delivers WeType's hold-to-talk hotkey:
+Writes are permitted only after ButtonPoint actually delivers WeType's hold-to-talk hotkey:
 
 1. After physical press, obtain a playback baseline and register callbacks concurrently. Voice retains the configured long-press classification and existing buffering timings, including the 50 ms settle and 300 ms release tail.
 2. If subscription is incomplete when classification ends, send the hotkey on its original schedule. Do not call `SetMute` in this round and do not wait.
@@ -24,7 +24,7 @@ Windows callbacks trigger playback restoration. The post-restoration recheck is 
 
 For built-in applications and process filenames, see the [source](../../apps/windows/rc003/src/motedeck/playback_unmute_apps.py). During an on-site speaker-output reproduction, Windows Mixer identified `WWMApp.exe` as the process actually producing WeCom meeting audio. New entries were based on developer documentation, package manifests, and installed filenames; actual playback-session ownership and restoration results still require verification. See allowlist QA for scenario-specific methods and sources.
 
-Voice → Manage allowlist displays built-in entries and allows adding/removing custom entries. Enter filenames ending in `.exe`, such as `my-player.exe`. Matching is case-insensitive and supports Chinese filenames. Custom entries are stored in `playback_unmute_custom_processes` in the local ClickPilot configuration and apply to all remotes. Added entries take effect from the next hold-to-talk baseline. After removal, subsequent pre-unmute configuration reads exclude the entry. Built-in entries are read-only in the dialog. Shared hosts such as `msedgewebview2.exe` require identification of the actual owning application.
+Voice → Manage allowlist displays built-in entries and allows adding/removing custom entries. Enter filenames ending in `.exe`, such as `my-player.exe`. Matching is case-insensitive and supports Chinese filenames. Custom entries are stored in `playback_unmute_custom_processes` in the local ButtonPoint configuration and apply to all remotes. Added entries take effect from the next hold-to-talk baseline. After removal, subsequent pre-unmute configuration reads exclude the entry. Built-in entries are read-only in the dialog. Shared hosts such as `msedgewebview2.exe` require identification of the actual owning application.
 
 Zero latency is not guaranteed, and a user muting playback again during the observation window cannot be ruled out. Restored meeting audio may play aloud through speakers.
 
@@ -84,7 +84,7 @@ Installer and portable packages include compiled artifacts and the complete lice
 
 ## 8. Verification status
 
-On-site Windows logs recorded a playback-listener initialization failure. After repair, automated tests loaded the actual DLL on Windows and passed simulated events. An on-site read-only check also registered a playback listener for `WWMApp.exe`, received the mute notification after input-method startup, and unregistered successfully. After restarting ClickPilot 0.4.2, an on-site hold of the remote's microphone button produced a successful-restoration runtime log, and Mixer subsequently showed WeCom meeting playback unmuted. Actual listening results were confirmed by the user.
+On-site Windows logs recorded a playback-listener initialization failure. After repair, automated tests loaded the actual DLL on Windows and passed simulated events. An on-site read-only check also registered a playback listener for `WWMApp.exe`, received the mute notification after input-method startup, and unregistered successfully. After restarting ButtonPoint 0.4.2, an on-site hold of the remote's microphone button produced a successful-restoration runtime log, and Mixer subsequently showed WeCom meeting playback unmuted. Actual listening results were confirmed by the user.
 
 In later retesting, some voice-hotkey deliveries left the playback listener without permission to restore, keeping WeCom meeting audio muted for about 2.3–3.1 seconds. In 0.4.3, when a single gesture transfers from the audio-start event to the physical button, current playback-restoration ownership transfers to that button while retaining the baseline captured before hotkey delivery. If the button is already released at takeover, that listener closes. Simulated checks cover both cases.
 

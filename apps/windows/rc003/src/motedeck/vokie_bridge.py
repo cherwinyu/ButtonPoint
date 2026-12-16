@@ -1,10 +1,10 @@
-"""Loopback bridge that lets the Vokie plugin hand its voice modes to ClickPilot.
+"""Loopback bridge that lets the Vokie plugin hand its voice modes to ButtonPoint.
 
-ClickPilot is the server here: the settings window asks for a connection, this
+ButtonPoint is the server here: the settings window asks for a connection, this
 module listens on 127.0.0.1 with an ephemeral port and drops a tiny discovery
 file into the configuration root.  The Vokie plugin worker reads that file,
 opens a plain TCP socket and speaks newline-delimited JSON.  Keeping the
-transport that small means the plugin needs no native code, and ClickPilot keeps
+transport that small means the plugin needs no native code, and ButtonPoint keeps
 owning the port and the shared token.
 """
 

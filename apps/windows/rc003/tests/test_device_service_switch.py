@@ -17,7 +17,7 @@ _SETUP = _THREE_PAGE_LAYOUT_PROBE_SCRIPT.split(
     """app = QGuiApplication.instance() or QGuiApplication([])
 from PySide6.QtCore import QStandardPaths
 QStandardPaths.setTestModeEnabled(True)
-app.setOrganizationName("ClickPilotTests")
+app.setOrganizationName("ButtonPointTests")
 app.setApplicationName(os.path.basename(os.environ["LOCALAPPDATA"]))
 from PySide6.QtGui import QFontDatabase
 for font in ("segoeui.ttf", "msyh.ttc", "SegoeIcons.ttf", "segmdl2.ttf"):

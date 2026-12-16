@@ -31,7 +31,7 @@ def desktop_text():
 
     command = [sys.executable, "-m", "motedeck", "--background"]
     return (
-        "[Desktop Entry]\nType=Application\nName=ClickPilot\nExec="
+        "[Desktop Entry]\nType=Application\nName=ButtonPoint\nExec="
         + " ".join(map(quote, command))
         + "\nTerminal=false\n"
         + _MARKER

@@ -30,7 +30,7 @@
     <string name="voice_busy">Another dictation is active on the computer. Try again later.</string>
     <string name="voice_route">Check the input method and virtual microphone on the computer.</string>
     <string name="voice_focus">Focus changed on the computer. Select the text field again.</string>
-    <string name="voice_profile">In ClickPilot on the computer, select the WeType hold-to-talk remote profile.</string>
+    <string name="voice_profile">In ButtonPoint on the computer, select the WeType hold-to-talk remote profile.</string>
     <string name="voice_cancel_done">Dictation canceled.</string>
     <string name="voice_limit">Dictation is limited to 60 seconds. Continue in a new segment.</string>
     <string name="voice_cleanup">The computer is still releasing voice input. End dictation there first.</string>
@@ -101,7 +101,7 @@
     <string name="replace_paired">Change paired computer</string>
     <string name="remove_saved">Remove from this phone</string>
     <string name="connection_feedback">Connection and feedback</string>
-    <string name="connection_help">Approve the first connection on the computer. Dictation uses its current ClickPilot WeType hold-to-talk profile.</string>
+    <string name="connection_help">Approve the first connection on the computer. Dictation uses its current ButtonPoint WeType hold-to-talk profile.</string>
     <string name="system_pairing">Open Bluetooth settings</string>
     <string name="app_permissions">App permission settings</string>
     <string name="computer_mappings">Computer key mappings / restore defaults</string>
@@ -173,7 +173,7 @@
     <string name="connect_timeout">The computer did not respond. Check its phone receiver, then retry.</string>
     <string name="connect_io_error">Bluetooth connection lost. Check the computer’s phone receiver, then reconnect.</string>
     <string name="connect_queue_full">The send queue filled up. Reconnect to resume control.</string>
-    <string name="debug_app_name">ClickPilot Mobile (Test)</string>
+    <string name="debug_app_name">ButtonPoint Mobile (Test)</string>
     <string name="nav_pad">Pad</string>
     <string name="nav_keys">@string/library</string>
     <string name="nav_devices">PCs</string>

@@ -144,7 +144,7 @@ class PhoneDictation:
                 # HostStatus is read by the Qt GUI. Device enumeration belongs
                 # on a worker, never under a GUI or RFCOMM lock.
                 self._refresh_at = float("inf")
-                threading.Thread(target=self.refresh, name="ClickPilot-phone-routes", daemon=True).start()
+                threading.Thread(target=self.refresh, name="ButtonPoint-phone-routes", daemon=True).start()
             return self._available
 
     def refresh(self):
@@ -209,7 +209,7 @@ class _DictationJob:
         self.buffer = bytearray()
         self.recording = self.cleanup_pending = False
         self.capture_started = False
-        self.thread = threading.Thread(target=self._run, name="ClickPilot-phone-dictation", daemon=True)
+        self.thread = threading.Thread(target=self._run, name="ButtonPoint-phone-dictation", daemon=True)
 
     def allowed(self):
         return not self.cancelled.is_set() and self.admitted()

@@ -891,7 +891,7 @@ ApplicationWindow {
                 sourceSize.height: height * Screen.devicePixelRatio
                 smooth: true
                 fillMode: Image.PreserveAspectFit
-                Accessible.name: qsTr("ClickPilot 标记，瘫坐工作椅剪影")
+                Accessible.name: qsTr("ButtonPoint 标记，瘫坐工作椅剪影")
             }
             SkinLayer {
                 id: sidebarAppMark
@@ -1027,7 +1027,7 @@ ApplicationWindow {
                 }
 
                 // 品牌字标（矢量），尺寸与配色沿用原标题文字
-                ClickPilotWordmark {
+                ButtonPointWordmark {
                     objectName: "titleWordmark"
                     id: titleWordmark
                     anchors.left: parent.left
@@ -1035,7 +1035,7 @@ ApplicationWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     markHeight: 10.5
                     color: window.tokens.textSecondary
-                    labelText: window.skinWindowTitle || "ClickPilot"
+                    labelText: window.skinWindowTitle || "ButtonPoint"
                     maximumLabelWidth: Math.min(340, Math.max(0, titleBar.width - windowControls.width - 70))
                     markSource: window.tokens.imageAsset("app/icon").source || "assets/brand-mark.svg"
                     artTokens: window.tokens

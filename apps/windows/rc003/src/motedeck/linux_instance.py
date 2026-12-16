@@ -19,7 +19,7 @@ def runtime_dir():
     target.mkdir(mode=0o700, exist_ok=True)
     st = target.lstat()
     if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o077:
-        raise PermissionError("unsafe ClickPilot runtime directory")
+        raise PermissionError("unsafe ButtonPoint runtime directory")
     return target
 
 

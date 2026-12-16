@@ -1,4 +1,4 @@
-"""Mock-only regression coverage for private ClickPilot icon updates."""
+"""Mock-only regression coverage for private ButtonPoint icon updates."""
 
 from __future__ import annotations
 

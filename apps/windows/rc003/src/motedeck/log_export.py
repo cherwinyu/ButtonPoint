@@ -27,7 +27,7 @@ class ExportResult:
 
 
 def default_filename() -> str:
-    return datetime.now().strftime('ClickPilot-logs-%Y%m%d-%H%M%S.zip')
+    return datetime.now().strftime('ButtonPoint-logs-%Y%m%d-%H%M%S.zip')
 
 
 _DESKTOP_RUN_MARKER = re.compile(r'^desktop-run-s[0-9]+\.json$')
@@ -148,7 +148,7 @@ def export_logs(destination: Path, *, root: Path | None = None,
                         exported_at=datetime.now().astimezone().isoformat(),
                         snapshot='bounded_live_files_not_atomic', files=records,
                         includes_configuration=False, includes_recordings=False)
-        with tempfile.NamedTemporaryFile(prefix='.clickpilot-logs-', suffix='.tmp',
+        with tempfile.NamedTemporaryFile(prefix='.buttonpoint-logs-', suffix='.tmp',
                                          dir=destination.parent, delete=False) as output:
             temporary = Path(output.name)
         with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=3) as archive:

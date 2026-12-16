@@ -44,7 +44,7 @@ class BluetoothClient internal constructor(
         private const val MAX_FRAME = 8192
         private const val MAX_PCM = 1920
         private const val MOTION_INTERVAL_MS = 25L
-        private const val LINK_LOG = "ClickPilotRecovery"
+        private const val LINK_LOG = "ButtonPointRecovery"
         internal const val VOICE_FINISH_TIMEOUT_MS = 90_000L
         internal const val VOICE_SEND_TIMEOUT_MS = 1_500L
         internal const val STREAMING_MODE = "streaming_v2"
@@ -539,9 +539,9 @@ class BluetoothClient internal constructor(
                             if (terminalStage != null) terminalTiming?.mark(terminalStage, 1, 0, writeStartedAt, writeFinishedAt)
                             if (qaVoiceWrite) {
                                 when (packet.optString("type")) {
-                                    "voice_end" -> android.util.Log.i("ClickPilotRealtimeQA",
+                                    "voice_end" -> android.util.Log.i("ButtonPointRealtimeQA",
                                         "last_data_sent_ns=" + c.fixedQaLastDataAt + " end_sent_ns=$writeFinishedAt")
-                                    "voice_cancel" -> android.util.Log.i("ClickPilotRealtimeQA", "cancel_sent_ns=$writeFinishedAt")
+                                    "voice_cancel" -> android.util.Log.i("ButtonPointRealtimeQA", "cancel_sent_ns=$writeFinishedAt")
                                 }
                             }
                             synchronized(lock) {
@@ -549,12 +549,12 @@ class BluetoothClient internal constructor(
                                     val now = writeFinishedAt
                                     when (packet.optString("type")) {
                                         "voice_data" -> {
-                                            if (c.fixedQaLastDataAt == 0L) android.util.Log.i("ClickPilotRealtimeQA", "first_data_sent_ns=$now")
+                                            if (c.fixedQaLastDataAt == 0L) android.util.Log.i("ButtonPointRealtimeQA", "first_data_sent_ns=$now")
                                             val gap = if (c.fixedQaLastDataAt == 0L) 0L else now - c.fixedQaLastDataAt
                                             val elapsed = now - writeStartedAt
                                             if ((gap >= 50_000_000L || elapsed >= 30_000_000L) && c.fixedQaTimingNotices < 8) {
                                                 c.fixedQaTimingNotices++
-                                                android.util.Log.i("ClickPilotRealtimeQA",
+                                                android.util.Log.i("ButtonPointRealtimeQA",
                                                     "data_timing frame=" + packet.getInt("frame_seq") +
                                                         " write_begin_ns=$writeStartedAt write_end_ns=$now gap_ns=$gap")
                                             }
@@ -566,9 +566,9 @@ class BluetoothClient internal constructor(
                                     packet.optString("request") == c.request) c.voiceSendDeadline = 0L
                             }
                             if (BuildConfig.DEBUG && BuildConfig.AXON_POINTER_CANDIDATE &&
-                                android.util.Log.isLoggable("ClickPilotW2", android.util.Log.DEBUG) &&
+                                android.util.Log.isLoggable("ButtonPointW2", android.util.Log.DEBUG) &&
                                 (packet.has("gesture") || packet.optString("type") == "scroll")) {
-                                android.util.Log.d("ClickPilotW2", "sent seq=${packet.optLong("seq")} " +
+                                android.util.Log.d("ButtonPointW2", "sent seq=${packet.optLong("seq")} " +
                                     "gesture=${packet.optLong("gesture")} type=${packet.optString("type")} " +
                                     "x=${packet.optInt("dx")} y=${packet.optInt("dy")}")
                             }
@@ -649,7 +649,7 @@ class BluetoothClient internal constructor(
     }
 
     private fun thread(name: String, block: () -> Unit) {
-        Thread(block, "clickpilot-$name").apply { isDaemon = true; start() }
+        Thread(block, "buttonpoint-$name").apply { isDaemon = true; start() }
     }
     private fun fail(c: Connection, reason: String, error: Exception? = null, deferSocketClose: Boolean = false) {
         synchronized(lock) {
@@ -685,7 +685,7 @@ class BluetoothClient internal constructor(
             v2Ledger = null
             v2FixedQa = false
             if (BuildConfig.AXON_STOP_QA && old != null) {
-                Log.i("ClickPilotStopQa", "gate_closed ns=${SystemClock.elapsedRealtimeNanos()}")
+                Log.i("ButtonPointStopQa", "gate_closed ns=${SystemClock.elapsedRealtimeNanos()}")
             }
         }
         old?.let(::closeSocket)

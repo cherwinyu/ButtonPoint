@@ -152,6 +152,6 @@ android	controls/slider-thumb-disabled	controls/slider-thumb-disabled.png	MainAc
 windows	palette	palette.png	Tokens.qml, host_qt.py	normal	program colors across consumers	PENDING local assertion
 android	palette	palette.png	RemoteStyle.kt, SkinVisuals.kt	normal	program colors across consumers	PENDING local assertion
 windows	app/icon	app/icon.png	main.qml, qt_settings_app.py	normal	window mark and icon	EVA 08 integration (taskbar needs live QA)
-windows	app/title	app/title.png	ClickPilotWordmark.qml	normal	visible title bar	EVA 08 integration (taskbar needs live QA)
+windows	app/title	app/title.png	ButtonPointWordmark.qml	normal	visible title bar	EVA 08 integration (taskbar needs live QA)
 windows	app/taskbar	app/taskbar.png	qt_settings_app.py	normal	Windows taskbar icon	EVA 08 integration (taskbar needs live QA)
 windows	app/badge	app/badge.png	taskbar_art.py	normal	native taskbar overlay	EVA 08 integration (taskbar needs live QA)

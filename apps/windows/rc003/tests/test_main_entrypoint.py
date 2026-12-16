@@ -733,7 +733,7 @@ class DesktopModeRoutingTests(_ArgvRestoringTestCase):
         self.assertEqual(len(notice_calls), 1)
         self.assertEqual(
             notice_calls[0],
-            "ClickPilot已经在启动或运行。\n\n"
+            "ButtonPoint已经在启动或运行。\n\n"
             "请从通知区域打开现有程序。",
         )
 
@@ -1050,7 +1050,7 @@ class DesktopModeRoutingTests(_ArgvRestoringTestCase):
         maintenance.assert_not_called()
         settings_main.assert_not_called()
         self.assertEqual(len(notices), 1)
-        self.assertIn("无法确认 ClickPilot 当前的权限状态", notices[0])
+        self.assertIn("无法确认 ButtonPoint 当前的权限状态", notices[0])
         self.assertNotIn("private detail", notices[0])
 
     def test_frozen_desktop_does_not_start_during_installer_maintenance(self):
@@ -1081,7 +1081,7 @@ class DesktopModeRoutingTests(_ArgvRestoringTestCase):
                 main_module.INSTALLER_MAINTENANCE_ACTIVE_EXIT_CODE,
             )
             settings_main.assert_not_called()
-            self.assertEqual(notices, ["ClickPilot 正在安装或卸载。完成后再打开。"])
+            self.assertEqual(notices, ["ButtonPoint 正在安装或卸载。完成后再打开。"])
 
     def test_elevated_frozen_duplicate_only_activates_the_existing_window(self):
         from motedeck import settings_ui
@@ -2174,7 +2174,7 @@ class ApplicationHandoffTests(unittest.TestCase):
 
         self.assertFalse(main_module._handoff_previous_application())
         self.assertEqual(len(notices), 1)
-        self.assertIn("正在切换 ClickPilot 版本", notices[0])
+        self.assertIn("正在切换 ButtonPoint 版本", notices[0])
 
     def test_timeout_message_does_not_claim_the_old_copy_exited_when_cleanup_fails(self):
         notices = []

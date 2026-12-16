@@ -1,6 +1,6 @@
 """Maintainer rebuild of the audited playback-unmute AMD64 DLL.
 
-This is not an end-user step. Launching ClickPilot does not download a
+This is not an end-user step. Launching ButtonPoint does not download a
 compiler and does not compile this component. The script cross-builds the
 in-repo C source twice with llvm-mingw 20261104 and refuses to install
 unless the two outputs are byte-identical.

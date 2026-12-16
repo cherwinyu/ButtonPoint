@@ -235,7 +235,7 @@ def author_asset(name: str, folder: str) -> Path:
 
 def has_example_template() -> bool:
     try:
-        author_asset("ClickPilot-Skin-EVA-08-Dual.clickpilotskin", "examples")
+        author_asset("ButtonPoint-Skin-EVA-08-Dual.clickpilotskin", "examples")
     except SkinError:
         return False
     return True
@@ -261,10 +261,10 @@ def export_template(output: Path, options: dict, scratch: Path) -> dict:
         raise ValueError("Choose light, dark, or both themes.")
     example = options["example"] == "eva08"
     if example:
-        samples = [author_asset("ClickPilot-Skin-EVA-08-Dual.clickpilotskin", "examples")]
+        samples = [author_asset("ButtonPoint-Skin-EVA-08-Dual.clickpilotskin", "examples")]
     else:
         samples = [
-            author_asset(f"ClickPilot-Skin-Template-{platform.title()}.zip", "bundled")
+            author_asset(f"ButtonPoint-Skin-Template-{platform.title()}.zip", "bundled")
             for platform in platforms
         ]
     selected = {

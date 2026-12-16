@@ -1,4 +1,4 @@
-"""Remote PCM owner and adapter to ClickPilot's normal paced CABLE delivery."""
+"""Remote PCM owner and adapter to ButtonPoint's normal paced CABLE delivery."""
 from __future__ import annotations
 
 import array

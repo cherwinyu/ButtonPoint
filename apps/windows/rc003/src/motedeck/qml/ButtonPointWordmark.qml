@@ -1,13 +1,13 @@
 import QtQuick
 
-// ClickPilot 标题字标：小铜印 + 文字，随主题换色，适合标题栏矮高度。
+// ButtonPoint 标题字标：小铜印 + 文字，随主题换色，适合标题栏矮高度。
 Item {
     id: root
 
     property real markHeight: 12
     property color color: "#1A1916"
     property alias markSource: mark.source
-    property string labelText: "ClickPilot"
+    property string labelText: "ButtonPoint"
     property real maximumLabelWidth: label.implicitWidth
     property var artTokens: null
     property bool useTitleArt: false

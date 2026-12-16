@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import OvbRc003Settings 1.0
 
-// 关于：ClickPilot 标识、版本、项目说明和许可证。
+// 关于：ButtonPoint 标识、版本、项目说明和许可证。
 SettingsDialog {
     id: root
     objectName: "aboutDialog"
@@ -93,7 +93,7 @@ SettingsDialog {
                 Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 24
-                    ClickPilotWordmark {
+                    ButtonPointWordmark {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         markHeight: 14
@@ -125,7 +125,7 @@ SettingsDialog {
             LinkRow {
                 objectName: "aboutWebsiteLink"
                 label: qsTr("项目说明")
-                value: "ClickPilot"
+                value: "ButtonPoint"
                 onClicked: SettingsController.openWebsite()
             }
             LinkRow {

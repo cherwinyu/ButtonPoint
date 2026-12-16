@@ -1,4 +1,4 @@
-"""ClickPilot's passive, process-owned mobile-controller lifecycle."""
+"""ButtonPoint's passive, process-owned mobile-controller lifecycle."""
 from __future__ import annotations
 
 import ctypes
@@ -407,7 +407,7 @@ class PhoneHost:
 
     def _spawn(self, fn, *args):
         # Caller holds _lock; a worker cannot publish state until installed.
-        worker = threading.Thread(target=fn, args=args, name="ClickPilot-phone-host",
+        worker = threading.Thread(target=fn, args=args, name="ButtonPoint-phone-host",
                                   daemon=False)
         self._worker = worker
         try:

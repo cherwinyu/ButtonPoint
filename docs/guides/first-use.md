@@ -1,8 +1,8 @@
-# First use of ClickPilot
+# First use of ButtonPoint
 
-Open ClickPilot Settings using the [Windows source-run guide](run-from-source.md).
+Open ButtonPoint Settings using the [Windows source-run guide](run-from-source.md).
 
-1. After pairing in Windows, [select the remote](../../apps/windows/rc003/README.md#2-select-a-device-in-clickpilot) on ClickPilot's Devices page. Once connected, press a direction button to confirm input.
+1. After pairing in Windows, [select the remote](../../apps/windows/rc003/README.md#2-select-a-device-in-buttonpoint) on ButtonPoint's Devices page. Once connected, press a direction button to confirm input.
 2. On the Buttons page, [configure actions](../../apps/windows/rc003/README.md#3-configure-buttons) for single presses, double presses, or long presses. When using Mousemaster, see [actual D-pad actions](private-mouse-control.md#actual-d-pad-actions).
 3. On the Voice page, [configure voice input](../../apps/windows/rc003/README.md#4-configure-voice). When using VB-CABLE, select `CABLE Input` for application output and `CABLE Output` for the input method's microphone. Vokie users can also configure a direct connection using the [private plugin instructions](../../plugins/MoteDeck2Vokie/PRIVATE-INTEGRATION.md).
 

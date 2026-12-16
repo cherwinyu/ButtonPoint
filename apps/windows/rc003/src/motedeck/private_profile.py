@@ -116,7 +116,7 @@ def _copy_missing_file(source: Path, destination: Path) -> None:
 def _publish_missing_file(destination: Path, data: bytes) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     assert_no_links(destination.parent)
-    fd, temporary_name = tempfile.mkstemp(prefix=".clickpilot-copy-", dir=destination.parent)
+    fd, temporary_name = tempfile.mkstemp(prefix=".buttonpoint-copy-", dir=destination.parent)
     temporary = Path(temporary_name)
     try:
         with os.fdopen(fd, "wb") as stream:

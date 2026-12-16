@@ -381,7 +381,7 @@ class SkinImporterTest {
     }
 
     @Test fun officialAndroidTemplateCoversEveryPublicSlotForBothThemes() {
-        val path = "skin-spec/ClickPilot-Skin-Template-Android.zip"
+        val path = "skin-spec/ButtonPoint-Skin-Template-Android.zip"
         val folder = temp.newFolder()
         val packageResult = application.assets.open(path).use { importer.prepare(it, folder) }
         val allExpected = listOf("light", "dark").flatMap { theme -> contract.slots.keys.filterNot { it == "palette.png" }.map { "$theme/$it" } }
@@ -393,7 +393,7 @@ class SkinImporterTest {
         val store = SkinRepository(application, temp.newFolder())
         store.start(systemDark = false)
         val file = temp.newFile("Android.zip")
-        application.assets.open("skin-spec/ClickPilot-Skin-Template-Android.zip").use { input ->
+        application.assets.open("skin-spec/ButtonPoint-Skin-Template-Android.zip").use { input ->
             file.outputStream().use { output -> input.copyTo(output) }
         }
         val installed = store.install(store.prepareImport(Uri.fromFile(file)))

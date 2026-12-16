@@ -1,4 +1,4 @@
-"""Bounded semantic Windows actions using ClickPilot's existing input backend."""
+"""Bounded semantic Windows actions using ButtonPoint's existing input backend."""
 from __future__ import annotations
 
 import importlib

@@ -179,7 +179,7 @@ class SupervisorTests(unittest.TestCase):
                 launch_bridge_on_app_start=False,
             )
         )
-        # The option starts Mousemaster with ClickPilot only. Source and the
+        # The option starts Mousemaster with ButtonPoint only. Source and the
         # saved settings file must not register Windows boot autostart.
         self.assertNotIn("launch_bridge_on_app_start", data)
         # Compose boot-autostart needles at runtime so this test file itself

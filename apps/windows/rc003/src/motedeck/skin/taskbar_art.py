@@ -39,7 +39,7 @@ class TaskbarSkinBadge(QAbstractNativeEventFilter):
         if path is not None:
             try:
                 if self._temporary is None:
-                    self._temporary = TemporaryDirectory(prefix="clickpilot-taskbar-badge-")
+                    self._temporary = TemporaryDirectory(prefix="buttonpoint-taskbar-badge-")
                 ico = Path(self._temporary.name) / "badge.ico"
                 with Image.open(path, formats=("PNG",)) as artwork:
                     artwork.convert("RGBA").save(ico, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])

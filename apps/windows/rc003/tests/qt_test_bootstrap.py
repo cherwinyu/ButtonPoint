@@ -5,8 +5,8 @@ on POSIX. It neither provides Win32 APIs nor emulates a Windows desktop; tests
 must explicitly mock each native service they do not exercise.
 """
 QT_TEST_BOOTSTRAP = '''import ctypes, sys, os, tempfile
-os.environ["XDG_CACHE_HOME"] = os.path.join(tempfile.gettempdir(), "clickpilot-qt-test-cache")
-os.environ["XDG_CONFIG_HOME"] = os.environ.get("LOCALAPPDATA", os.path.join(tempfile.gettempdir(), "clickpilot-qt-test-config"))
+os.environ["XDG_CACHE_HOME"] = os.path.join(tempfile.gettempdir(), "buttonpoint-qt-test-cache")
+os.environ["XDG_CONFIG_HOME"] = os.environ.get("LOCALAPPDATA", os.path.join(tempfile.gettempdir(), "buttonpoint-qt-test-config"))
 os.makedirs(os.environ["XDG_CONFIG_HOME"], exist_ok=True)
 os.makedirs(os.environ["XDG_CACHE_HOME"], exist_ok=True)
 if sys.platform != "win32" and not hasattr(ctypes, "WINFUNCTYPE"):

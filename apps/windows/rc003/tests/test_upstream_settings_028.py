@@ -1,4 +1,4 @@
-"""ClickPilot regressions for the selectively integrated MoteDeck 0.2.8 UI fixes."""
+"""ButtonPoint regressions for the selectively integrated MoteDeck 0.2.8 UI fixes."""
 import unittest
 from types import SimpleNamespace
 from unittest import mock

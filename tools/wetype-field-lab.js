@@ -51,7 +51,7 @@ function createFieldLabRecording(scenario, editors, now) {
     get count() { return events.length; },
     serialize() {
       return JSON.stringify({
-        schema: "clickpilot-wetype-field-lab-v1",
+        schema: "buttonpoint-wetype-field-lab-v1",
         evidence: "browser-observation-only",
         clock: "performance.now-relative-ms",
         scenario,

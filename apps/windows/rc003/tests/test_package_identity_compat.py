@@ -67,7 +67,7 @@ for requested_name,module in zip(requested,modules):
         for package in ('motedeck','ovb_rc003'):
             result = self.run_python('-m', package, '--help', timeout=15)
             self.assertEqual(result.returncode,0,result.stderr)
-            self.assertIn('ClickPilot',result.stdout)
+            self.assertIn('ButtonPoint',result.stdout)
 
     def test_qt_import_remains_lazy_under_both_names(self):
         self.run_code('''import ctypes,sys

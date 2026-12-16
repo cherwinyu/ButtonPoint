@@ -1,4 +1,4 @@
-# ClickPilot Mobile Android test build
+# ButtonPoint Mobile Android test build
 
 Using JDK 17, Android SDK Platform 35, and Build Tools 35.0.0, run the following in this directory with the repository's Gradle Wrapper:
 

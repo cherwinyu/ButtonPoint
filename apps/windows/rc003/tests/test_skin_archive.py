@@ -122,7 +122,7 @@ class SharedSkinArchiveTests(unittest.TestCase):
             self.assertFalse(output.exists())
 
     @unittest.skipIf(
-        (Path(__file__).resolve().parents[4] / ".clickpilot-public-source").is_file(), "private sample artwork",
+        (Path(__file__).resolve().parents[4] / ".buttonpoint-public-source").is_file(), "private sample artwork",
     )
     def test_eva08_authoring_keeps_only_the_selected_platforms(self):
         builder = FIXTURES.parent / "skin-builder.py"
@@ -157,7 +157,7 @@ class SharedSkinArchiveTests(unittest.TestCase):
                             self.assertEqual(rejected.exception.code, "no-assets")
 
     @unittest.skipIf(
-        (Path(__file__).resolve().parents[4] / ".clickpilot-public-source").is_file(), "private sample artwork",
+        (Path(__file__).resolve().parents[4] / ".buttonpoint-public-source").is_file(), "private sample artwork",
     )
     def test_dual_eva08_preserves_each_platform_revision(self):
         examples = FIXTURES.parent / "examples"
@@ -166,10 +166,10 @@ class SharedSkinArchiveTests(unittest.TestCase):
                 directory = Path(root)
                 contract = Contract(platform)
                 standalone = validate_archive(
-                    examples / f"ClickPilot-Skin-EVA-08{suffix}.clickpilotskin", directory / "single", contract,
+                    examples / f"ButtonPoint-Skin-EVA-08{suffix}.clickpilotskin", directory / "single", contract,
                 )
                 combined = validate_archive(
-                    examples / "ClickPilot-Skin-EVA-08-Dual.clickpilotskin", directory / "dual", contract,
+                    examples / "ButtonPoint-Skin-EVA-08-Dual.clickpilotskin", directory / "dual", contract,
                 )
                 self.assertEqual(combined, standalone)
                 self.assertEqual(len(combined.hashes), count)

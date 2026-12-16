@@ -309,7 +309,7 @@ def _start_log(log_path: str, installer: str, argument: str) -> None:
         os.makedirs(os.path.dirname(log_path), exist_ok=True)
         with open(log_path, "w", encoding="utf-8") as handle:
             handle.write(
-                "ClickPilot Interception 驱动安装日志\n"
+                "ButtonPoint Interception 驱动安装日志\n"
                 f"时间: {time.strftime('%Y-%m-%d %H:%M:%S')}\n"
                 f"安装程序: {installer}\n"
                 f"参数: {argument}\n"

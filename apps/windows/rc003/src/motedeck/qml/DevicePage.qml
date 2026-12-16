@@ -42,20 +42,20 @@ Item {
     function aiHelpPromptText() {
         if (Qt.platform.os === "linux") {
             return [
-                qsTr("请排查 ClickPilot Linux 客户端。先读日志和只读环境检查结果，不要改权限、重配对或重启其它应用。"),
+                qsTr("请排查 ButtonPoint Linux 客户端。先读日志和只读环境检查结果，不要改权限、重配对或重启其它应用。"),
                 qsTr("应用版本：%1；当前设备：%2；连接状态：%3；输入捕获：%4；注入通道：%5。")
                     .arg(SettingsController.applicationVersion).arg(SettingsController.activeRemoteLabel)
                     .arg(currentDeviceStateText()).arg(SettingsController.hidTapState).arg(SettingsController.rawInputState),
                 qsTr("使用 python -m motedeck --linux-runtime-check 检查 BlueZ 系统总线、配对记录、当前用户的 evdev/uinput 权限及音频服务器；缺少条件不能当作通过。"),
-                qsTr("日志位于当前 XDG 配置目录的 ClickPilot 私有配置下，可通过设置页打开日志位置。给出时间和关键行；不要收集原始蓝牙地址或键盘输入内容。"),
-                qsTr("语音目标应选择 ClickPilot Virtual Microphone；它不是 Windows 的 VB-CABLE。请区分音频流、Linux 识别程序、快捷键与真实文字插入，未实测的步骤保持未验证。"),
+                qsTr("日志位于当前 XDG 配置目录的 ButtonPoint 私有配置下，可通过设置页打开日志位置。给出时间和关键行；不要收集原始蓝牙地址或键盘输入内容。"),
+                qsTr("语音目标应选择 ButtonPoint Virtual Microphone；它不是 Windows 的 VB-CABLE。请区分音频流、Linux 识别程序、快捷键与真实文字插入，未实测的步骤保持未验证。"),
                 qsTr("按权限、选中设备、事件捕获、共享手势引擎、uinput 注入、目标应用的顺序排查。未知键码、输入丢失或清理未确认时停止，不能靠合成点击或放宽权限绕过。"),
                 qsTr("不要使用 Windows 注册表、UAC 或管理员驱动安装步骤；最终说明已确认原因、证据、未验证项及需要修复的代码。")
             ].join("\n")
         }
         return [
-            qsTr("你好，请帮我排查 ClickPilot（小米或谷歌蓝牙遥控器的 Windows 客户端）无法正常接收遥控器按键的问题。"),
-            qsTr("项目仓库在 GitHub：ClickPilot（PySide6/QML 桌面应用，客户端核心逻辑在 apps/windows/rc003/src/motedeck 目录，含后台服务 bridge 和按键注入模块）。本机是安装版、没有源码；如果日志指向代码问题，请给出结论和日志证据（时间+关键行），我来转给开发者，不要让我改代码。"),
+            qsTr("你好，请帮我排查 ButtonPoint（小米或谷歌蓝牙遥控器的 Windows 客户端）无法正常接收遥控器按键的问题。"),
+            qsTr("项目仓库在 GitHub：ButtonPoint（PySide6/QML 桌面应用，客户端核心逻辑在 apps/windows/rc003/src/motedeck 目录，含后台服务 bridge 和按键注入模块）。本机是安装版、没有源码；如果日志指向代码问题，请给出结论和日志证据（时间+关键行），我来转给开发者，不要让我改代码。"),
             qsTr("应用版本：%1；当前设备：%2（型号由软件按蓝牙广播名/GATT 型号串实际读取，分不清时由我手选，可能与实物不符）。")
                 .arg(SettingsController.applicationVersion).arg(SettingsController.activeRemoteLabel),
             qsTr("当前状态快照：界面显示=%1；服务进程运行=%2；服务已连接遥控器=%3；按键注入通道=%4；标准输入通道=%5。")
@@ -73,7 +73,7 @@ Item {
             qsTr("5. 检查杀毒软件是否拦截了 helper 程序启动（查杀软隔离/拦截记录，把安装目录加白名单）。"),
             qsTr("【主分类】服务正常运行但按键没反应时，按此排查："),
             qsTr("一、遥控器和蓝牙链路（收不到事件）：遥控器没电/深度休眠→换电池或按键唤醒再试；配对记录损坏或被删→删除配对重连；蓝牙适配器省电/驱动异常→设备管理器关闭“允许计算机关闭此设备以节约电源”；Bluetooth Support Service 未运行→启动并设为自动；日志反复出现 connect_gatt ConnectionError→跑 sfc /scannow；距离远/2.4G 干扰→靠近主机、远离 USB3.0 设备再试。"),
-            qsTr("二、ClickPilot 应用层（收到了但没处理）：日志里 hid_copy_health 心跳的 injection_attempt_id 长时间不变 + 反复 PhysicalKeyInUseError = 拦截会话挂死（已知软件 bug，表现为时好时坏、过阵子自己恢复）→ 重启 ClickPilot 绕过，不要折腾系统设置；日志出现 cleanup_pending 长期不释放 = 语音键状态锁死（已上报）→ 重启 ClickPilot 绕过；部分按键行为不对（某些键没反应/功能错乱）且设备名可能与实物不符 = 型号判错导致映射不对 → 用设备页的型号确认功能改对型号；界面“未选择设备”或选择报错 → 设备页重新“选择设备”。"),
+            qsTr("二、ButtonPoint 应用层（收到了但没处理）：日志里 hid_copy_health 心跳的 injection_attempt_id 长时间不变 + 反复 PhysicalKeyInUseError = 拦截会话挂死（已知软件 bug，表现为时好时坏、过阵子自己恢复）→ 重启 ButtonPoint 绕过，不要折腾系统设置；日志出现 cleanup_pending 长期不释放 = 语音键状态锁死（已上报）→ 重启 ButtonPoint 绕过；部分按键行为不对（某些键没反应/功能错乱）且设备名可能与实物不符 = 型号判错导致映射不对 → 用设备页的型号确认功能改对型号；界面“未选择设备”或选择报错 → 设备页重新“选择设备”。"),
             qsTr("三、注入到达目标应用（注入了但应用没收到）：目标应用以管理员身份运行会吞掉低权限注入 → 改为普通权限；目标应用在后台没焦点 → 点一下目标应用窗口再按；快捷键被截图工具/输入法/其他全局热键抢占 → 换一个快捷键试试；游戏独占全屏 → 改为无边框窗口。"),
             qsTr("四、语音链路特有（按键活了但没有声音）：声音设置里找不到 CABLE Output → 重装虚拟声卡驱动；目标应用的麦克风要选 CABLE Output 不是物理麦克风；设置→隐私→麦克风，允许桌面应用访问。"),
             qsTr("五、系统环境（特殊情况）：锁屏/UAC 安全桌面弹出时注入被拦截属正常现象，回桌面再试；远程桌面/快速用户切换下注入可能无效 → 在物理会话里试。"),

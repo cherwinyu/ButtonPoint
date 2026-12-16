@@ -78,7 +78,7 @@ class ServerV2:
         self._listener = listener
         listener.listen()
         self._stop.clear()
-        self._thread = threading.Thread(target=self._accept, name="clickpilot-mobile-v2", daemon=True)
+        self._thread = threading.Thread(target=self._accept, name="buttonpoint-mobile-v2", daemon=True)
         self._thread.start()
 
     def close(self) -> None:
@@ -117,7 +117,7 @@ class ServerV2:
                 continue
             session = self.open(adapt_stream(stream), phone_id)
             threading.Thread(
-                target=session.run, name=f"clickpilot-v2-{phone_id}", daemon=True
+                target=session.run, name=f"buttonpoint-v2-{phone_id}", daemon=True
             ).start()
 
 
@@ -156,8 +156,8 @@ class Session:
 
         self._running = True
         self._local_stop = threading.Event()
-        self._deadline = threading.Thread(target=self._apply_deadlines, name="clickpilot-v2-deadline", daemon=True)
-        self._writer = threading.Thread(target=self._write_queued, name="clickpilot-v2-writer", daemon=True)
+        self._deadline = threading.Thread(target=self._apply_deadlines, name="buttonpoint-v2-deadline", daemon=True)
+        self._writer = threading.Thread(target=self._write_queued, name="buttonpoint-v2-writer", daemon=True)
         self._deadline.start()
         self._writer.start()
         try:

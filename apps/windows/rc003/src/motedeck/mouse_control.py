@@ -139,7 +139,7 @@ def is_engine_active() -> bool:
 
 
 def mouse_auto_start_with_app_enabled(mouse_root: Path) -> bool:
-    """True when mouse_control.json asks to start Mousemaster with ClickPilot.
+    """True when mouse_control.json asks to start Mousemaster with ButtonPoint.
 
     This only reads the JSON under ``mouse_root``. It does not register a
     Windows logon Run key, a Startup-folder shortcut, or a boot scheduled
@@ -555,7 +555,7 @@ def _forced_value(key: str, settings: MouseSettings) -> object:
 def render_properties(settings: MouseSettings) -> str:
     settings = settings.validated()
     lines = [
-        "# 由 ClickPilot 生成的 Mousemaster 私有配置。",
+        "# 由 ButtonPoint 生成的 Mousemaster 私有配置。",
         "# 不记录按键内容。",
     ]
     order = (

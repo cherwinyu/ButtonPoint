@@ -163,7 +163,7 @@ def find_tray_icon(
 
 
 def find_app_icon(state: str = "waiting", classic: bool = False) -> Optional[Path]:
-    """Find ClickPilot artwork; ignore the retired compatibility keyword."""
+    """Find ButtonPoint artwork; ignore the retired compatibility keyword."""
     filename = _APP_ICON_FILENAMES.get(str(state), _APP_ICON_FILENAMES["waiting"])
     for directory in _app_icon_directory_candidates():
         candidate = directory / filename
@@ -175,7 +175,7 @@ def find_app_icon(state: str = "waiting", classic: bool = False) -> Optional[Pat
 def find_window_icon(classic: bool = False) -> Optional[Path]:
     """Window icon for the title bar, Alt-Tab, and the taskbar button.
 
-    It never follows the service state. Default ClickPilot artwork follows
+    It never follows the service state. Default ButtonPoint artwork follows
     the system taskbar theme, so a dark taskbar gets the light figure. The
     desktop shortcut still points at ``remote-mic.ico`` (the dark figure).
     The retired ``classic`` keyword is ignored for compatibility.

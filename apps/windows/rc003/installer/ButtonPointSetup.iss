@@ -1,61 +1,72 @@
-; ClickPilot's separate, per-user installer. Compiled by the candidate
+; ButtonPoint's separate, per-user installer. Compiled by the candidate
 ; wrapper after it verifies the exact runtime receipt and frozen source.
 #ifndef CandidateDir
-  #error A verified ClickPilot runtime directory is required
+  #error A verified ButtonPoint runtime directory is required
 #endif
 #ifndef CandidateReceipt
-  #error A verified ClickPilot runtime receipt is required
+  #error A verified ButtonPoint runtime receipt is required
 #endif
 #ifndef CandidateReceiptSHA256
-  #error A verified ClickPilot runtime receipt hash is required
+  #error A verified ButtonPoint runtime receipt hash is required
 #endif
 #ifndef CandidateInventory
-  #error A verified ClickPilot runtime file inventory is required
+  #error A verified ButtonPoint runtime file inventory is required
 #endif
 #ifndef CandidateInventorySHA256
-  #error A verified ClickPilot inventory hash is required
+  #error A verified ButtonPoint inventory hash is required
 #endif
 #ifndef CandidateContent
-  #error The ClickPilot runtime file digests are required
+  #error The ButtonPoint runtime file digests are required
 #endif
 #ifndef CandidateContentSHA256
   #error A verified runtime file digest list hash is required
 #endif
 #ifndef CandidateVersion
-  #error A verified ClickPilot version is required
+  #error A verified ButtonPoint version is required
 #endif
 #ifndef CandidateExe
-  #error A verified ClickPilot executable is required
+  #error A verified ButtonPoint executable is required
 #endif
 #ifndef CandidateExeSHA256
-  #error A verified ClickPilot executable hash is required
+  #error A verified ButtonPoint executable hash is required
 #endif
 #ifndef CandidateHelperSHA256
-  #error A verified ClickPilot helper hash is required
+  #error A verified ButtonPoint helper hash is required
 #endif
 #ifndef CandidateOutput
-  #error A fresh ClickPilot setup output directory is required
+  #error A fresh ButtonPoint setup output directory is required
+#endif
+#ifndef TransactionInputs
+  #error Verified ButtonPoint transaction inputs are required
+#endif
+#ifndef TransactionInputsSHA256
+  #error The ButtonPoint transaction input hash is required
+#endif
+#ifndef TransactionHelperSHA256
+  #error The ButtonPoint transaction helper hash is required
+#endif
+#ifndef TransactionUninstall
+  #error The exact uninstall paths are required
 #endif
 
 #define ProductGuid "01A26418-849E-71D0-A513-432B20153177"
 #define EscapedAppId "{{" + ProductGuid + "}"
 #define RuntimeHelper "app\RemoteMicRC003HidHelper.exe"
-#define RuntimeReceipt "clickpilot-candidate.json"
-#define RuntimeInventory "clickpilot-runtime-files.txt"
-#define RuntimeContent "clickpilot-runtime-sha256.txt"
+#define RuntimeReceipt "buttonpoint-candidate.json"
+#define RuntimeInventory "buttonpoint-runtime-files.txt"
+#define RuntimeContent "buttonpoint-runtime-sha256.txt"
 #define ProductRoot "{localappdata}\Programs\ClickPilot"
-#define StartLink "{userprograms}\ClickPilot\ClickPilot"
-#define DesktopLink "{userdesktop}\ClickPilot"
+#define TransactionExe "ButtonPointMaintenance.exe"
 
 [Setup]
 AppId={#EscapedAppId}
-AppName=ClickPilot
+AppName=ButtonPoint
 AppVersion={#CandidateVersion}
-AppPublisher=ClickPilot
+AppPublisher=ButtonPoint
 DefaultDirName={#ProductRoot}
 DisableDirPage=yes
 UsePreviousAppDir=no
-DefaultGroupName=ClickPilot
+DefaultGroupName=ButtonPoint
 DisableProgramGroupPage=yes
 UsePreviousGroup=no
 PrivilegesRequired=lowest
@@ -64,30 +75,27 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 CloseApplications=no
 RestartApplications=no
-OutputBaseFilename=ClickPilotSetup-{#CandidateVersion}-unsigned
+OutputBaseFilename=ButtonPointSetup-{#CandidateVersion}-unsigned
 OutputDir={#CandidateOutput}
-UninstallDisplayName=ClickPilot
+UninstallDisplayName=ButtonPoint
 UninstallDisplayIcon={app}\{#CandidateExe}
 SetupLogging=yes
+UninstallLogMode=new
+CreateUninstallRegKey=no
 
 [Files]
-Source: "{#CandidateDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
-Source: "{#CandidateReceipt}"; DestDir: "{app}"; DestName: "{#RuntimeReceipt}"; Flags: ignoreversion
-Source: "{#CandidateInventory}"; DestDir: "{app}"; DestName: "{#RuntimeInventory}"; Flags: ignoreversion
-Source: "{#CandidateContent}"; DestDir: "{app}"; DestName: "{#RuntimeContent}"; Flags: ignoreversion
+Source: "{#TransactionInputs}\{#TransactionExe}"; Flags: dontcopy
+Source: "{#TransactionInputs}\buttonpoint-install-inputs.json"; Flags: dontcopy
+Source: "{#TransactionInputs}\buttonpoint-program.zip"; Flags: dontcopy
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a ClickPilot desktop shortcut"; Flags: unchecked
+Name: "desktopicon"; Description: "Create a ButtonPoint desktop shortcut"; Flags: unchecked
 
-[Icons]
-Name: "{#StartLink}"; Filename: "{app}\{#CandidateExe}"; Parameters: "--settings"
-Name: "{#DesktopLink}"; Filename: "{app}\{#CandidateExe}"; Parameters: "--settings"; Tasks: desktopicon
+[UninstallDelete]
+#include TransactionUninstall
 
 [Code]
 const
-  ProductRegistryKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{{#ProductGuid}}_is1';
-  RunRegistryKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
-  OwnStartupValue = 'MoteDeckMouseControlPrivate';
   MaintenanceName = 'Global\MoteDeckMouseControlPrivate_InstallerMaintenance';
   SettingsName = 'Local\MoteDeckMouseControlPrivate_SettingsInstance';
   BridgeName = 'Local\MoteDeckMouseControlPrivate_BridgeInstance';
@@ -102,6 +110,8 @@ const
 
 var
   MaintenanceHandle, SettingsHandle, BridgeHandle, HandoffHandle, NavigationHandle: LongWord;
+  Prepared, Committed, RecoveryOnly: Boolean;
+  TransactionExit: Integer;
 
 function CreateNamedMutex(SecurityAttributes: LongWord; InitialOwner: Boolean;
   Name: String): LongWord;
@@ -215,7 +225,7 @@ var
   Index: Integer;
 begin
   Result := False;
-  Problem := 'The installed ClickPilot file inventory or digest list could not be verified.';
+  Problem := 'The installed ButtonPoint file inventory or digest list could not be verified.';
   InventoryPath := Root + '{#RuntimeInventory}';
   ContentPath := Root + '{#RuntimeContent}';
   if not PlainFile(InventoryPath) or not PlainFile(ContentPath) or
@@ -233,7 +243,7 @@ begin
        (Pos('\..\', '\' + Entry + '\') <> 0) then
       exit;
     Path := Root + Entry;
-    Problem := 'Could not verify the installed ClickPilot file: ' + Path;
+    Problem := 'Could not verify the installed ButtonPoint file: ' + Path;
     if AllowMissing and MissingEntry(Path) and
        PlainDirectoryChain(ExtractFileDir(Path), True) then
       continue;
@@ -241,8 +251,8 @@ begin
       exit;
     if CompareText(GetSHA256OfFile(Path), Digests[Index]) <> 0 then
     begin
-      Problem := 'This ClickPilot program file differs from the installed package: ' + Path +
-        Chr(13) + Chr(10) + 'Move this file to a backup outside the ClickPilot program folder, then retry uninstall.';
+      Problem := 'This ButtonPoint program file differs from the installed package: ' + Path +
+        Chr(13) + Chr(10) + 'Move this file to a backup outside the ButtonPoint program folder, then retry uninstall.';
       exit;
     end;
   end;
@@ -263,7 +273,7 @@ var
 begin
   Result := False;
   Root := ExpandConstant('{app}\');
-  Problem := 'The installed ClickPilot package receipt could not be verified.';
+  Problem := 'The installed ButtonPoint package receipt could not be verified.';
   try
     if not PlainFile(Root + '{#RuntimeReceipt}') or
        (CompareText(GetSHA256OfFile(Root + '{#RuntimeReceipt}'), '{#CandidateReceiptSHA256}') <> 0) then
@@ -272,7 +282,7 @@ begin
       exit;
     if not AllowMissing then
     begin
-      Problem := 'The installed ClickPilot executable or HID helper does not match the package.';
+      Problem := 'The installed ButtonPoint executable or HID helper does not match the package.';
       if (CompareText(GetSHA256OfFile(Root + '{#CandidateExe}'), '{#CandidateExeSHA256}') <> 0) or
          (CompareText(GetSHA256OfFile(Root + '{#RuntimeHelper}'), '{#CandidateHelperSHA256}') <> 0) then
         exit;
@@ -291,7 +301,7 @@ begin
   Result := False;
   if ElevatedAccount() then
   begin
-    MsgBox('Open ClickPilot Setup as the intended standard Windows user.', mbError, MB_OK);
+    MsgBox('Open ButtonPoint Setup as the intended standard Windows user.', mbError, MB_OK);
     exit;
   end;
   for Index := 1 to ParamCount do
@@ -300,29 +310,66 @@ begin
     if (Argument = '/CLOSEAPPLICATIONS') or (Argument = '/FORCECLOSEAPPLICATIONS') or
        (Argument = '/RESTARTAPPLICATIONS') then
       exit;
+    if Argument = '/RECOVER' then
+      RecoveryOnly := True;
   end;
   Result := True;
 end;
 
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+function Transaction(Action, Helper, Options: String): Boolean;
+var
+  Parameters, Inputs: String;
+  ExitCode: Integer;
 begin
-  Result := 'Close ClickPilot and retry. Setup cannot verify exclusive access.';
+  Result := False;
+  if (Action <> 'check-uninstall') and (Action <> 'uninstall') then
+  begin
+    Inputs := ExpandConstant('{tmp}\buttonpoint-install-inputs.json');
+    if not PlainFile(Inputs) or (CompareText(GetSHA256OfFile(Inputs), '{#TransactionInputsSHA256}') <> 0) then
+      exit;
+    Options := '--inputs "' + ExtractFileDir(Inputs) + '" ' + Options;
+  end;
+  Parameters := Action + ' "' + ExpandConstant('{#ProductRoot}') +
+    '" "' + ExpandConstant('{userprograms}\ButtonPoint') +
+    '" "' + ExpandConstant('{userdesktop}') + '" "{#CandidateVersion}" "{#CandidateExe}" ' + Options;
+  ExitCode := -1;
+  Result := PlainFile(Helper) and
+    (CompareText(GetSHA256OfFile(Helper), '{#TransactionHelperSHA256}') = 0) and
+    ExecAndLogOutput(Helper, Parameters, ExtractFileDir(Helper), SW_HIDE,
+      ewWaitUntilTerminated, ExitCode, nil) and (ExitCode = 0);
+  Log(Format('ButtonPoint transaction %s result: %d', [Action, ExitCode]));
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Options, Temporary, Helper: String;
+begin
+  Result := 'Close ButtonPoint and retry. Setup cannot verify exclusive access.';
   if not AcquireBarriers() then
     exit;
   try
-    Result := 'ClickPilot Setup requires its fixed per-user installation directory.';
+    Result := 'ButtonPoint Setup requires its fixed per-user installation directory.';
     if not FixedRoot() or not PlainDirectoryChain(ExpandConstant('{app}'), True) then
       exit;
-    Result := 'An existing ClickPilot installation or directory requires a verified upgrade path.';
-    if RegKeyExists(HKCU, ProductRegistryKey) or not MissingEntry(ExpandConstant('{app}')) then
+    Temporary := ExpandConstant('{tmp}');
+    ExtractTemporaryFile('{#TransactionExe}');
+    ExtractTemporaryFile('buttonpoint-install-inputs.json');
+    Helper := Temporary + '\{#TransactionExe}';
+    if RecoveryOnly then
+    begin
+      if Transaction('recover', Helper, '') then
+        Result := 'ButtonPoint recovery completed. Run Setup without /RECOVER to install.'
+      else
+        Result := 'ButtonPoint recovery stopped. See the setup log and ButtonPoint.installing beside the program directory.';
       exit;
-    Result := 'ClickPilot Setup cannot use an existing shortcut or a redirected shortcut directory.';
-    if not PlainDirectoryChain(ExtractFileDir(ExpandConstant('{#StartLink}')), True) or
-       not MissingEntry(ExpandConstant('{#StartLink}.lnk')) then
-      exit;
-    if WizardIsTaskSelected('desktopicon') and
-       (not PlainDirectoryChain(ExtractFileDir(ExpandConstant('{#DesktopLink}')), False) or
-        not MissingEntry(ExpandConstant('{#DesktopLink}.lnk'))) then
+    end;
+    ExtractTemporaryFile('buttonpoint-program.zip');
+    Result := 'ButtonPoint could not verify or stage the installation. See the setup log and ButtonPoint.installing beside the program directory.';
+    Options := '';
+    if WizardIsTaskSelected('desktopicon') then
+      Options := Options + ' --desktop-icon';
+    Prepared := Transaction('prepare', Helper, Options);
+    if not Prepared then
       exit;
     Result := '';
   finally
@@ -333,62 +380,52 @@ end;
 
 procedure CurStepChanged(Step: TSetupStep);
 var
-  Problem: String;
+  Helper, Problem: String;
 begin
-  if (Step = ssPostInstall) and not InstalledPayloadMatches(False, Problem) then
-    RaiseException(Problem);
+  if not Prepared then
+    exit;
+  Helper := ExpandConstant('{tmp}\{#TransactionExe}');
+  if (Step = ssInstall) and not Transaction('activate', Helper, '') then
+  begin
+    TransactionExit := 21;
+    RaiseException('ButtonPoint could not activate the staged program. See the setup log.');
+  end;
+  if Step = ssPostInstall then
+  begin
+    Committed := InstalledPayloadMatches(False, Problem) and Transaction('finish', Helper, '');
+    if not Committed then
+    begin
+      TransactionExit := 21;
+      RaiseException('ButtonPoint could not commit the upgrade. See the setup log.');
+    end;
+  end;
+end;
+
+function GetCustomSetupExitCode(): Integer;
+begin
+  Result := TransactionExit;
 end;
 
 procedure DeinitializeSetup;
 begin
-  ReleaseBarriers;
-end;
-
-function OwnStartupDisabled(): Boolean;
-var
-  Startup: String;
-begin
-  if not RegValueExists(HKCU, RunRegistryKey, OwnStartupValue) then
-  begin
-    Result := True;
-    exit;
-  end;
-  Result := RegQueryStringValue(HKCU, RunRegistryKey, OwnStartupValue, Startup) and
-            (CompareText(Trim(Startup), '"' + ExpandConstant('{app}\{#CandidateExe}') + '" --background') <> 0);
-end;
-
-function ShortcutStillOwned(Path: String): Boolean;
-var
-  Shell, Shortcut: Variant;
-begin
-  Result := True;
-  if MissingEntry(Path) then
-    exit;
-  Result := False;
-  if not PlainFile(Path) then
-    exit;
   try
-    Shell := CreateOleObject('WScript.Shell');
-    Shortcut := Shell.CreateShortcut(Path);
-    Result := (CompareText(Shortcut.TargetPath, ExpandConstant('{app}\{#CandidateExe}')) = 0) and
-              (Shortcut.Arguments = '--settings');
-  except
-    Result := False;
+    if Prepared and not Committed then
+      Transaction('recover', ExpandConstant('{tmp}\{#TransactionExe}'), '');
+  finally
+    ReleaseBarriers;
   end;
 end;
 
 function InitializeUninstall(): Boolean;
 var
-  RegisteredRoot, Problem: String;
+  Problem: String;
 begin
   Result := False;
   if ElevatedAccount() or not FixedRoot() or
      not PlainDirectoryChain(ExpandConstant('{app}'), False) or
-     not RegQueryStringValue(HKCU, ProductRegistryKey, 'InstallLocation', RegisteredRoot) or
-     (CompareText(RemoveBackslashUnlessRoot(RegisteredRoot), ExpandConstant('{app}')) <> 0) or
      not AcquireBarriers() then
   begin
-    MsgBox('ClickPilot could not verify the registered per-user installation or exclusive access.', mbError, MB_OK);
+    SuppressibleMsgBox('ButtonPoint could not verify the registered per-user installation or exclusive access.', mbError, MB_OK, IDOK);
     exit;
   end;
   if not InstalledPayloadMatches(True, Problem) then
@@ -397,18 +434,18 @@ begin
     SuppressibleMsgBox(Problem, mbError, MB_OK, IDOK);
     exit;
   end;
-  if not ShortcutStillOwned(ExpandConstant('{#StartLink}.lnk')) or
-     not ShortcutStillOwned(ExpandConstant('{#DesktopLink}.lnk')) then
+  if not Transaction('check-uninstall', ExpandConstant('{app}\{#TransactionExe}'), '') then
   begin
-    MsgBox('A ClickPilot shortcut has been replaced. Move the replacement before uninstalling.', mbError, MB_OK);
-    exit;
-  end;
-  if not OwnStartupDisabled() then
-  begin
-    MsgBox('Disable Start with Windows in this ClickPilot installation, close ClickPilot, and retry.', mbError, MB_OK);
+    SuppressibleMsgBox('ButtonPoint files or their recorded ownership could not be verified.', mbError, MB_OK, IDOK);
     exit;
   end;
   Result := True;
+end;
+
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+begin
+  if (Step = usUninstall) and not Transaction('uninstall', ExpandConstant('{app}\{#TransactionExe}'), '') then
+    RaiseException('ButtonPoint could not verify its uninstall chain. See the uninstall log.');
 end;
 
 procedure DeinitializeUninstall;

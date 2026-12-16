@@ -157,7 +157,7 @@ def approved_devices(root, side):
 def main():
     clock = Clock()
     hold = Hold()
-    root = tempfile.mkdtemp(prefix="clickpilot-pair-")
+    root = tempfile.mkdtemp(prefix="buttonpoint-pair-")
     voice = PhoneDictation(root, session_factory=lambda _root, _profile, _allowed: hold)
     left_devices = approved_devices(root, "left")
     right_devices = approved_devices(root, "right")

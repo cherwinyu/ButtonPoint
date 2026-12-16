@@ -280,6 +280,8 @@ class HandoffPairTest {
 
     private inner class DeletionTransport(private val socket: Socket) : BluetoothClient.ControlSocket {
         @Volatile private var held: HeldFrame? = null
+        @Volatile var pongs: Int = 0
+            private set
         private val writes = Collections.synchronizedList(mutableListOf<JSONObject>())
         private val wireInput = socket.getInputStream()
         private val wireOutput = socket.getOutputStream()
@@ -305,7 +307,9 @@ class HandoffPairTest {
                 if (length == 0) return 0
                 if (buffered.available() == 0) {
                     val raw = readFrame(wireInput)
-                    val intercepted = held?.takeIf { JSONObject(raw).optString("type") == it.type }
+                    val type = JSONObject(raw).optString("type")
+                    if (type == "pong") pongs += 1
+                    val intercepted = held?.takeIf { type == it.type }
                     val frame = intercepted?.pause(raw) ?: raw
                     val body = frame.toByteArray(Charsets.UTF_8)
                     buffered = ByteArrayInputStream(ByteBuffer.allocate(4 + body.size).putInt(body.size).put(body).array())
@@ -414,7 +418,7 @@ class HandoffPairTest {
             service.detach(foreground)
             val oldReject = incomingAction(0)
             check(previousPresentation.data != oldReject.data)
-            val stale = Intent(oldReject).setData(Uri.parse("clickpilot://control-offer/expired"))
+            val stale = Intent(oldReject).setData(Uri.parse("buttonpoint://control-offer/expired"))
             service.onStartCommand(stale, 0, 2)
             check(service.incomingControlOffer?.requestId == busy)
             service.onStartCommand(oldReject, 0, 3)
@@ -695,65 +699,78 @@ class HandoffPairTest {
         val lines = Collections.synchronizedList(mutableListOf<String>())
         Thread({ process.inputStream.bufferedReader().forEachLine { lines.add(it) } }, "pair-busy").start()
         val sockets = mutableListOf<Socket>()
+        fun exchange(command: String, matches: (String) -> Boolean): String {
+            val start = lines.size
+            process.outputStream.write("$command\n".toByteArray(Charsets.UTF_8))
+            process.outputStream.flush()
+            return waitFor(lines, head, "$command response") {
+                seen(lines).drop(start).firstOrNull(matches)
+            }
+        }
+        fun connectObserved(phone: V2Phone, port: String): Pair<V2Phone.Link, DeletionTransport> {
+            val socket = Socket("127.0.0.1", port.toInt())
+            sockets += socket
+            val transport = DeletionTransport(socket)
+            return phone.open(transport.input, transport.output, "010101010101") to transport
+        }
         try {
-            val ready = waitFor(lines, head) { seen(lines).firstOrNull { it.startsWith("READY ") } }
+            val ready = waitFor(lines, head, "fixture listeners") { seen(lines).firstOrNull { it.startsWith("READY ") } }
             val ports = ready.removePrefix("READY ").split(" ")
             val owner = ControlCoordinator { 0L }
             val ownerPhone = V2Phone(owner)
-            val left = connect(ownerPhone, sockets, ports[0], "010101010101")
+            val (left, ownerWire) = connectObserved(ownerPhone, ports[0])
             check(left.awaitReady(8_000))
-            waitFor(lines, head) { if (left.session.observedAdmission != 0) "seen" else null }
+            waitFor(lines, head, "owner admission") { if (left.session.observedAdmission != 0) "seen" else null }
             check(left.requestFromSnapshot() != null)
-            waitFor(lines, head) { if (owner.snapshot().active != null) "owned" else null }
+            waitFor(lines, head, "initial owner") { if (owner.snapshot().active != null) "owned" else null }
             val other = ControlCoordinator { 0L }
             val otherPhone = V2Phone(other)
-            val second = connect(otherPhone, sockets, ports[2], "010101010101")
+            val (second, requesterWire) = connectObserved(otherPhone, ports[2])
             check(second.awaitReady(8_000))
-            waitFor(lines, head) { if (second.session.observedState == "busy") "busy" else null }
+            waitFor(lines, head, "second phone observes busy") { if (second.session.observedState == "busy") "busy" else null }
             check(second.requestFromSnapshot() != null)
             val rejected = other.snapshot().requestId
             check(rejected != null)
-            waitFor(lines, head) { seen(lines).firstOrNull { it.startsWith("REQUEST $rejected ") } }
-            process.outputStream.write("REJECT $rejected\n".toByteArray())
-            process.outputStream.flush()
-            waitFor(lines, head) { seen(lines).firstOrNull { it.startsWith("DECIDED reject") } }
-            val rejectDeadline = System.currentTimeMillis() + 12_000
-            while (other.snapshot().phase != ControlCoordinator.Phase.REJECTED && System.currentTimeMillis() < rejectDeadline) {
-                Thread.sleep(40)
+            waitFor(lines, head, "rejectable request $rejected") {
+                seen(lines).firstOrNull { it == "REQUEST $rejected awaiting_confirm" }
             }
-            check(other.snapshot().phase == ControlCoordinator.Phase.REJECTED) {
-                "phase=${other.snapshot().phase}\n${dump(lines, root, head, python)}"
+            check(exchange("REJECT $rejected") { it.startsWith("DECIDED reject ") } == "DECIDED reject rejected")
+            waitFor(lines, head, "phone receives rejection for $rejected") {
+                if (other.snapshot().phase == ControlCoordinator.Phase.REJECTED) "rejected" else null
             }
             check(owner.snapshot().active?.computerId == "010101010101")
             check(second.requestFromSnapshot() != null)
+            val cancelled = checkNotNull(other.snapshot().requestId)
+            waitFor(lines, head, "cancellable request $cancelled") {
+                seen(lines).firstOrNull { it == "REQUEST $cancelled awaiting_confirm" }
+            }
             check(otherPhone.cancelRequest())
-            waitFor(lines, head) {
-                if (other.snapshot().phase == ControlCoordinator.Phase.CANCELLED) "cancelled" else null
+            check(other.snapshot().phase == ControlCoordinator.Phase.CANCELLED)
+            waitFor(lines, head, "fixture receives cancellation for $cancelled") {
+                seen(lines).firstOrNull { it == "PHONE_DECISION 010101010101 $cancelled cancel" }
             }
             ownerPhone.setInputEnabled(true)
             check(ownerPhone.voiceStart("keep-rec", "general"))
-            waitFor(lines, head) { seen(lines).firstOrNull { it == "SESSION prepare" } }
-            waitFor(lines, head) { if (second.session.observedState == "busy") "busy" else null }
+            waitFor(lines, head, "recording hold starts") { seen(lines).firstOrNull { it == "SESSION prepare" } }
+            waitFor(lines, head, "second phone observes busy during recording") {
+                if (second.session.observedState == "busy") "busy" else null
+            }
             check(second.requestFromSnapshot() != null)
-            var armed = false
-            repeat(20) {
-                process.outputStream.write("STEP 0\n".toByteArray())
-                process.outputStream.flush()
-                Thread.sleep(40)
-                if (seen(lines).any { it.contains("awaiting_confirm") }) {
-                    armed = true
-                    return@repeat
-                }
+            val expiring = checkNotNull(other.snapshot().requestId)
+            waitFor(lines, head, "expiring request $expiring is armed") {
+                seen(lines).firstOrNull { it == "REQUEST $expiring awaiting_confirm" }
             }
-            check(armed) { dump(lines, root, head, python) }
-            val before = seen(lines).count { it.startsWith("STEPPED") }
+            // The fixture clock advances independently of the phone writers.
+            // Keep both TCP leases live while driving the request to its deadline.
             repeat(40) { step ->
-                process.outputStream.write("STEP 0.5\n".toByteArray())
-                process.outputStream.flush()
-                waitFor(lines, head) { if (seen(lines).count { it.startsWith("STEPPED") } >= before + step + 1) "step" else null }
-                Thread.sleep(80)
+                val ownerPongs = ownerWire.pongs
+                val requesterPongs = requesterWire.pongs
+                waitFor(lines, head, "both heartbeats before expiry step ${step + 1}") {
+                    if (ownerWire.pongs > ownerPongs && requesterWire.pongs > requesterPongs) "renewed" else null
+                }
+                exchange("STEP 0.5") { it.startsWith("STEPPED ") }
             }
-            waitFor(lines, head) {
+            waitFor(lines, head, "phone receives expiry for $expiring") {
                 val phase = other.snapshot().phase
                 if (phase == ControlCoordinator.Phase.EXPIRED) "expired" else null
             }
@@ -763,22 +780,18 @@ class HandoffPairTest {
             check(owner.snapshot().active?.computerId == "010101010101")
             check(seen(lines).none { it == "SESSION close" }) { dump(lines, root, head, python) }
             ownerPhone.voiceCancel("keep-rec")
-            process.outputStream.write("RELEASE\n".toByteArray())
-            process.outputStream.flush()
-            waitFor(lines, head) { seen(lines).firstOrNull { it.startsWith("RELEASED open=0") } }
+            check(exchange("RELEASE") { it.startsWith("RELEASED ") } == "RELEASED open=0")
             check(second.requestFromSnapshot() != null)
             val approved = other.snapshot().requestId
             check(approved != null)
-            waitFor(lines, head) { seen(lines).firstOrNull { it.startsWith("REQUEST $approved ") } }
-            process.outputStream.write("WINDOW accept $approved\n".toByteArray())
-            process.outputStream.flush()
-            waitFor(lines, head) { seen(lines).firstOrNull { it.startsWith("WINDOW accept ") && !it.endsWith(" awaiting_confirm") && !it.endsWith(" missing") } }
-            process.outputStream.write("RELEASE\n".toByteArray())
-            process.outputStream.flush()
-            waitFor(lines, head) { seen(lines).firstOrNull { it.startsWith("RELEASED") } }
-            val commitDeadline = System.currentTimeMillis() + 8_000
-            while (other.snapshot().phase != ControlCoordinator.Phase.COMMITTED && System.currentTimeMillis() < commitDeadline) {
-                Thread.sleep(40)
+            waitFor(lines, head, "approvable request $approved") {
+                seen(lines).firstOrNull { it == "REQUEST $approved awaiting_confirm" }
+            }
+            val decision = exchange("WINDOW accept $approved") { it.startsWith("WINDOW accept ") }
+            check(decision != "WINDOW accept awaiting_confirm" && decision != "WINDOW accept missing") { decision }
+            check(exchange("RELEASE") { it.startsWith("RELEASED ") } == "RELEASED open=0")
+            waitFor(lines, head, "phone commits $approved", timeoutMs = 8_000) {
+                if (other.snapshot().phase == ControlCoordinator.Phase.COMMITTED) "committed" else null
             }
             val committed = other.snapshot()
             check(committed.phase == ControlCoordinator.Phase.COMMITTED) {
@@ -786,7 +799,7 @@ class HandoffPairTest {
             }
             otherPhone.setInputEnabled(true)
             check(otherPhone.sendAction("keyboard.tab"))
-            waitFor(lines, head) { seen(lines).firstOrNull { it == "INPUT LEFT keyboard.tab" } }
+            waitFor(lines, head, "new owner input") { seen(lines).firstOrNull { it == "INPUT LEFT keyboard.tab" } }
             ownerPhone.setInputEnabled(true)
             check(!ownerPhone.sendAction("keyboard.enter"))
         } finally {
@@ -855,21 +868,29 @@ class HandoffPairTest {
         .inputStream.bufferedReader().readText().trim()
 
     private fun pythonCommand(root: File): List<String> {
-        val override = System.getenv("CLICKPILOT_PYTHON")
-        if (!override.isNullOrBlank()) return listOf(override)
+        val override = System.getenv("BUTTONPOINT_PYTHON")?.takeIf { it.isNotBlank() }
+            ?: System.getenv("CLICKPILOT_PYTHON")?.takeIf { it.isNotBlank() }
+        if (override != null) return listOf(override)
+        if (!System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) return listOf("python3")
         val local = File(root, "apps/windows/rc003/.venv/Scripts/python.exe")
         if (local.isFile) return listOf(local.absolutePath)
         return listOf("py", "-3.12")
     }
 
-    private fun waitFor(lines: List<String>, head: String = "", probe: () -> String?): String {
-        val deadline = System.currentTimeMillis() + 12_000
-        while (System.currentTimeMillis() < deadline) {
+    private fun waitFor(
+        lines: List<String>,
+        head: String = "",
+        checkpoint: String = "fixture response",
+        timeoutMs: Long = 12_000,
+        probe: () -> String?,
+    ): String {
+        val start = System.nanoTime()
+        while (System.nanoTime() - start < TimeUnit.MILLISECONDS.toNanos(timeoutMs)) {
             val found = probe()
             if (found != null) return found
             Thread.sleep(30)
         }
-        error(dump(lines, checkoutRoot(), head, emptyList()))
+        error("Timed out waiting for $checkpoint after ${timeoutMs}ms\n${dump(lines, checkoutRoot(), head, emptyList())}")
     }
 
     private fun seen(lines: List<String>): List<String> = synchronized(lines) { ArrayList(lines) }

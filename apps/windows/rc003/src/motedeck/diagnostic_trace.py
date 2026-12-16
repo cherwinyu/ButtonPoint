@@ -358,7 +358,7 @@ class _ReportWriter:
         self.lock = threading.Lock()
         self.dropped = 0
         self.loss_seen = False
-        self.thread = threading.Thread(target=self._run, name="clickpilot-fault-report", daemon=True)
+        self.thread = threading.Thread(target=self._run, name="buttonpoint-fault-report", daemon=True)
         self.thread.start()
 
     def submit(self, item):
@@ -923,7 +923,7 @@ class DiagnosticTrace:
             thread = threading.Thread(
                 target=self._writer_main,
                 args=(trace_queue, self._stop),
-                name="clickpilot-diagnostic-trace",
+                name="buttonpoint-diagnostic-trace",
                 daemon=True,
             )
             self._thread = thread

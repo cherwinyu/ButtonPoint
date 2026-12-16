@@ -94,7 +94,7 @@ own focused window handle. For fields that share one native window, the host
 compares the focused UI Automation element's runtime identity. A changed,
 unavailable or stale identity cancels the request. The probe reads no field content.
 Restart both the phone receiver and
-physical remote bridge on the same ClickPilot version after upgrading so they
+physical remote bridge on the same ButtonPoint version after upgrading so they
 share voice ownership. Omit `profile` or use `current` for the
 active desktop voice configuration. The receiver holds up to 60 seconds of PCM
 in memory. An explicit end starts delivery at speaking speed with the selected
@@ -140,7 +140,7 @@ Timestamp absence/inconsistency or failure to reach the cutoff within 250 ms is
 an explicit failure; it cannot certify the received prefix as the complete
 source. This is an API-derived capture boundary, not measured acoustic timing.
 
-For a fixed-source hardware test, build Debug with `-PclickpilotRealtimeQa=true`
+For a fixed-source hardware test, build Debug with `-PbuttonpointRealtimeQa=true`
 and stage the fixture to the independent application's private
 `files/realtime-qa.pcm`. The regular voice control still owns START, READY and
 the single Bluetooth writer. This source requires `streaming_v2`, sends

@@ -95,11 +95,11 @@ SettingsDialog {
                                     slotId: "surfaces/titlebar"
                                     textureOpacity: 0.3
                                 }
-                                ClickPilotWordmark {
+                                ButtonPointWordmark {
                                     anchors.left: parent.left
                                     anchors.verticalCenter: parent.verticalCenter
                                     maximumLabelWidth: parent.width - 38
-                                    labelText: dialog.model && dialog.model.windowTitle ? dialog.model.windowTitle : "ClickPilot"
+                                    labelText: dialog.model && dialog.model.windowTitle ? dialog.model.windowTitle : "ButtonPoint"
                                     color: appearance.textPrimary
                                     artTokens: appearance
                                     useTitleArt: true

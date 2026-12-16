@@ -2373,7 +2373,7 @@ class UserFacingDocumentationContractTests(unittest.TestCase):
             self.assertIn("CABLE Input", text)
             self.assertIn("CABLE Output", text)
         self.assertIn("Notepad", self.guide)
-        self.assertIn("side MoteDeck writes audio to", self.guide)
+        self.assertIn("side ButtonPoint writes audio to", self.guide)
         self.assertIn("side the input method reads as a microphone", self.guide)
         for provider in ("Sogou", "WeType", "Doubao"):
             self.assertIn(provider, self.guide)
@@ -2474,7 +2474,7 @@ def _normalize_whitespace(text: str) -> str:
 
 
 class PrereleaseDownloadInstructionsContractTests(unittest.TestCase):
-    """Keep the upstream download separate from ClickPilot setup."""
+    """Keep the upstream download separate from ButtonPoint setup."""
 
     def test_upstream_release_is_linked_without_pinning_a_private_installer(self):
         upstream_releases = "https://github.com/HZDavy/MoteDeck/releases"

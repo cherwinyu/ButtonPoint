@@ -32,7 +32,7 @@ internal class SkinCommitGate(val awaitRelease: suspend () -> Unit) :
 }
 
 internal const val EVA08_ID = "99c0af46-4756-54c9-82ba-27a46b9b322c"
-internal const val EVA08_ASSET = "skin-spec/ClickPilot-Skin-EVA-08-Android.clickpilotskin"
+internal const val EVA08_ASSET = "skin-spec/ButtonPoint-Skin-EVA-08-Android.clickpilotskin"
 
 private const val MAX_SKINS = 32
 private const val STORE_BYTES = 512L * 1024 * 1024

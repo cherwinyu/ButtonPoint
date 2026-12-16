@@ -13,8 +13,9 @@ import subprocess
 import time
 from .audio_output import AudioOutputUnavailableError
 
-ENDPOINT_NAME = "ClickPilot Virtual Microphone"
-PRIVATE_SINK_DESCRIPTION = "ClickPilot Private Audio"
+ENDPOINT_NAME = "ButtonPoint Virtual Microphone"
+LEGACY_ENDPOINT_NAME = "ClickPilot Virtual Microphone"
+PRIVATE_SINK_DESCRIPTION = "ButtonPoint Private Audio"
 HOST_API = "PipeWire-PulseAudio"
 
 
@@ -41,7 +42,7 @@ def available():
 
 class VirtualMicSink:
     def __init__(self, endpoint_name=ENDPOINT_NAME, host_api=HOST_API):
-        if endpoint_name != ENDPOINT_NAME or host_api != HOST_API:
+        if endpoint_name not in (ENDPOINT_NAME, LEGACY_ENDPOINT_NAME) or host_api != HOST_API:
             raise AudioOutputUnavailableError(
                 "select the Linux virtual microphone explicitly"
             )
@@ -51,7 +52,7 @@ class VirtualMicSink:
         self._ready = False
         self.output_sample_rate_hz = 16000
         self.output_channels = 1
-        self.endpoint_name = endpoint_name
+        self.endpoint_name = ENDPOINT_NAME
 
     @property
     def owns_stream(self):

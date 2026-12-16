@@ -1,19 +1,19 @@
-MoteDeck portable edition - Xiaomi Bluetooth Remote 2 Pro Windows client
+ButtonPoint portable edition - Xiaomi Bluetooth Remote 2 Pro Windows client
 ================================================
 
 This is a portable edition that runs after extraction, not an installer. First extract the entire ZIP completely, then double-click the single
-"MoteDeck <version>.exe" at the root of the extracted directory. The other two folders at the root are "app" and
+"ButtonPoint <version>.exe" at the root of the extracted directory. The other two folders at the root are "app" and
 "docs"; do not copy the EXE alone, and do not move, rename, or delete components inside "app".
 "docs" holds only usage notes, licenses, and source materials; it is not involved in running the program.
 
 Switching from an older version
 --------
-If another directory or an older version of MoteDeck is already running in the same Windows logon session, the current version will explicitly
+If another directory or an older version of this application is already running in the same Windows logon session, the current version will explicitly
 ask whether to switch. After you choose "Yes" ("是"):
 
 - An older version that supports a normal exit request will handle unsaved prompts and exit on its own; if the user cancels the exit, the current
   version stops the switch and will not keep waiting falsely;
-- If an even earlier older version does not accept the exit request within 5 seconds, the current version immediately prompts you to right-click MoteDeck in the notification area at the lower right and choose "Exit completely" ("完全退出");
+- If an even earlier older version does not accept the exit request within 5 seconds, the current version immediately prompts you to right-click ButtonPoint in the notification area at the lower right and choose "Exit completely" ("完全退出");
 - After the older version has fully exited, the current version from this double-click continues opening automatically.
 
 The program will not force the older version to end, and it will not discard unsaved button changes. When an earlier version cannot return a cancel result,
@@ -29,11 +29,11 @@ Basic use
 2. On the "Device" page, click "Start service" ("启动服务"), or turn on automatic start of the remote service after the program starts, if you need that.
 3. Closing the window hides it to the notification area by default, and the remote service keeps running. If you want closing the window to end the whole
    program, change the "Device" page to "Exit completely" ("完全退出").
-4. To exit completely, you can also right-click the MoteDeck icon in the notification area and choose "Exit completely".
+4. To exit completely, you can also right-click the ButtonPoint icon in the notification area and choose "Exit completely".
 
 Fixed-version development
 ------------
-ClickPilot has removed application auto-update, official installer download, and rescue-install features.
+ButtonPoint has removed application auto-update, official installer download, and rescue-install features.
 Do not overwrite a private build with an official installer or official plugin package. The private Vokie plugin must be installed manually.
 
 Permissions and start with Windows
@@ -54,10 +54,10 @@ directory will make that startup entry invalid.
 
 Data and removal
 ----------
-Settings and logs for a ClickPilot private portable candidate live under %LOCALAPPDATA%\ClickPilot. Other copies that run the same private configuration use that configuration root. Older upstream MoteDeck packages may use %LOCALAPPDATA%\RemoteMic\RC003, which is official data.
-If you will no longer use ClickPilot with the same private configuration, click "Remove permission" ("移除权限") on the "Device" page and confirm UAC.
+Settings and logs for a ButtonPoint private portable candidate live under %LOCALAPPDATA%\ClickPilot. Other copies that run the same private configuration use that configuration root. Older upstream MoteDeck packages may use %LOCALAPPDATA%\RemoteMic\RC003, which is official data.
+If you will no longer use ButtonPoint with the same private configuration, click "Remove permission" ("移除权限") on the "Device" page and confirm UAC.
 That revokes permission for this private button helper; copies that use the same private helper will need to be authorized again. After exiting the program you can remove
-the extracted directory. Removing the extracted directory does not clean up the helper, settings, or logs. Keep any ClickPilot configuration you still need,
+the extracted directory. Removing the extracted directory does not clean up the helper, settings, or logs. Keep any ButtonPoint configuration you still need,
 and also keep the independent data directory of upstream MoteDeck.
 
 This test build still needs retesting with a real Xiaomi Bluetooth Remote 2 Pro, a real input method, and long-running use. Licenses, third-party sources, and

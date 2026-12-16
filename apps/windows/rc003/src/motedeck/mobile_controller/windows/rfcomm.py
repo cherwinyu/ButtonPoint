@@ -115,7 +115,7 @@ class _Advertisement:
                                   port=channel)
         sa = _SocketAddress(C.pointer(self.bound), C.sizeof(self.bound))
         self.cs = _CsAddr(sa, sa, socket.SOCK_STREAM, _RFCOMM)
-        self.query = _Query(dwSize=C.sizeof(_Query), lpszServiceInstanceName="ClickPilot Mobile",
+        self.query = _Query(dwSize=C.sizeof(_Query), lpszServiceInstanceName="ButtonPoint Mobile",
                             lpServiceClassId=C.pointer(self.guid), dwNameSpace=_NS_BTH,
                             dwNumberOfCsAddrs=1, lpcsaBuffer=C.pointer(self.cs))
         self.dll = C.WinDLL("Ws2_32.dll", use_last_error=True)
@@ -133,7 +133,7 @@ class _Advertisement:
 
 def _new_listener_socket() -> socket.socket:
     if sys.platform != "win32":
-        raise OSError("ClickPilot RFCOMM requires Windows desktop Bluetooth Classic")
+        raise OSError("ButtonPoint RFCOMM requires Windows desktop Bluetooth Classic")
     if (getattr(socket, "AF_BLUETOOTH", None) != _AF_BTH
             or getattr(socket, "BTPROTO_RFCOMM", None) != _RFCOMM):
         raise OSError("This Windows Python build lacks RFCOMM socket support")

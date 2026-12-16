@@ -229,7 +229,7 @@ class ObservationIntegrationTests(unittest.TestCase):
         self.assertEqual(observation['provider'], 'wetype')
         for key, value in metadata.items():
             self.assertEqual(observation[key], value)
-        self.assertEqual(set(sampling_threads), {'clickpilot-diagnostic-trace'})
+        self.assertEqual(set(sampling_threads), {'buttonpoint-diagnostic-trace'})
 
     def test_receiver_context_work_runs_on_writer_thread(self):
         sampled = threading.Event()

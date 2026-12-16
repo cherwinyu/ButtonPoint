@@ -415,7 +415,7 @@ class MuteGuardTests(unittest.TestCase):
         with mock.patch.object(shortcut.win32_input, "send_voice_key_combo_down") as send:
             self.assertTrue(session.apply(voice_controller.VoiceHostAction.KEY_DOWN))
         send.assert_called_once()
-        # ClickPilot intentionally never repeats hold-to-talk keydowns.
+        # ButtonPoint intentionally never repeats hold-to-talk keydowns.
         self.assertEqual(session.timers, [])
         self.assertIsNone(session.mute_guard)
 

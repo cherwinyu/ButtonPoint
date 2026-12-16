@@ -144,7 +144,8 @@ def resolve_selected_endpoint(
 ) -> AudioEndpoint:
     """Return the endpoint the user selected, or fail closed.
 
-    Never falls back to the system default or a differently named endpoint.
+    Never falls back to the system default. The former name of the same
+    ButtonPoint Linux virtual microphone remains valid for saved settings.
     A saved ``selected_host_api`` must still resolve exactly. Older configs
     that saved only a name may match several host-API views of that same
     endpoint; those are ranked WASAPI, DirectSound, then MME. More than one
@@ -162,7 +163,15 @@ def resolve_selected_endpoint(
             AudioEndpoint(name=selected_name, host_api=selected_host_api)
         )
 
-    name_matches = [endpoint for endpoint in endpoints if endpoint.name == selected_name]
+    from .linux_audio import ENDPOINT_NAME, HOST_API, LEGACY_ENDPOINT_NAME
+
+    if selected_name == LEGACY_ENDPOINT_NAME and selected_host_api in (None, HOST_API):
+        name_matches = [
+            endpoint for endpoint in endpoints
+            if endpoint.name == ENDPOINT_NAME and endpoint.host_api == HOST_API
+        ]
+    else:
+        name_matches = [endpoint for endpoint in endpoints if endpoint.name == selected_name]
 
     if not name_matches:
         raise AudioOutputUnavailableError(

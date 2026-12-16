@@ -7,9 +7,9 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
-internal const val ANDROID_SKIN_TEMPLATE = "ClickPilot-Skin-Template-Android.zip"
-private const val WINDOWS_SKIN_TEMPLATE = "ClickPilot-Skin-Template-Windows.zip"
-private const val SHARING_SAMPLE = "ClickPilot-Skin-EVA-08-Dual.clickpilotskin"
+internal const val ANDROID_SKIN_TEMPLATE = "ButtonPoint-Skin-Template-Android.zip"
+private const val WINDOWS_SKIN_TEMPLATE = "ButtonPoint-Skin-Template-Windows.zip"
+private const val SHARING_SAMPLE = "ButtonPoint-Skin-EVA-08-Dual.clickpilotskin"
 private val basicTemplate = mapOf(
     "windows" to setOf("surfaces/titlebar.png", "surfaces/sidebar.png", "app/title.png", "controls/button-normal.png"),
     "android" to setOf("surfaces/header.png", "surfaces/device-card-normal.png", "touchpad/surface.png", "dock/background.png"),
