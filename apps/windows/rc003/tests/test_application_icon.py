@@ -14,9 +14,9 @@ from motedeck import qt_settings_app, resources
 _RC003_ROOT = Path(__file__).resolve().parents[1]
 _ICON_DIR = _RC003_ROOT / "src" / "motedeck" / "assets" / "icons"
 _GENERATOR = _RC003_ROOT / "build" / "generate-app-icon.py"
-_APP_ICON_SHA256 = "df408c15e66c0f3e9ac74a0f71307396f20d34245650f7224c1a6b8a7af665bf"
-_TRAY_ICON_SHA256 = "df408c15e66c0f3e9ac74a0f71307396f20d34245650f7224c1a6b8a7af665bf"
-_WIZARD_ICON_SHA256 = "03abbf251361bd7d59c1396fa34b0cbdde5c1c3d3a9b6a5a1037ef5716bfd7ad"
+_APP_ICON_SHA256 = "c40eb6f1621adb3e508502d4fcead5e4571bf741f1a34f46d94832ef021dab41"
+_TRAY_ICON_SHA256 = "c40eb6f1621adb3e508502d4fcead5e4571bf741f1a34f46d94832ef021dab41"
+_WIZARD_ICON_SHA256 = "b8a5b5fc436d46ae0ad8c390d5c52c842d55a24503a651ffd7295cc6928d8995"
 
 
 class ApplicationIconTests(unittest.TestCase):

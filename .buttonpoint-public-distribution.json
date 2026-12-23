@@ -50,7 +50,7 @@
     },
     "ASSET_LICENSES.md": {
       "distribution": "source_reviewed",
-      "sha256": "5594d35b5ccd2e91a7f3183717611383ecec3aa685bc955836c94177da6e6bc9"
+      "sha256": "dfb49a418f7288a0cbead018d78d8c6c642726e9bdf592c2b0a387a8636598f7"
     },
     "CODE_OF_CONDUCT.md": {
       "distribution": "source_reviewed",
@@ -274,7 +274,7 @@
     },
     "apps/windows/rc003/build/draw-buttonpoint-icons.py": {
       "distribution": "source_reviewed",
-      "sha256": "a2b0ce89c76791515d6c4d6d747805c0e8451b78f82fb6427d0710314c39d4e1"
+      "sha256": "54bbd5977269dcbff2f5e7e583f7a852dba242151326871a7c8a00c24aea8c56"
     },
     "apps/windows/rc003/build/fetch-frida-gadget.ps1": {
       "distribution": "source_reviewed",
@@ -414,7 +414,7 @@
     },
     "apps/windows/rc003/installer/wizard-small.png": {
       "distribution": "basis_recorded",
-      "sha256": "03abbf251361bd7d59c1396fa34b0cbdde5c1c3d3a9b6a5a1037ef5716bfd7ad"
+      "sha256": "b8a5b5fc436d46ae0ad8c390d5c52c842d55a24503a651ffd7295cc6928d8995"
     },
     "apps/windows/rc003/probe/playback_unmute_event_probe.py": {
       "distribution": "source_reviewed",
@@ -574,19 +574,19 @@
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-connected-on-dark.ico": {
       "distribution": "basis_recorded",
-      "sha256": "a8935e9c274ba957ef216ae3a27c99dd6c6a19d2eeaf411d44f5251c2d85cd1d"
+      "sha256": "f276826c6ece2993ed3ca545983e53b37555d42231ab83d494edae3730848e91"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-connected-on-dark.png": {
       "distribution": "basis_recorded",
-      "sha256": "73a228f3b3a60fa1553940a47b37b4aee87ff64f7820e940423f012ea5f8c8f5"
+      "sha256": "64cbd3a95b40af63613aeea1d917ba757f845efbdb7d6e95456628a17f875907"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-connected.ico": {
       "distribution": "basis_recorded",
-      "sha256": "38a35469f70cba45f8e9e671b7907c7cd3a66898910af95c1ee9df4c4b14f1f6"
+      "sha256": "3ab951656ceb2db927ae33756c8f1ea134fbb790eea6b2cbf24f273068e72960"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-connected.png": {
       "distribution": "basis_recorded",
-      "sha256": "df408c15e66c0f3e9ac74a0f71307396f20d34245650f7224c1a6b8a7af665bf"
+      "sha256": "c40eb6f1621adb3e508502d4fcead5e4571bf741f1a34f46d94832ef021dab41"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-connected.svg": {
       "distribution": "basis_recorded",
@@ -594,91 +594,91 @@
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-error-on-dark.ico": {
       "distribution": "basis_recorded",
-      "sha256": "cc49358ffb2d6143be1a790289aeb13776134d40d1fb8ecc7fe56a4b1b6cc995"
+      "sha256": "209a50ad17a2e9da60c170a01549bc054e89b315e155525da091f32ce241f308"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-error-on-dark.png": {
       "distribution": "basis_recorded",
-      "sha256": "f01edd272bc1610669528a99f73a366a5770d007a34bc85f9587f349b6b79906"
+      "sha256": "741411da02fdf1843d16d3168df62ae8c35fc53bcf7e218522125522ab7f89c0"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-error.ico": {
       "distribution": "basis_recorded",
-      "sha256": "4bfffccf185df06a34a071b2282f3bb3b5ee2d7e54e756b4e4ea2f349a038270"
+      "sha256": "def881763fde5d8a611721a9f251fbb862837015940411e3aa2193c2aa813ffa"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-error.png": {
       "distribution": "basis_recorded",
-      "sha256": "b9a5891c9d08fd5542595b3b959a82c36c88eed411dd2dd9a2216b75907ca04d"
+      "sha256": "54e4ad2d2418187939a7796e422692c6aa10a7823fd0fe94a70f0a1c2f06d52a"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-on-dark.ico": {
       "distribution": "basis_recorded",
-      "sha256": "a8935e9c274ba957ef216ae3a27c99dd6c6a19d2eeaf411d44f5251c2d85cd1d"
+      "sha256": "f276826c6ece2993ed3ca545983e53b37555d42231ab83d494edae3730848e91"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-on-dark.png": {
       "distribution": "basis_recorded",
-      "sha256": "73a228f3b3a60fa1553940a47b37b4aee87ff64f7820e940423f012ea5f8c8f5"
+      "sha256": "64cbd3a95b40af63613aeea1d917ba757f845efbdb7d6e95456628a17f875907"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-paused-on-dark.ico": {
       "distribution": "basis_recorded",
-      "sha256": "f0d0020973d06914e0843f9c7a6f6fac409208a37a711837421c00d0f5cf0b17"
+      "sha256": "9b5b9cdc58ac3b9cea86a1ce65c676ac4ee8286ebdf74ee31da8928adea1e345"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-paused-on-dark.png": {
       "distribution": "basis_recorded",
-      "sha256": "71944f85fd9ef244e2b8c6d3996f2a90cbc2610025670463af302952e4215dc3"
+      "sha256": "7576e064e8cd0f4122af789711f3f23e6d29c2d0ea6a878e1096738aa116ca92"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-paused.ico": {
       "distribution": "basis_recorded",
-      "sha256": "4478b1740dd2736c99d10af8f4d3070398777c51bebbaa95c11786499c3b5760"
+      "sha256": "87cd87692f1e65c44f4666425495a8990906880dfeb0255bbda22c693572be32"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-paused.png": {
       "distribution": "basis_recorded",
-      "sha256": "8c380f8e6fa5fb39ad02f578d848d03e15272ac6e3f102ad4983df2a2791c1dc"
+      "sha256": "334e6a1efaaf31e9e16973bb3e241d96232ecc612815a23c803bde55fc265144"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-recording-on-dark.ico": {
       "distribution": "basis_recorded",
-      "sha256": "a8935e9c274ba957ef216ae3a27c99dd6c6a19d2eeaf411d44f5251c2d85cd1d"
+      "sha256": "f276826c6ece2993ed3ca545983e53b37555d42231ab83d494edae3730848e91"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-recording-on-dark.png": {
       "distribution": "basis_recorded",
-      "sha256": "73a228f3b3a60fa1553940a47b37b4aee87ff64f7820e940423f012ea5f8c8f5"
+      "sha256": "64cbd3a95b40af63613aeea1d917ba757f845efbdb7d6e95456628a17f875907"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-recording.ico": {
       "distribution": "basis_recorded",
-      "sha256": "38a35469f70cba45f8e9e671b7907c7cd3a66898910af95c1ee9df4c4b14f1f6"
+      "sha256": "3ab951656ceb2db927ae33756c8f1ea134fbb790eea6b2cbf24f273068e72960"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-recording.png": {
       "distribution": "basis_recorded",
-      "sha256": "df408c15e66c0f3e9ac74a0f71307396f20d34245650f7224c1a6b8a7af665bf"
+      "sha256": "c40eb6f1621adb3e508502d4fcead5e4571bf741f1a34f46d94832ef021dab41"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-stopped-on-dark.ico": {
       "distribution": "basis_recorded",
-      "sha256": "a8935e9c274ba957ef216ae3a27c99dd6c6a19d2eeaf411d44f5251c2d85cd1d"
+      "sha256": "f276826c6ece2993ed3ca545983e53b37555d42231ab83d494edae3730848e91"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-stopped-on-dark.png": {
       "distribution": "basis_recorded",
-      "sha256": "73a228f3b3a60fa1553940a47b37b4aee87ff64f7820e940423f012ea5f8c8f5"
+      "sha256": "64cbd3a95b40af63613aeea1d917ba757f845efbdb7d6e95456628a17f875907"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-stopped.ico": {
       "distribution": "basis_recorded",
-      "sha256": "38a35469f70cba45f8e9e671b7907c7cd3a66898910af95c1ee9df4c4b14f1f6"
+      "sha256": "3ab951656ceb2db927ae33756c8f1ea134fbb790eea6b2cbf24f273068e72960"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-stopped.png": {
       "distribution": "basis_recorded",
-      "sha256": "df408c15e66c0f3e9ac74a0f71307396f20d34245650f7224c1a6b8a7af665bf"
+      "sha256": "c40eb6f1621adb3e508502d4fcead5e4571bf741f1a34f46d94832ef021dab41"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-tray-on-dark.ico": {
       "distribution": "basis_recorded",
-      "sha256": "a8935e9c274ba957ef216ae3a27c99dd6c6a19d2eeaf411d44f5251c2d85cd1d"
+      "sha256": "f276826c6ece2993ed3ca545983e53b37555d42231ab83d494edae3730848e91"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-tray-on-dark.png": {
       "distribution": "basis_recorded",
-      "sha256": "73a228f3b3a60fa1553940a47b37b4aee87ff64f7820e940423f012ea5f8c8f5"
+      "sha256": "64cbd3a95b40af63613aeea1d917ba757f845efbdb7d6e95456628a17f875907"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-tray.ico": {
       "distribution": "basis_recorded",
-      "sha256": "38a35469f70cba45f8e9e671b7907c7cd3a66898910af95c1ee9df4c4b14f1f6"
+      "sha256": "3ab951656ceb2db927ae33756c8f1ea134fbb790eea6b2cbf24f273068e72960"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-tray.png": {
       "distribution": "basis_recorded",
-      "sha256": "df408c15e66c0f3e9ac74a0f71307396f20d34245650f7224c1a6b8a7af665bf"
+      "sha256": "c40eb6f1621adb3e508502d4fcead5e4571bf741f1a34f46d94832ef021dab41"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-unavailable.svg": {
       "distribution": "basis_recorded",
@@ -686,179 +686,179 @@
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic.ico": {
       "distribution": "basis_recorded",
-      "sha256": "38a35469f70cba45f8e9e671b7907c7cd3a66898910af95c1ee9df4c4b14f1f6"
+      "sha256": "3ab951656ceb2db927ae33756c8f1ea134fbb790eea6b2cbf24f273068e72960"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic.png": {
       "distribution": "basis_recorded",
-      "sha256": "df408c15e66c0f3e9ac74a0f71307396f20d34245650f7224c1a6b8a7af665bf"
+      "sha256": "c40eb6f1621adb3e508502d4fcead5e4571bf741f1a34f46d94832ef021dab41"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-dark-mid-128.png": {
       "distribution": "basis_recorded",
-      "sha256": "b7998fc889ab90f41e3e0a13a0e30aa5a564dfc485d13744b25ab64f0fd2177f"
+      "sha256": "5837eca45dfe9b60761c7634134b69bcc7fef4c89c626b2050a31580a436e5fb"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-dark-mid-16.png": {
       "distribution": "basis_recorded",
-      "sha256": "d94fe74f4164ea84b2b327c21a95e49fe5fdc5f74f29d614d5bcb5e653d96dd2"
+      "sha256": "5a4e420cbfc9f8cd1355b5d7cccde31b60e7a2d7e9ee51a4f51c9bdb51ca1a79"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-dark-mid-24.png": {
       "distribution": "basis_recorded",
-      "sha256": "42b221933efc386315deef932360a828f35eb836818a2a692c6e039c7925f7b4"
+      "sha256": "7eca25544b979fa30eb195859dffed6386b62d11f588ba1c5bfd0444d6e58dce"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-dark-mid-256.png": {
       "distribution": "basis_recorded",
-      "sha256": "f01edd272bc1610669528a99f73a366a5770d007a34bc85f9587f349b6b79906"
+      "sha256": "741411da02fdf1843d16d3168df62ae8c35fc53bcf7e218522125522ab7f89c0"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-dark-mid-32.png": {
       "distribution": "basis_recorded",
-      "sha256": "c10193e702b7df07752487a61326244ea4dc7027253e0cb2b61da9a79e20d9ab"
+      "sha256": "82241cb5b298f84fd67944cef4a96c335f9e30d90e9008c54dbcb7f9023f85c9"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-dark-mid-48.png": {
       "distribution": "basis_recorded",
-      "sha256": "a83bfb202da3fd7c1f1d3cab6c17d7acf5309221a1fe1d9bf72bdcbeb53f4873"
+      "sha256": "36ab45e82e84fe4e79517f5c5e4729ad07e2b80153e06f8c7d1f9d0e8cd4a53f"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-dark-mid-64.png": {
       "distribution": "basis_recorded",
-      "sha256": "bb492f89daf3ff7c437e11c126d69e518d82d4d069b112c503df9d87c3b9c49e"
+      "sha256": "570b1a3d4cfd5874df639b0d0a8ebf55cd0486e9b9208af6d989de248e0cd280"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-light-mid-128.png": {
       "distribution": "basis_recorded",
-      "sha256": "15314c2c19285ef4f5b7304870bb581366fc5287f693bbe8f5443f5fa7e2963d"
+      "sha256": "611a112a7dd585075f5b38e22fcd6d051a54b06599d96ad695a200426ac800b4"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-light-mid-16.png": {
       "distribution": "basis_recorded",
-      "sha256": "c1ee28b18a1078a79cca4d5fa1aec64c44cab07f4583e085e8dcf7f038acdad1"
+      "sha256": "0879cd7b01e2a51e07a9287295ddaf187c03e833a7b50bfcc94418bd2dfe5376"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-light-mid-24.png": {
       "distribution": "basis_recorded",
-      "sha256": "0d5ecec25abb343a5f3ab9740f77778613523abdae6b2974f063f60ff8730b78"
+      "sha256": "20801400e56904739e2287eb9531cc3ceb380fb5f7f8bc74ef2f5e67908b63a3"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-light-mid-256.png": {
       "distribution": "basis_recorded",
-      "sha256": "b9a5891c9d08fd5542595b3b959a82c36c88eed411dd2dd9a2216b75907ca04d"
+      "sha256": "54e4ad2d2418187939a7796e422692c6aa10a7823fd0fe94a70f0a1c2f06d52a"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-light-mid-32.png": {
       "distribution": "basis_recorded",
-      "sha256": "120a0e4f2966136d1f005bef9167011627d949eae8e0b7ceac9e80a390711f66"
+      "sha256": "4ea918bece72f701b772586e2b2837dbf1cf7f822d89006b3b8bcb9081fd4009"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-light-mid-48.png": {
       "distribution": "basis_recorded",
-      "sha256": "aa3d12d9760abfd314c989e27c572932afb6081d6e4f9772cfbd22ee540d0ee0"
+      "sha256": "243e3fe711f98a187bd46a9a3a08494e1120f62bd7b4f3c5123731cac9fdda49"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/error-light-mid-64.png": {
       "distribution": "basis_recorded",
-      "sha256": "184807015dde410d57778c68d0860649e065d0e77b53e36fe20e61e4836c9d8e"
+      "sha256": "765227edbc6333ecf4a3ca7f4dbb82bf6d352cacbaf1b22393a5847ad2875151"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-dark-128.png": {
       "distribution": "basis_recorded",
-      "sha256": "959e8f0fcb3eb14c97b4767e948a4b14260b3d64bfb7f8f58d09e279c7b44e48"
+      "sha256": "589d18d095ac30e1852a196cb4b636910e148ee1e82efba0caa0103b91cb9585"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-dark-16.png": {
       "distribution": "basis_recorded",
-      "sha256": "a70fe468cc45946be2b68fb83bee3f602dfba5f450879f8149004b692886a9af"
+      "sha256": "23b981a7e07b9eea2f719ca2f025cfd11db0b777b2805f030841b7e86b86757a"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-dark-24.png": {
       "distribution": "basis_recorded",
-      "sha256": "6a0a60bde7a337e45f612d8d9dc55a7518737f1e822cd1b3a4331716aafe0e86"
+      "sha256": "560344b7c1e26a7ab5fd340fbad719eed8457059d2ab6c395f57c7d83970c559"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-dark-256.png": {
       "distribution": "basis_recorded",
-      "sha256": "73a228f3b3a60fa1553940a47b37b4aee87ff64f7820e940423f012ea5f8c8f5"
+      "sha256": "64cbd3a95b40af63613aeea1d917ba757f845efbdb7d6e95456628a17f875907"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-dark-32.png": {
       "distribution": "basis_recorded",
-      "sha256": "27e695696654dfa5ea85320f9e7da62e53ab003ab88b049b1307c6486e06b070"
+      "sha256": "deb9bf3aa58878519d571eef3f93883bea05cca30f3a205ab2462c8bc26a0fb1"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-dark-48.png": {
       "distribution": "basis_recorded",
-      "sha256": "ba1eae84fa19cd9458c65ae1c0dd2d7ec4a73f4afa37129f59e4cfa5db758f4c"
+      "sha256": "42eaac257451aee6796fea201a773e35a40904ca140f69acff83a1e97ce799b9"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-dark-64.png": {
       "distribution": "basis_recorded",
-      "sha256": "97fe8a9d92943b4336e33b1a92cdac8a33a14c054b7aac2105e1c347260e42ac"
+      "sha256": "410d37bb7f7b919fe4719e0a0bb5956b811d6e54b88ead87625ef5799165c1af"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-light-128.png": {
       "distribution": "basis_recorded",
-      "sha256": "f1a14bdec72e7ea576cb21c45c8c817fd49eaa1d3f33a1d3fca0ed528b727df2"
+      "sha256": "37bae4e9577592b43b7faf9664eb81a5686dc84cfb4d21d3d81c81b9d5693f68"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-light-16.png": {
       "distribution": "basis_recorded",
-      "sha256": "fd273884eac4130ff865279c0234b3f897b8aa0f9b477e6a8087bc719751dfd1"
+      "sha256": "70b9fd206a5e1c0e9d62ab756549078f9482549446438a140579f7be64e3884e"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-light-24.png": {
       "distribution": "basis_recorded",
-      "sha256": "99e94e88efb77a6c2d23ba2e52d5eafe6794d276ad80ef6935f59b92c890f6e3"
+      "sha256": "9376c451b803d34aecf33219b1935d640a4a31019c7dfac44db5a904fd910bd9"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-light-256.png": {
       "distribution": "basis_recorded",
-      "sha256": "df408c15e66c0f3e9ac74a0f71307396f20d34245650f7224c1a6b8a7af665bf"
+      "sha256": "c40eb6f1621adb3e508502d4fcead5e4571bf741f1a34f46d94832ef021dab41"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-light-32.png": {
       "distribution": "basis_recorded",
-      "sha256": "ae45b3234b9bea8255f300840b9dc59b72a14a5a0f63323aaa01d68b9c736704"
+      "sha256": "69f7b991ad1bedec179043733b1eaacde34e5bbf3672afdbebaf70b476497c6f"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-light-48.png": {
       "distribution": "basis_recorded",
-      "sha256": "c7e969f77d0097c8b572e80b3f86ea80e7d2553bbf7d3eea1261383d8263780b"
+      "sha256": "0c216d06471a02ff44b9a3aa2e82b571b8acf6d3e24833b853c2e9c8cee407fb"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/normal-light-64.png": {
       "distribution": "basis_recorded",
-      "sha256": "44e8d56c2697b6a1709e725b8f294db7589c32f169c8a8017830d7729f691131"
+      "sha256": "c56ad45abc1e810060b731e3b4cac7e297f6b6b8af10b46d295240440633aa92"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-dark-mid-128.png": {
       "distribution": "basis_recorded",
-      "sha256": "785df33178785237e7f57c5c7e92b1a636fbf5ac5b5d93e6f65602512d78acfa"
+      "sha256": "6991af50f58065c4162fde8be2d71a1a23622ef6fecc3fe0930fd747757a9696"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-dark-mid-16.png": {
       "distribution": "basis_recorded",
-      "sha256": "00ca5891da6e2e74b6ce30189ca9e995cf9a31f5d729562ed079c5e0b7f16ad3"
+      "sha256": "63bf1ea9af6e8d50853d2acfdccf44fa0c17c90add77e873eeffa6c697632a2f"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-dark-mid-24.png": {
       "distribution": "basis_recorded",
-      "sha256": "801077cf3b1930b9f5bb2fc1b5fcb964f161319e3b8b2d27bd1ce9b33c37371d"
+      "sha256": "431bdadb601cfe88f169ab9e7e7b3896fb78a11dad00e38bec1ff28bc1d3305e"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-dark-mid-256.png": {
       "distribution": "basis_recorded",
-      "sha256": "71944f85fd9ef244e2b8c6d3996f2a90cbc2610025670463af302952e4215dc3"
+      "sha256": "7576e064e8cd0f4122af789711f3f23e6d29c2d0ea6a878e1096738aa116ca92"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-dark-mid-32.png": {
       "distribution": "basis_recorded",
-      "sha256": "2e2f8070cac2ad549fa8ef30459189dabc2e7c80c17d5598c8b5148f102f1218"
+      "sha256": "cfd32faf0f2beb0b4880ae7dc7715791fd36b819d41addbfd051b1713f4a29b7"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-dark-mid-48.png": {
       "distribution": "basis_recorded",
-      "sha256": "1d1ace3f31b29b96c305afbcaed5775582f579bf5220d83fa430ad758797c08f"
+      "sha256": "cfed5e87dc660f096dbddbe609e2cba43cc485eeab2636d8f2c06683946705cb"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-dark-mid-64.png": {
       "distribution": "basis_recorded",
-      "sha256": "5602ac47f088048d3515c1a5b93507d747276b2177807f862ac6044b2e484572"
+      "sha256": "d7d472189184ff4336c1ecda5ffacdb0756f430bd586fcea51e9a2a9e8422003"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-light-mid-128.png": {
       "distribution": "basis_recorded",
-      "sha256": "dc59f1f8ead45511f3db0f4ef3506a12b60d85a9d52847ec7ce80bb7a90674a1"
+      "sha256": "233101b663391dc99678d4fc8a87772de65bb4b116a5363023210ac7ebe9bc9b"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-light-mid-16.png": {
       "distribution": "basis_recorded",
-      "sha256": "4ca20cdddfb8a6ceb59b4cbf839cb1e66f94942caab25d9fee5f53cf90514aa7"
+      "sha256": "1ec8bf77d4965df26f124eae59f7442604606ac526466263a408c352876503f9"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-light-mid-24.png": {
       "distribution": "basis_recorded",
-      "sha256": "ea73a627b16b22558a92784f83e37f62fa0f06a65f626b68ae34dce0fa1f993b"
+      "sha256": "02948c181596f237e8c8217acf137d1f90b409db628a041caec1f008ee704555"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-light-mid-256.png": {
       "distribution": "basis_recorded",
-      "sha256": "8c380f8e6fa5fb39ad02f578d848d03e15272ac6e3f102ad4983df2a2791c1dc"
+      "sha256": "334e6a1efaaf31e9e16973bb3e241d96232ecc612815a23c803bde55fc265144"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-light-mid-32.png": {
       "distribution": "basis_recorded",
-      "sha256": "597959929d416d64f4ff1d728d4570b26f2e7e33d2990df2b507b0f4c4bfe4bb"
+      "sha256": "e96f96e6d15fe3f170d1cc025f145eb60379c83b0660472f08fd4b5758f8fd30"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-light-mid-48.png": {
       "distribution": "basis_recorded",
-      "sha256": "e6d04b87615d0903d540adb219a6ea9f1a3965b59303505c50d5b2e5dc7cee54"
+      "sha256": "ab43d8bb74f45d21c7f99861f6707483433f321487dd976120c67e35fe9031e5"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/sized/paused-light-mid-64.png": {
       "distribution": "basis_recorded",
-      "sha256": "a0395034f1a601c745207e11fe598cd1ec75a3e9bc746293e17fa98199ed0ece"
+      "sha256": "8f1a76f6a897726d95712246813beef39f846ad1ef65f090ce9f650d72b1a544"
     },
     "apps/windows/rc003/src/motedeck/assets/skin-spec/registry-v1.json": {
       "distribution": "source_reviewed",
@@ -1582,11 +1582,11 @@
     },
     "apps/windows/rc003/src/motedeck/qml/assets/brand-mark-dark.svg": {
       "distribution": "basis_recorded",
-      "sha256": "617626775001332580ff7e59685b1b9a51a3c737c26f6c68b13acc2a8371cc51"
+      "sha256": "3a4e4cc166f339dd0399191cd4774a70ecbf6ae3af9b1b86eeed40080a581d0c"
     },
     "apps/windows/rc003/src/motedeck/qml/assets/brand-mark.svg": {
       "distribution": "basis_recorded",
-      "sha256": "329d1efb9e37306f30354b3aa50f44ed86230e12b28e01e8e4a4d5ca633c8229"
+      "sha256": "3a4e4cc166f339dd0399191cd4774a70ecbf6ae3af9b1b86eeed40080a581d0c"
     },
     "apps/windows/rc003/src/motedeck/qml/i18n/en.json": {
       "distribution": "source_reviewed",
@@ -2490,7 +2490,7 @@
     },
     "apps/windows/rc003/tests/test_application_icon.py": {
       "distribution": "source_reviewed",
-      "sha256": "399bd9907661195fbabd4b5b46c3a00316236543bfd8cb11dc357671b6c31c9d"
+      "sha256": "1c71f45efae6ef87b09a02b83ec56c3cf6161280c4d965db6e10c0b299536450"
     },
     "apps/windows/rc003/tests/test_atomic_files.py": {
       "distribution": "source_reviewed",
@@ -4363,6 +4363,10 @@
     "tools/wetype-field-lab.js": {
       "distribution": "source_reviewed",
       "sha256": "f63cb61ae925fc659f00c1569767a0f4995e09e3d149a8d237288fedd4b6b157"
+    },
+    "apps/windows/rc003/src/motedeck/qml/assets/brand-figure.png": {
+      "distribution": "basis_recorded",
+      "sha256": "64cbd3a95b40af63613aeea1d917ba757f845efbdb7d6e95456628a17f875907"
     }
   },
   "format": 1,
