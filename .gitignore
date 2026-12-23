@@ -28,6 +28,8 @@ apps/windows/rc003/build/cython-work/
 !/docs/screenshots/
 !/docs/screenshots/*.png
 !/docs/screenshots/*.jpg
+!/docs/brand/
+!/docs/brand/*.png
 
 # Local QA records and source backup stay outside version control.
 /ButtonPoint-QA/

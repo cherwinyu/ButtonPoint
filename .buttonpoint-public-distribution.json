@@ -42,7 +42,7 @@
     },
     ".gitignore": {
       "distribution": "source_reviewed",
-      "sha256": "e558a6671d4953943e8a8e784c78e293cf30e1591acfb26bac64f76a4240e593"
+      "sha256": "e8bda65cbaee193b3195e355b379812a96a50fdf7eb0a95a14bb98ad05792c7a"
     },
     "AGENTS.md": {
       "distribution": "source_reviewed",
@@ -50,7 +50,7 @@
     },
     "ASSET_LICENSES.md": {
       "distribution": "source_reviewed",
-      "sha256": "dfb49a418f7288a0cbead018d78d8c6c642726e9bdf592c2b0a387a8636598f7"
+      "sha256": "05537e8a90ff04c659c8799c6d529cc6ff6f70c7518b4e859e3dbeeea58b1163"
     },
     "CODE_OF_CONDUCT.md": {
       "distribution": "source_reviewed",
@@ -70,11 +70,11 @@
     },
     "README.md": {
       "distribution": "source_reviewed",
-      "sha256": "97369e7951ff30c869e94e09a10b9fb4b516c061e560a5bac03686cbe48dc127"
+      "sha256": "39720eee4c5023d72c81a7dc57a797ecdccc1cf69f2a7da091836c2463b389bd"
     },
     "README.zh-CN.md": {
       "distribution": "source_reviewed",
-      "sha256": "37a75ef82372ebcdf003b130540fe7dfa893082e12fc2b550034de5f578cd830"
+      "sha256": "2a513eca2a32bf4f370830b85498f5ffea00093fa8bcef401ce0e42a29b69e6c"
     },
     "Resources/RC003-remote-photo.png": {
       "distribution": "basis_recorded",
@@ -1579,6 +1579,10 @@
     "apps/windows/rc003/src/motedeck/qml/WaveRipple.qml": {
       "distribution": "source_reviewed",
       "sha256": "16e35cd6e9cf68a0ee480f62c041acc6395c580701fe3be0295501401a2d94bc"
+    },
+    "apps/windows/rc003/src/motedeck/qml/assets/brand-figure.png": {
+      "distribution": "basis_recorded",
+      "sha256": "64cbd3a95b40af63613aeea1d917ba757f845efbdb7d6e95456628a17f875907"
     },
     "apps/windows/rc003/src/motedeck/qml/assets/brand-mark-dark.svg": {
       "distribution": "basis_recorded",
@@ -3544,6 +3548,18 @@
       "distribution": "source_reviewed",
       "sha256": "5b648cbf38ccff140ef7221e8d58110cb44ef53e39e42cd3fb6db3a01922f3e1"
     },
+    "docs/brand/buttonpoint-logo-dark.png": {
+      "distribution": "basis_recorded",
+      "sha256": "f49d00f755b87c4f77eed2221a1dd3ea760fd6c9078a6b96d37c6df6644f8e3f"
+    },
+    "docs/brand/buttonpoint-logo.png": {
+      "distribution": "basis_recorded",
+      "sha256": "6d09447576ae4dbd9fdd14478b1d57b15dadd148e7958eb04096548e0b24c4f6"
+    },
+    "docs/brand/buttonpoint-social-preview.png": {
+      "distribution": "basis_recorded",
+      "sha256": "d3ed88c1c900ff9247352244cde54649a8d52c9f0c25d61206c54a9c2ea4387c"
+    },
     "docs/development/README.md": {
       "distribution": "source_reviewed",
       "sha256": "f6e640c45411f195db791eec2eea36ee4506a3174e6ec6a0f5bed9f420ec17d4"
@@ -3682,19 +3698,11 @@
     },
     "docs/screenshots/buttonpoint-buttons.png": {
       "distribution": "basis_recorded",
-      "sha256": "d682c5fa1cf0f2ac0e06c50bdc2d1b2acab17eebc1c5202e9bd0fb1e3a204866"
+      "sha256": "4a004a580eef653b62d0d0e6279c3fd013b252c894939fa57fe28bf254014945"
     },
     "docs/screenshots/buttonpoint-voice.png": {
       "distribution": "basis_recorded",
-      "sha256": "503f0c9bd2d11bada2ae404e07cd7575ea537c96ca26580b34177fd7d7cc04be"
-    },
-    "docs/screenshots/settings-buttons.png": {
-      "distribution": "basis_recorded",
-      "sha256": "f6075affe2c462b1a34ace6ca57a6e17ff832c894f455d5062d4152c0438d60b"
-    },
-    "docs/screenshots/settings-voice.png": {
-      "distribution": "basis_recorded",
-      "sha256": "ccaf534c5eb665e86070e73fb56d1418a2fabfffe2cecd486070f664524927cd"
+      "sha256": "378a7ba467fccec879d10c14881957ac0cfc72ddb85eb5349b15b2c7bcccbce6"
     },
     "mobile-controller/android/.gitignore": {
       "distribution": "source_reviewed",
@@ -3714,7 +3722,7 @@
     },
     "mobile-controller/android/app/src/main/AndroidManifest.xml": {
       "distribution": "source_reviewed",
-      "sha256": "1b32e8c87eee08857eaa67d9df7b06d788e74b932a3825d6c126cfeb6eb906f5"
+      "sha256": "b76fa1f4a64d02fe7c8f29c0767cb83495e927241e3d29ddd296eb4926540e51"
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/ActionCatalog.kt": {
       "distribution": "source_reviewed",
@@ -3852,13 +3860,93 @@
       "distribution": "source_reviewed",
       "sha256": "07da92eea61f8e854414608de00b0ac7c33bb6170b9096d2d57972b4d358ecad"
     },
-    "mobile-controller/android/app/src/main/res/drawable/ic_launcher.xml": {
-      "distribution": "source_reviewed",
-      "sha256": "c474e48a48e9e216e346343c8eca08b38feec5569b120b24a85d87882ae97e4d"
+    "mobile-controller/android/app/src/main/res/drawable-hdpi/ic_session_status.png": {
+      "distribution": "basis_recorded",
+      "sha256": "97180c4596bec1d2f075a49f5f457c0f6ea33c375da25b9c75b5e8210104fb3a"
     },
-    "mobile-controller/android/app/src/main/res/drawable/ic_session_status.xml": {
+    "mobile-controller/android/app/src/main/res/drawable-mdpi/ic_session_status.png": {
+      "distribution": "basis_recorded",
+      "sha256": "7d1e8d1d274bccac7ca7bac68756dc1e26563c532f554fd3d3163835873b4562"
+    },
+    "mobile-controller/android/app/src/main/res/drawable-xhdpi/ic_session_status.png": {
+      "distribution": "basis_recorded",
+      "sha256": "def0ecd3a2fc009d8b3d62c5384f7e128f5326d4e4f0cf7ee842013c4476d963"
+    },
+    "mobile-controller/android/app/src/main/res/drawable-xxhdpi/ic_session_status.png": {
+      "distribution": "basis_recorded",
+      "sha256": "97276a25e95c02920a567b6a5c7f42513817a9509ef9799ee8a01d86e1d9f522"
+    },
+    "mobile-controller/android/app/src/main/res/drawable-xxxhdpi/ic_session_status.png": {
+      "distribution": "basis_recorded",
+      "sha256": "c716adc752e1ca645b937476e6c72304104f9908623b35b7ccb1218022cf1b3c"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml": {
       "distribution": "source_reviewed",
-      "sha256": "40fe057d381fec716905e024ee33904daf4b59a1e33b29f3903cde585418bf8f"
+      "sha256": "ddf8416ebdaaa45e8ba37a861036e2054e50e0c7046f096f7fa4c124e417b798"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml": {
+      "distribution": "source_reviewed",
+      "sha256": "ddf8416ebdaaa45e8ba37a861036e2054e50e0c7046f096f7fa4c124e417b798"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-hdpi/ic_launcher.png": {
+      "distribution": "basis_recorded",
+      "sha256": "4e8c55ae26965ea89bed533fc09a5f1f894da3b7642fc1cd2b6b996949a50872"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png": {
+      "distribution": "basis_recorded",
+      "sha256": "8a2218b875e31d7425cb86d7c824fc842f088c0b3ad2b83f5827f4a3bd8b95e1"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png": {
+      "distribution": "basis_recorded",
+      "sha256": "d9a6a2782d657f74e70f83e51b82865b83db74b21ae9959ff65d2d277b5a95a5"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-mdpi/ic_launcher.png": {
+      "distribution": "basis_recorded",
+      "sha256": "f8c172faa5be57f4ae155b04de85ad0e731064b7fdabf9a929bac934e25e08f1"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png": {
+      "distribution": "basis_recorded",
+      "sha256": "34cad4dcb753454b56bb682f8750432475b84f5d8e46d1a42e45c6fd18238f02"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png": {
+      "distribution": "basis_recorded",
+      "sha256": "129d242d2539a43852dac392b7e416557a11557e7d2f18ef9f761d7a433930e2"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": {
+      "distribution": "basis_recorded",
+      "sha256": "5a2035ad2be6a084514d9cfa99af68fe7454570f67fd7920103e80a678e17ff7"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png": {
+      "distribution": "basis_recorded",
+      "sha256": "dfb1e739723b6b72f72606791479748bd52cda68207a7e4dad183b688aad0b93"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png": {
+      "distribution": "basis_recorded",
+      "sha256": "3268409acde577d869105feba1f8b5a5c1db1d3faa6094857f0bf7d9041041cf"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": {
+      "distribution": "basis_recorded",
+      "sha256": "2f90eb9a06d53d6a056cd071116d91d64d5011c71af9c5b739e9aebb2388f4b5"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png": {
+      "distribution": "basis_recorded",
+      "sha256": "884a8316b72cee5937cef0dae18079cf1feb036bca91f8ba2103bd08d22fe65e"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png": {
+      "distribution": "basis_recorded",
+      "sha256": "94c5e7ca7072532740b72487ebe9529885fbd549fe9d7aa1002d35cd581c51bb"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": {
+      "distribution": "basis_recorded",
+      "sha256": "d5e486b95f7f9b62adaeef4f1cbba67d08449ce123f001d8c761eba3808b3b0d"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png": {
+      "distribution": "basis_recorded",
+      "sha256": "96b633182904c33a39bc2ed02986b61dfade747e4d839569fd4285bd6efc586e"
+    },
+    "mobile-controller/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png": {
+      "distribution": "basis_recorded",
+      "sha256": "ebaeab0c90d927fb24ce49a1981d2146ea72fa6458b70508bfb42134e4fe86c1"
     },
     "mobile-controller/android/app/src/main/res/values-zh/feedback_strings.xml": {
       "distribution": "source_reviewed",
@@ -3879,6 +3967,10 @@
     "mobile-controller/android/app/src/main/res/values/feedback_strings.xml": {
       "distribution": "source_reviewed",
       "sha256": "dad9bfd987c963c14a1c46a56c47ff3179593de5ee437b85541388b1233a097f"
+    },
+    "mobile-controller/android/app/src/main/res/values/ic_launcher_background.xml": {
+      "distribution": "source_reviewed",
+      "sha256": "f182107a5d248430c057918ea6e14353c1b3285e2e4d12c18e414a6705c1a632"
     },
     "mobile-controller/android/app/src/main/res/values/session.xml": {
       "distribution": "source_reviewed",
@@ -4363,10 +4455,6 @@
     "tools/wetype-field-lab.js": {
       "distribution": "source_reviewed",
       "sha256": "f63cb61ae925fc659f00c1569767a0f4995e09e3d149a8d237288fedd4b6b157"
-    },
-    "apps/windows/rc003/src/motedeck/qml/assets/brand-figure.png": {
-      "distribution": "basis_recorded",
-      "sha256": "64cbd3a95b40af63613aeea1d917ba757f845efbdb7d6e95456628a17f875907"
     }
   },
   "format": 1,

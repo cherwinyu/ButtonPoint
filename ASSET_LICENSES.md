@@ -21,6 +21,11 @@ The diagrammed devices and their names identify compatibility. Third-party brand
   `apps/windows/rc003/installer/wizard-small.png`, and the sidebar and About
   brand mark `apps/windows/rc003/src/motedeck/qml/assets/brand-figure.png`
   with `brand-mark.svg` and `brand-mark-dark.svg`, which reference it.
+  The README logo copies `docs/brand/buttonpoint-logo.png` and
+  `docs/brand/buttonpoint-logo-dark.png`, the social preview artwork
+  `docs/brand/buttonpoint-social-preview.png`, and the Android launcher and
+  notification icons listed separately below are derived from the same
+  silhouette.
   `remote-mic-connected.svg` and `remote-mic-unavailable.svg` are not part of
   this set.
 - Origin: the black-and-white silhouette of a person reclining in an office
@@ -38,6 +43,28 @@ The diagrammed devices and their names identify compatibility. Third-party brand
   authorized redistributing these files with ButtonPoint under GPL-3.0-only,
   the same license as this repository. This record does not describe the
   artwork as hand-drawn.
+- License: GPL-3.0-only
+
+## Android application icons
+
+- Files: the adaptive icon foreground
+  `mobile-controller/android/app/src/main/res/mipmap-*/ic_launcher_foreground.png`,
+  the legacy launcher icons `mipmap-*/ic_launcher.png` and
+  `mipmap-*/ic_launcher_round.png` in the same resource tree, and the
+  notification small icon
+  `mobile-controller/android/app/src/main/res/drawable-*/ic_session_status.png`.
+  The adaptive icon XML files in `mipmap-anydpi-v26/` and the background color
+  `values/ic_launcher_background.xml` only reference these images and a plain
+  background color.
+- Origin: resized and repositioned derivatives of the chair silhouette master
+  `apps/windows/rc003/src/motedeck/assets/icons/remote-mic.png` recorded above.
+  The launcher icons place the black silhouette on the light `#F3F2EE`
+  background previously used by the Android launcher icon, with padding that
+  keeps the figure inside the adaptive icon safe zone. The notification icon
+  is the same silhouette rendered in white on transparency.
+- Replaced artwork: the geometric arrow vector drawables previously used for
+  the launcher icon and the notification icon were original geometric artwork
+  licensed GPL-3.0-only, in the same style as the retired geometric icons.
 - License: GPL-3.0-only
 
 Quick Setup identifies services by text.
@@ -64,6 +91,16 @@ committed chair silhouette masters.
   blue SVGs and the ICO generated from the connected SVG with Remote Mic on
   2026-09-24. This permission applies to those exact files. The current ICO uses the chair silhouette artwork recorded above.
 
+## ButtonPoint social preview artwork
+
+- File: `docs/brand/buttonpoint-social-preview.png`
+- Origin: composed in this repository from the chair silhouette brand mark
+  `brand-figure.png` recorded above, with the project name and a short English
+  description set in the DejaVu Sans typeface (Bitstream Vera / public-domain
+  derived license that permits redistribution).
+- License: GPL-3.0-only for the composition. GitHub repository social preview
+  images are uploaded separately in the repository settings.
+
 ## RC003 product image
 
 - File: `Resources/RC003-remote-photo.png`
@@ -77,27 +114,14 @@ The product name, product appearance and any visible third-party marks remain
 the property of their respective owners. They are shown only to identify the
 compatible device and do not imply endorsement.
 
-## Windows application screenshots
-
-- Files: `docs/screenshots/settings-buttons.png` and `docs/screenshots/settings-voice.png`
-- Origin: captured by the repository maintainer from this repository's own
-  Windows application on a personally controlled test system
-- Private data: the published copies contain no user identity, local file
-  path, device address, account credential, or secret
-- Copyright: Copyright (C) 2026 ClickPilot contributors
-- License: GPL-3.0-only, the same license as this repository
-- Public redistribution and modification: permitted under GPL-3.0-only
-
-Third-party product names visible in the interface are compatibility examples
-only. Their names and marks remain the property of their respective owners and
-do not imply inclusion in, sponsorship of, or endorsement of this project.
-
 ## Current ButtonPoint screenshots
 
 - Files: `docs/screenshots/buttonpoint-buttons.png` and
   `docs/screenshots/buttonpoint-voice.png`.
-- Origin: rendered from ButtonPoint's Qt interface in an isolated test
-  environment using the remote-selection and HID upgrade probes, with controlled data.
+- Origin: rendered on 2026-12-23 from ButtonPoint's Qt interface at the
+  current `main` source, which shows the chair silhouette brand mark, in an
+  isolated offscreen test environment using the remote-selection and HID
+  upgrade probes, with controlled data.
 - License: GPL-3.0-only for repository-created interface content. The licensed
   RC003 illustration retains the terms and attribution described above.
 - Review: check text, device identifiers, account details and file paths before
@@ -105,3 +129,6 @@ do not imply inclusion in, sponsorship of, or endorsement of this project.
 
 Three homepage JPEGs previously recorded here are absent from the distribution.
 The earlier maintainer permission applied to those exact historical files.
+The earlier `settings-buttons.png` and `settings-voice.png` captures, which
+showed the previous 无线麦 interface, were removed from the distribution on
+2026-12-23.

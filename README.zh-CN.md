@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/buttonpoint-logo-dark.png">
+    <img src="docs/brand/buttonpoint-logo.png" alt="ButtonPoint 坐椅子剪影标志" width="128">
+  </picture>
+</p>
+
 # ButtonPoint
 
 [English](README.md) | 简体中文
