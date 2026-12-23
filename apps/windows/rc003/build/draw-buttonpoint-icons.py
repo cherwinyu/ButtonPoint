@@ -1,6 +1,16 @@
-"""Draw ButtonPoint's original geometric icon masters without external artwork."""
+"""Retired generator for ButtonPoint's earlier geometric icon masters.
 
+The default application, tray, brand and installer icons are the chair
+silhouette masters committed in ``src/motedeck/assets/icons/sized``. This
+script is kept only as the record of how the retired geometric artwork was
+drawn. It is not called by any build or check, it never writes into the
+committed icon directory, and it writes the geometric masters only to a
+separate directory given with ``--output``.
+"""
+
+import argparse
 from pathlib import Path
+import sys
 
 from PIL import Image, ImageDraw
 
@@ -35,14 +45,39 @@ def draw_icon(size: int, dark: bool, status: str) -> Image.Image:
     return image
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help="separate directory that receives the retired geometric masters",
+    )
+    args = parser.parse_args(argv)
+    if args.output is None:
+        print(
+            "refusing to redraw icons: the committed default icons are the "
+            "chair silhouette masters; pass --output with a separate directory "
+            "to export the retired geometric artwork",
+            file=sys.stderr,
+        )
+        return 2
+    output = args.output.resolve()
+    committed = OUTPUT.resolve()
+    if output == committed or committed in output.parents:
+        print(
+            f"refusing to overwrite the committed chair silhouette masters in {committed}",
+            file=sys.stderr,
+        )
+        return 2
+    output.mkdir(parents=True, exist_ok=True)
     for status in ("normal", "error", "paused"):
         for dark in (False, True):
             theme = "dark" if dark else "light"
             variant = f"normal-{theme}" if status == "normal" else f"{status}-{theme}-mid"
             for size in SIZES:
-                draw_icon(size, dark, status).save(OUTPUT / f"{variant}-{size}.png")
+                draw_icon(size, dark, status).save(output / f"{variant}-{size}.png")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

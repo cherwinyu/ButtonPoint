@@ -12,9 +12,45 @@ The Windows and dual templates also include an editable guide derived from the G
 
 The diagrammed devices and their names identify compatibility. Third-party branding and product identity remain with their owners.
 
-## ButtonPoint geometric icons
+## ButtonPoint chair silhouette icons
 
-The ButtonPoint direction indicator, application and tray master PNGs, generated ICOs, transparent light and dark brand SVGs and the small installer graphic are original geometric artwork licensed GPL-3.0-only. The [drawing script](apps/windows/rc003/build/draw-buttonpoint-icons.py) produces the source sizes and the [icon packer](apps/windows/rc003/build/generate-app-icon.py) generates the desktop inputs. Quick Setup identifies services by text.
+- Files: `apps/windows/rc003/src/motedeck/assets/icons/remote-mic*.png` and
+  `remote-mic*.ico` (application, window, tray and status variants, including
+  the `-on-dark` taskbar variants), the per-size masters in
+  `apps/windows/rc003/src/motedeck/assets/icons/sized/`,
+  `apps/windows/rc003/installer/wizard-small.png`, and the sidebar and About
+  brand mark `apps/windows/rc003/src/motedeck/qml/assets/brand-figure.png`
+  with `brand-mark.svg` and `brand-mark-dark.svg`, which reference it.
+  `remote-mic-connected.svg` and `remote-mic-unavailable.svg` are not part of
+  this set.
+- Origin: the black-and-white silhouette of a person reclining in an office
+  chair was generated for this project with OpenAI ChatGPT (GPT) AI at the
+  request of the repository owner `cherwinyu`. It was adopted on 2026-11-16 as
+  the ClickPilot "Scheme B" mark and served as the default application, tray
+  and brand icon until 2026-12-14.
+- Processing: project contributors processed the generated artwork inside the
+  repository into transparent-background masters, matching light and dark
+  taskbar variants, error and paused status badges, and per-size derivatives.
+  The [icon packer](apps/windows/rc003/build/generate-app-icon.py) packs the
+  committed per-size masters into the desktop ICO files and the small
+  installer graphic.
+- Permission: on 2026-12-23 the repository owner confirmed this origin and
+  authorized redistributing these files with ButtonPoint under GPL-3.0-only,
+  the same license as this repository. This record does not describe the
+  artwork as hand-drawn.
+- License: GPL-3.0-only
+
+Quick Setup identifies services by text.
+
+## Retired ButtonPoint geometric icons
+
+The geometric direction indicator previously used for the application, tray,
+brand and installer icons was original geometric artwork licensed
+GPL-3.0-only, produced by the
+[drawing script](apps/windows/rc003/build/draw-buttonpoint-icons.py). Those
+default icons were replaced by the chair silhouette icons recorded above. The
+drawing script is not part of any build or check and refuses to overwrite the
+committed chair silhouette masters.
 
 ## Earlier Windows application icons
 
@@ -26,7 +62,7 @@ The ButtonPoint direction indicator, application and tray master PNGs, generated
 - Copyright owner: the repository maintainer, confirmed on 2026-09-24
 - Permission: the owner approved public distribution of these exact finalized
   blue SVGs and the ICO generated from the connected SVG with Remote Mic on
-  2026-09-24. This permission applies to those exact files. The current ICO uses the geometric artwork above.
+  2026-09-24. This permission applies to those exact files. The current ICO uses the chair silhouette artwork recorded above.
 
 ## RC003 product image
 
