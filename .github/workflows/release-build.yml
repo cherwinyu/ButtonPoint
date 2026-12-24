@@ -169,6 +169,18 @@ jobs:
           try {
             $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
             Log "Running as: $(whoami) IsAdmin=$isAdmin LOCALAPPDATA=$env:LOCALAPPDATA"
+            # Start-Process -Credential inherits the runner account's environment block; point the
+            # per-user folders at the profile of the account that is actually running.
+            $profileDir = Join-Path (Join-Path $env:SystemDrive 'Users') $env:USERNAME
+            if ((Split-Path -Leaf $env:USERPROFILE) -ine $env:USERNAME -and (Test-Path -LiteralPath $profileDir -PathType Container)) {
+              $env:USERPROFILE = $profileDir
+              $env:LOCALAPPDATA = Join-Path $profileDir 'AppData\Local'
+              $env:APPDATA = Join-Path $profileDir 'AppData\Roaming'
+              $env:TEMP = Join-Path $env:LOCALAPPDATA 'Temp'
+              $env:TMP = $env:TEMP
+              New-Item -ItemType Directory -Path $env:TEMP -Force | Out-Null
+              Log "Adjusted per-user environment: USERPROFILE=$env:USERPROFILE LOCALAPPDATA=$env:LOCALAPPDATA TEMP=$env:TEMP"
+            }
             if ($isAdmin) { throw 'Verification user must not be elevated.' }
 
             $setup = Join-Path $qaRoot 'ButtonPointSetup-0.8.106.exe'
@@ -326,6 +338,13 @@ jobs:
             }
           }
 
+          $evidenceDir = Join-Path $env:BP_OUT_DIR 'acceptance-logs'
+          New-Item -ItemType Directory -Path $evidenceDir -Force | Out-Null
+          foreach ($lf in @('verify.log', 'install.log', 'uninstall.log')) {
+            $src = Join-Path $qaRoot $lf
+            if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $evidenceDir $lf) -Force }
+          }
+
           try {
             Show-AcceptanceLogs
             $passed = (Test-Path -LiteralPath $verifyLog) -and [bool](Select-String -LiteralPath $verifyLog -SimpleMatch 'ACCEPTANCE_RESULT=PASSED' -Quiet)
@@ -341,6 +360,13 @@ jobs:
           name: windows-release-installer
           path: ${{ env.BP_OUT_DIR }}/ButtonPointSetup-0.8.106.exe
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-acceptance-logs
+          path: ${{ env.BP_OUT_DIR }}/acceptance-logs/
+          if-no-files-found: warn
 
   android-release-build:
     name: android-release-build
