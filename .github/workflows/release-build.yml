@@ -82,6 +82,15 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          function Show-CandidateLogs {
+            # Candidate steps write their output to per-run log files; surface them when the build fails.
+            $logs = @(Get-ChildItem -LiteralPath 'apps/windows/rc003/.build' -Recurse -File -Filter '*.log' -ErrorAction SilentlyContinue)
+            foreach ($log in $logs) {
+              Write-Host "===== $($log.FullName) (last 250 lines) ====="
+              Get-Content -LiteralPath $log.FullName -Tail 250 | ForEach-Object { Write-Host $_ }
+            }
+          }
+          try {
           $sha = (git rev-parse HEAD).Trim()
           $py = (Get-Command python -CommandType Application | Select-Object -First 1).Source
           Write-Host "SourceCommit=$sha Python=$py"
@@ -128,6 +137,11 @@ jobs:
           Write-Host "SIGNED_INSTALLER_SHA256=$hash"
           "BP_SIGNED_SETUP=$signedSetup" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "BP_OUT_DIR=$outDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          } catch {
+            Write-Host "Windows candidate build failed: $($_.Exception.Message)"
+            Show-CandidateLogs
+            throw
+          }
 
       - name: Cloud acceptance - silent install, 5-PE signature audit, --version, --dry-run, uninstall
         shell: pwsh
@@ -187,7 +201,13 @@ jobs:
             $installLog = Join-Path $qaRoot 'install.log'
             $p = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$installLog") -Wait -PassThru
             Log "INSTALL_EXIT=$($p.ExitCode)"
-            if ($p.ExitCode -ne 0) { throw "Silent install failed with exit code $($p.ExitCode)." }
+            if ($p.ExitCode -ne 0) {
+              Log "Install log present: $(Test-Path -LiteralPath $installLog)"
+              if (Test-Path -LiteralPath $installLog) { Get-Content -LiteralPath $installLog -Tail 60 | ForEach-Object { Log "install.log | $_" } }
+              $tempLogs = @(Get-ChildItem -LiteralPath $env:TEMP -Filter 'Setup Log*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1)
+              foreach ($tl in $tempLogs) { Get-Content -LiteralPath $tl.FullName -Tail 60 | ForEach-Object { Log "setup-temp-log | $_" } }
+              throw "Silent install failed with exit code $($p.ExitCode)."
+            }
 
             $installDir = Join-Path $env:LOCALAPPDATA 'Programs\ClickPilot'
             if (-not (Test-Path -LiteralPath $installDir -PathType Container)) {
