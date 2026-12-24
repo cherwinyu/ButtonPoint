@@ -106,7 +106,7 @@ committed chair silhouette masters.
 - File: `Resources/RC003-remote-photo.png`
 - Origin: independently created by the repository maintainer from a personally
   owned RC003 product; no third-party photograph or promotional image was used
-- Copyright: Copyright (C) 2026 ClickPilot contributors
+- Copyright: Copyright (C) 2026 ButtonPoint contributors
 - License: GPL-3.0-only, the same license as this repository
 - Public redistribution and modification: permitted under GPL-3.0-only
 

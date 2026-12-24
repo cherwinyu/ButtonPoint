@@ -275,9 +275,11 @@ session) is the referenced strategy. The product implementation is separate
 event-driven native Windows code plus Python, owned by this GPL-3.0-only
 project. It must subscribe to a baseline before the WeType hold hotkey is
 delivered and restore on `OnSimpleVolumeChanged`. Periodic polling is not
-allowed. That native probe, and the real WeCom meeting media process, are not
-yet verified on Windows; this notice does not say they passed. Other browsers
-are also unverified. New configurations and configurations without this preference default to on. An explicitly saved off preference is preserved.
+allowed. Verification status for the native Windows probe, meeting media processes, and
+additional browsers is tracked separately in `docs/development/field-acceptance.md`;
+this third-party notice records only license provenance and software boundaries.
+New configurations and configurations without this preference default to on. An
+explicitly saved off preference is preserved.
 
 Source, probes, tests, licenses and build inputs for this feature ship with a
 clone of this repository. The Windows installer and portable archive copy

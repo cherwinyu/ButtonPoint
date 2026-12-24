@@ -1,6 +1,6 @@
 # First use of ButtonPoint
 
-Open ButtonPoint Settings using the [Windows source-run guide](run-from-source.md).
+ButtonPoint currently runs from source (there is no public binary release yet). Open ButtonPoint Settings using the [Windows source-run guide](run-from-source.md), or see the [ButtonPoint documentation index](../README.md) for architecture and setup guides.
 
 1. After pairing in Windows, [select the remote](../../apps/windows/rc003/README.md#2-select-a-device-in-buttonpoint) on ButtonPoint's Devices page. Once connected, press a direction button to confirm input.
 2. On the Buttons page, [configure actions](../../apps/windows/rc003/README.md#3-configure-buttons) for single presses, double presses, or long presses. When using Mousemaster, see [actual D-pad actions](private-mouse-control.md#actual-d-pad-actions).
