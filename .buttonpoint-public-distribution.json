@@ -78,11 +78,11 @@
     },
     "README.md": {
       "distribution": "source_reviewed",
-      "sha256": "000776d337bec077dab5da24e7d1c94157a3ce01a40cc5f3f76c82ba1793dc02"
+      "sha256": "732329e3bbaf9adc3f7a7981a223f61adc4db024ac5cfc8fbb5c26903e7d6055"
     },
     "README.zh-CN.md": {
       "distribution": "source_reviewed",
-      "sha256": "7cb890562516ac37954e96c58b2a88857116a44d988537d7cdf0105a9f80bad2"
+      "sha256": "cf109cc8c37e305680d319babb0a69dacd49552faf477fadf433c2718ad1c10f"
     },
     "Resources/RC003-remote-photo.png": {
       "distribution": "basis_recorded",
