@@ -4,7 +4,7 @@ This runbook lists the repository-side steps for accepting a frozen ButtonPoint 
 
 ## Current baseline
 
-- Windows source version: see [`apps/windows/rc003/src/motedeck/VERSION`](../../apps/windows/rc003/src/motedeck/VERSION). The current value is `0.8.105`. [CONTRIBUTING](../../CONTRIBUTING.md#versioning) increments the patch component once per ordinary batch and keeps the pre-1.0 line until the first release is approved, so the next batch version is `0.8.106`. The first public release version is the owner's decision.
+- Windows source version: see [`apps/windows/rc003/src/motedeck/VERSION`](../../apps/windows/rc003/src/motedeck/VERSION). The current value is `0.8.106`. [CONTRIBUTING](../../CONTRIBUTING.md#versioning) increments the patch component once per ordinary batch and keeps the pre-1.0 line until the first release is approved. The first public release version is the owner's decision.
 - Android: `versionCode = 35`, `versionName = "0.2.22-prototype"`, production application ID `com.clickpilot.mobile`. Keep `versionCode` monotonically increasing for any delivered Android build.
 - Formal release gate: `python apps/windows/rc003/build/check-release-readiness.py --enforce` requires `Release status: APPROVED` in [`ASSET_LICENSES.md`](../../ASSET_LICENSES.md) and `Release status: READY` in [`THIRD_PARTY_SOURCE.md`](../../THIRD_PARTY_SOURCE.md).
 - Open acceptance trackers: [#7 WeType completion in real editors](https://github.com/cherwinyu/ButtonPoint/issues/7), [#8 device and Android field acceptance](https://github.com/cherwinyu/ButtonPoint/issues/8), [#9 Windows installation, upgrade and recovery](https://github.com/cherwinyu/ButtonPoint/issues/9).
