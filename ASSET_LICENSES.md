@@ -1,5 +1,9 @@
 # Asset licenses
 
+Release status: APPROVED
+
+The repository owner confirmed approval of the asset records in this file on 2026-12-24.
+
 Distribution basis for the public source snapshot is recorded per file in the strict export inventory. Optional artwork absent from the snapshot has a separate review status.
 
 ## ButtonPoint skin templates and examples
