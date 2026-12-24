@@ -257,41 +257,81 @@ jobs:
           $verifyScriptPath = Join-Path $qaRoot 'verify-install.ps1'
           Set-Content -LiteralPath $verifyScriptPath -Value $verifyScript -Encoding utf8
 
-          $taskName = 'ButtonPointCloudAcceptance'
-          try {
-            Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
-            $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$verifyScriptPath`""
-            $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
-            Register-ScheduledTask -TaskName $taskName -Action $action -User $userName -Password $pwPlain -RunLevel Limited -Settings $settings -Force | Out-Null
-            Start-ScheduledTask -TaskName $taskName
+          $verifyLog = Join-Path $qaRoot 'verify.log'
+          $exitFile = Join-Path $qaRoot 'verify.exit'
+          $pwshPath = (Get-Process -Id $PID).Path
+          Write-Host "Using pwsh: $pwshPath"
 
-            $timeout = (Get-Date).AddMinutes(10)
-            do {
-              Start-Sleep -Seconds 2
-              $task = Get-ScheduledTask -TaskName $taskName
-            } while ($task.State -eq 'Running' -and (Get-Date) -lt $timeout)
-
-            $info = Get-ScheduledTaskInfo -TaskName $taskName
-            Write-Host "ScheduledTask LastTaskResult=$($info.LastTaskResult)"
-            $verifyLog = Join-Path $qaRoot 'verify.log'
+          function Show-AcceptanceLogs {
             if (Test-Path -LiteralPath $verifyLog) {
               Write-Host '=== VERIFY LOG ==='
               Get-Content -LiteralPath $verifyLog | Out-Host
             } else {
               Write-Host 'WARNING: verify.log was not created.'
             }
-            if ($info.LastTaskResult -ne 0) {
-              foreach ($extraLog in @('install.log', 'uninstall.log')) {
-                $p = Join-Path $qaRoot $extraLog
-                if (Test-Path -LiteralPath $p) {
-                  Write-Host "=== $extraLog (tail 80) ==="
-                  Get-Content -LiteralPath $p -Tail 80 | Out-Host
-                }
+            foreach ($extraLog in @('install.log', 'uninstall.log')) {
+              $lp = Join-Path $qaRoot $extraLog
+              if (Test-Path -LiteralPath $lp) {
+                Write-Host "=== $extraLog (tail 80) ==="
+                Get-Content -LiteralPath $lp -Tail 80 | Out-Host
               }
-              throw "Cloud Windows acceptance task failed (LastTaskResult=$($info.LastTaskResult))."
             }
+          }
+
+          # Primary: run the verification as the standard user through a batch-logon scheduled task.
+          $taskName = 'ButtonPointCloudAcceptance'
+          $taskRan = $false
+          try {
+            Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+            $action = New-ScheduledTaskAction -Execute $pwshPath -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$verifyScriptPath`"" -WorkingDirectory $qaRoot
+            $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
+            $principalUser = "$env:COMPUTERNAME\$userName"
+            Register-ScheduledTask -TaskName $taskName -Action $action -User $principalUser -Password $pwPlain -RunLevel Limited -Settings $settings -Force | Out-Null
+            Start-ScheduledTask -TaskName $taskName
+
+            # 0x41303 (267011) = SCHED_S_TASK_HAS_NOT_RUN. Wait for the task to actually start and finish.
+            $startDeadline = (Get-Date).AddSeconds(90)
+            $finishDeadline = (Get-Date).AddMinutes(12)
+            $seenRunning = $false
+            while ((Get-Date) -lt $finishDeadline) {
+              Start-Sleep -Seconds 2
+              $task = Get-ScheduledTask -TaskName $taskName
+              $info = Get-ScheduledTaskInfo -TaskName $taskName
+              if ($task.State -eq 'Running') { $seenRunning = $true; continue }
+              if ((Test-Path -LiteralPath $verifyLog) -or (Test-Path -LiteralPath $exitFile)) {
+                if ($seenRunning -or $info.LastTaskResult -ne 267011) { $taskRan = $true; break }
+              }
+              if ($seenRunning -and $task.State -ne 'Running') { $taskRan = $true; break }
+              if (-not $seenRunning -and (Get-Date) -gt $startDeadline) { break }
+            }
+            $task = Get-ScheduledTask -TaskName $taskName
+            $info = Get-ScheduledTaskInfo -TaskName $taskName
+            Write-Host "ScheduledTask State=$($task.State) LastTaskResult=$($info.LastTaskResult) SeenRunning=$seenRunning TaskRan=$taskRan"
+          } catch {
+            Write-Host "Scheduled task launch error: $($_.Exception.Message)"
           } finally {
             Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+          }
+
+          # Fallback: launch the same script as the standard user with a loaded user profile.
+          if (-not $taskRan -and -not (Test-Path -LiteralPath $verifyLog)) {
+            Write-Host 'Scheduled task did not run the verification; falling back to Start-Process -Credential -LoadUserProfile.'
+            try {
+              $cred = [System.Management.Automation.PSCredential]::new("$env:COMPUTERNAME\$userName", $pwSecure)
+              $fp = Start-Process -FilePath $pwshPath -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$verifyScriptPath`"") `
+                -Credential $cred -LoadUserProfile -WorkingDirectory $qaRoot -Wait -PassThru
+              Write-Host "Fallback process exit code=$($fp.ExitCode)"
+            } catch {
+              Write-Host "Fallback launch error: $($_.Exception.Message)"
+            }
+          }
+
+          try {
+            Show-AcceptanceLogs
+            $passed = (Test-Path -LiteralPath $verifyLog) -and [bool](Select-String -LiteralPath $verifyLog -SimpleMatch 'ACCEPTANCE_RESULT=PASSED' -Quiet)
+            if (-not $passed) { throw 'Cloud Windows acceptance did not report ACCEPTANCE_RESULT=PASSED.' }
+            Write-Host 'Cloud Windows acceptance PASSED.'
+          } finally {
             Remove-LocalUser -Name $userName -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $qaRoot -Recurse -Force -ErrorAction SilentlyContinue
           }
