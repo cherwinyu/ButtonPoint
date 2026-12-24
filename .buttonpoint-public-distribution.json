@@ -1,5 +1,13 @@
 {
   "files": {
+    "apps/windows/rc003/build/sign-buttonpoint-release.ps1": {
+      "distribution": "source_reviewed",
+      "sha256": "fcf9f0ef3a264cd774d6b1ed72cc6499f340e98a3afcdbf54882cf07a0a77393"
+    },
+    "docs/development/nb4-release-runbook.md": {
+      "distribution": "source_reviewed",
+      "sha256": "43bcfb44503fe2f0e3bda5330aa407a9c9dca9c8a7da8d37d0aed666c8e1030f"
+    },
     ".buttonpoint-public-source": {
       "distribution": "source_reviewed",
       "sha256": "63eee106df9b8f30f88be80a84fac8107c89f52307847bfa4a9000e4cd447477"
@@ -42,7 +50,7 @@
     },
     ".gitignore": {
       "distribution": "source_reviewed",
-      "sha256": "e8bda65cbaee193b3195e355b379812a96a50fdf7eb0a95a14bb98ad05792c7a"
+      "sha256": "5843fdb6b22d887fe2d51f45c9db76be64863133e2079c657853aa874925b14b"
     },
     "AGENTS.md": {
       "distribution": "source_reviewed",
@@ -3646,7 +3654,7 @@
     },
     "docs/development/packaging-and-release.md": {
       "distribution": "source_reviewed",
-      "sha256": "d23ea4020cd33e389704dd9040a216fa996a32f5446f79f2d13032bdf7ca9466"
+      "sha256": "3063ac265cdf2c3be40f1c98bb1fc07b986b40cda8dabb793924dab16730a133"
     },
     "docs/development/public-build.md": {
       "distribution": "source_reviewed",
@@ -3714,7 +3722,7 @@
     },
     "mobile-controller/android/app/build.gradle.kts": {
       "distribution": "source_reviewed",
-      "sha256": "f8278bdbd695576ca2f2a5565d41a236961695b92bb6049e63a5865301648e61"
+      "sha256": "efae1ca90b6acd4f2a8efbf6169f7a755e2170859857d8ec3fdb746f3dfa523f"
     },
     "mobile-controller/android/app/gradle.lockfile": {
       "distribution": "source_reviewed",

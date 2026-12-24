@@ -6,6 +6,23 @@ plugins {
 val realtimeQa = providers.gradleProperty("buttonpointRealtimeQa").orNull == "true"
 val axonPointer = providers.gradleProperty("buttonpointAxonPointer").map { it.toBooleanStrict() }.orElse(false)
 val publicSource = rootProject.file("../../.buttonpoint-public-source").isFile
+// Optional production signing for the release APK. Values come only from the
+// environment or from Gradle properties kept outside Git; nothing is stored in
+// the repository. When none is set, release builds stay unsigned.
+fun releaseSigningValue(environmentName: String, propertyName: String): String? =
+    providers.environmentVariable(environmentName).orNull?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty(propertyName).orNull?.takeIf { it.isNotBlank() }
+val releaseKeystorePath = releaseSigningValue("BUTTONPOINT_ANDROID_KEYSTORE", "buttonpointReleaseKeystore")
+val releaseKeystorePassword = releaseSigningValue("BUTTONPOINT_ANDROID_KEYSTORE_PASSWORD", "buttonpointReleaseKeystorePassword")
+val releaseKeyAlias = releaseSigningValue("BUTTONPOINT_ANDROID_KEY_ALIAS", "buttonpointReleaseKeyAlias")
+val releaseKeyPassword = releaseSigningValue("BUTTONPOINT_ANDROID_KEY_PASSWORD", "buttonpointReleaseKeyPassword")
+val releaseSigningValues = listOf(releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword)
+val releaseSigningConfigured = releaseSigningValues.all { it != null }
+check(releaseSigningConfigured || releaseSigningValues.all { it == null }) {
+    "Release signing is partly configured. Set all of BUTTONPOINT_ANDROID_KEYSTORE, " +
+        "BUTTONPOINT_ANDROID_KEYSTORE_PASSWORD, BUTTONPOINT_ANDROID_KEY_ALIAS and " +
+        "BUTTONPOINT_ANDROID_KEY_PASSWORD (or the matching buttonpointRelease* Gradle properties)."
+}
 val skinAssets = layout.buildDirectory.dir("generated/buttonPointSkinAssets")
 val prepareSkinAssets by tasks.registering(Sync::class) {
     val registry = rootProject.file("../../apps/windows/rc003/src/motedeck/assets/skin-spec/registry-v1.json")
@@ -35,7 +52,23 @@ android {
         versionCode = 35
         versionName = "0.2.22-prototype"
     }
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
+        release {
+            // Production package ID com.clickpilot.mobile, without debug suffixes.
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         debug {
             buildConfigField("boolean", "AXON_STOP_QA", providers.gradleProperty("buttonpointAxonStopQa")
                 .map { it.toBooleanStrict() }.orElse(false).get().toString())
