@@ -285,18 +285,40 @@ jobs:
             $env:QT_QUICK_BACKEND = 'software'
             $env:RC003_DISABLE_LIVE_INPUT = '1'
 
-            $verOut = & $mainExe --version 2>&1
-            $verExit = $LASTEXITCODE
-            Log "VERSION_EXIT=$verExit VERSION_OUT=$($verOut -join ' ')"
-            if ($verExit -ne 0 -or (($verOut -join ' ') -notlike '*0.8.106*')) {
-              throw "--version check failed (exit=$verExit, out=$($verOut -join ' '))"
+            # The frozen main executable is a GUI-subsystem (windowed) PyInstaller build:
+            # PowerShell's call operator '&' does not wait for it or capture its output, and a
+            # windowed build only prints --version when a console is attached. Launch it the same
+            # way the build scripts do (Start-Process -Wait -PassThru with redirected output),
+            # gate on the real exit code, and confirm the installed version from the PE metadata.
+            function Invoke-FrozenCheck([string]$Argument, [string]$Name) {
+              $stdout = Join-Path $qaRoot "$Name.stdout.log"
+              $stderr = Join-Path $qaRoot "$Name.stderr.log"
+              $proc = Start-Process -FilePath $mainExe -ArgumentList @($Argument) -WorkingDirectory $installDir `
+                -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+              $out = ''
+              foreach ($f in @($stdout, $stderr)) {
+                if (Test-Path -LiteralPath $f -PathType Leaf) { $out += ' ' + ((Get-Content -LiteralPath $f -Raw -ErrorAction SilentlyContinue) -as [string]) }
+              }
+              [pscustomobject]@{ ExitCode = $proc.ExitCode; Output = $out.Trim() }
             }
 
-            $dryOut = & $mainExe --dry-run 2>&1
-            $dryExit = $LASTEXITCODE
-            Log "DRY_RUN_EXIT=$dryExit"
-            if ($dryExit -ne 0) {
-              throw "--dry-run check failed (exit=$dryExit, out=$($dryOut -join ' '))"
+            $verInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($mainExe)
+            $ver = Invoke-FrozenCheck '--version' 'version'
+            Log "VERSION_EXIT=$($ver.ExitCode) VERSION_OUT=$($ver.Output) FILE_VERSION=$($verInfo.FileVersion) PRODUCT_VERSION=$($verInfo.ProductVersion)"
+            if ($ver.ExitCode -ne 0) {
+              throw "--version check failed (exit=$($ver.ExitCode), out=$($ver.Output))"
+            }
+            if ($ver.Output -and ($ver.Output -notlike '*0.8.106*')) {
+              throw "--version printed an unexpected version: $($ver.Output)"
+            }
+            if (([string]$verInfo.ProductVersion).Trim() -ne '0.8.106' -or ([string]$verInfo.FileVersion).Trim() -ne '0.8.106') {
+              throw "Installed main executable version metadata is not 0.8.106 (FileVersion=$($verInfo.FileVersion), ProductVersion=$($verInfo.ProductVersion))"
+            }
+
+            $dry = Invoke-FrozenCheck '--dry-run' 'dry-run'
+            Log "DRY_RUN_EXIT=$($dry.ExitCode) DRY_RUN_OUT=$($dry.Output)"
+            if ($dry.ExitCode -ne 0) {
+              throw "--dry-run check failed (exit=$($dry.ExitCode), out=$($dry.Output))"
             }
 
             $unins = Join-Path $installDir 'unins000.exe'
