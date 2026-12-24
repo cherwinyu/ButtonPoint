@@ -1,0 +1,410 @@
+name: Release build and verification
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-release-build:
+    name: windows-release-build
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/'))
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      PYTHONUTF8: "1"
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+      RC003_DISABLE_LIVE_INPUT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: "3.12.10"
+
+      - name: Install Python dependencies and ensure Inno Setup 6
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install -r apps/windows/rc003/requirements-dev.txt
+          $isccCandidates = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+          )
+          $iscc = $isccCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($cmd) { $iscc = $cmd.Source }
+          }
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+            $iscc = $isccCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          }
+          if (-not $iscc -or -not (Test-Path -LiteralPath $iscc)) {
+            throw 'Inno Setup 6 ISCC.exe could not be located.'
+          }
+          Write-Host "Using ISCC: $iscc"
+          "BP_ISCC_PATH=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Fetch pinned Frida Gadget
+        shell: pwsh
+        working-directory: apps/windows/rc003
+        run: ./build/fetch-frida-gadget.ps1
+
+      - name: Generate self-signed Windows code-signing certificate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cert = New-SelfSignedCertificate `
+            -Type CodeSigningCert `
+            -Subject 'CN=ButtonPoint Open Source Release' `
+            -KeyAlgorithm RSA `
+            -KeyLength 4096 `
+            -HashAlgorithm SHA256 `
+            -NotAfter (Get-Date).AddYears(10) `
+            -CertStoreLocation 'Cert:\CurrentUser\My'
+          $cerPath = Join-Path $env:RUNNER_TEMP 'buttonpoint-release-public.cer'
+          Export-Certificate -Cert $cert -FilePath $cerPath -Force | Out-Null
+          Import-Certificate -FilePath $cerPath -CertStoreLocation 'Cert:\LocalMachine\Root' | Out-Null
+          Import-Certificate -FilePath $cerPath -CertStoreLocation 'Cert:\LocalMachine\TrustedPublisher' | Out-Null
+          Remove-Item -LiteralPath $cerPath -Force
+          Write-Host "Generated self-signed cert: Subject=$($cert.Subject) Thumbprint=$($cert.Thumbprint) NotAfter=$($cert.NotAfter.ToString('o'))"
+          "BP_SIGN_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build verified Windows candidate and embedded-signed installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sha = (git rev-parse HEAD).Trim()
+          $py = (Get-Command python -CommandType Application).Source
+          Write-Host "SourceCommit=$sha Python=$py"
+          & ./apps/windows/rc003/build/build-buttonpoint-candidate.ps1 -SourceCommit $sha -PythonExecutable $py -Build
+          if ($LASTEXITCODE -ne 0) { throw "build-buttonpoint-candidate.ps1 failed (exit $LASTEXITCODE)." }
+
+          $candidateDir = Get-ChildItem -LiteralPath 'apps/windows/rc003/.build' -Directory -Filter 'buttonpoint-candidate-*' |
+            Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+          if (-not $candidateDir) { throw 'Candidate directory not found.' }
+          Write-Host "CandidateDirectory=$($candidateDir.FullName)"
+
+          & ./apps/windows/rc003/build/build-buttonpoint-installer.ps1 `
+            -SourceCommit $sha `
+            -PythonExecutable $py `
+            -CandidateDirectory $candidateDir.FullName `
+            -CompilerPath $env:BP_ISCC_PATH `
+            -SignThumbprint $env:BP_SIGN_THUMBPRINT `
+            -Build
+          if ($LASTEXITCODE -ne 0) { throw "build-buttonpoint-installer.ps1 failed (exit $LASTEXITCODE)." }
+
+          $unsignedSetup = Join-Path $candidateDir.FullName 'installer\ButtonPointSetup-0.8.106-unsigned.exe'
+          if (-not (Test-Path -LiteralPath $unsignedSetup)) { throw "Unsigned installer missing: $unsignedSetup" }
+
+          $outDir = Join-Path $env:RUNNER_TEMP 'windows-release-out'
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+          $signedSetup = Join-Path $outDir 'ButtonPointSetup-0.8.106.exe'
+          Copy-Item -LiteralPath $unsignedSetup -Destination $signedSetup -Force
+
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $signtool = Get-ChildItem -LiteralPath $kits -Directory | Sort-Object Name -Descending |
+            ForEach-Object { Join-Path $_.FullName 'x64\signtool.exe' } |
+            Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $signtool) { throw 'signtool.exe not found.' }
+
+          & $signtool sign /sha1 $env:BP_SIGN_THUMBPRINT /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com $signedSetup
+          if ($LASTEXITCODE -ne 0) { throw "signtool sign failed for outer installer (exit $LASTEXITCODE)." }
+          & $signtool verify /pa /all $signedSetup
+          if ($LASTEXITCODE -ne 0) { throw "signtool verify failed for outer installer (exit $LASTEXITCODE)." }
+
+          $item = Get-Item -LiteralPath $signedSetup
+          $hash = (Get-FileHash -LiteralPath $signedSetup -Algorithm SHA256).Hash
+          Write-Host "SIGNED_INSTALLER_FILE=$($item.Name)"
+          Write-Host "SIGNED_INSTALLER_BYTES=$($item.Length)"
+          Write-Host "SIGNED_INSTALLER_SHA256=$hash"
+          "BP_SIGNED_SETUP=$signedSetup" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "BP_OUT_DIR=$outDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Cloud acceptance - silent install, 5-PE signature audit, --version, --dry-run, uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $qaRoot = 'C:\Temp\bp-qa'
+          if (Test-Path -LiteralPath $qaRoot) { Remove-Item -LiteralPath $qaRoot -Recurse -Force }
+          New-Item -ItemType Directory -Path $qaRoot -Force | Out-Null
+
+          $qaSetup = Join-Path $qaRoot 'ButtonPointSetup-0.8.106.exe'
+          Copy-Item -LiteralPath $env:BP_SIGNED_SETUP -Destination $qaSetup -Force
+
+          # Create a standard (non-admin) local user because ButtonPointSetup enforces per-user non-elevated execution.
+          $userName = 'bpqa'
+          $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%'
+          $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+          $bytes = New-Object byte[] 24
+          $rng.GetBytes($bytes)
+          $pwPlain = 'Bp1!' + (-join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] }))
+          $pwSecure = ConvertTo-SecureString $pwPlain -AsPlainText -Force
+
+          if (Get-LocalUser -Name $userName -ErrorAction SilentlyContinue) {
+            Remove-LocalUser -Name $userName
+          }
+          New-LocalUser -Name $userName -Password $pwSecure -PasswordNeverExpires -UserMayNotChangePassword | Out-Null
+          Add-LocalGroupMember -Group 'Users' -Member $userName -ErrorAction SilentlyContinue
+
+          # Grant bpqa full control on C:\Temp\bp-qa
+          & icacls $qaRoot /grant "$($userName):(OI)(CI)F" /T /Q | Out-Null
+
+          $verifyScript = @'
+          $ErrorActionPreference = 'Stop'
+          $qaRoot = 'C:\Temp\bp-qa'
+          $logFile = Join-Path $qaRoot 'verify.log'
+          function Log([string]$msg) {
+            $line = "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] $msg"
+            Add-Content -LiteralPath $logFile -Value $line -Encoding utf8
+          }
+          try {
+            $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+            Log "Running as: $(whoami) IsAdmin=$isAdmin LOCALAPPDATA=$env:LOCALAPPDATA"
+            if ($isAdmin) { throw 'Verification user must not be elevated.' }
+
+            $setup = Join-Path $qaRoot 'ButtonPointSetup-0.8.106.exe'
+            $installLog = Join-Path $qaRoot 'install.log'
+            $p = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$installLog") -Wait -PassThru
+            Log "INSTALL_EXIT=$($p.ExitCode)"
+            if ($p.ExitCode -ne 0) { throw "Silent install failed with exit code $($p.ExitCode)." }
+
+            $installDir = Join-Path $env:LOCALAPPDATA 'Programs\ClickPilot'
+            if (-not (Test-Path -LiteralPath $installDir -PathType Container)) {
+              throw "Install directory not found: $installDir"
+            }
+
+            $peList = @(
+              @{ Label = 'InstallerWrapper'; Path = $setup },
+              @{ Label = 'MainExe'; Path = (Join-Path $installDir 'ButtonPoint 0.8.106.exe') },
+              @{ Label = 'MaintenanceExe'; Path = (Join-Path $installDir 'ButtonPointMaintenance.exe') },
+              @{ Label = 'HidHelperExe'; Path = (Join-Path $installDir 'app\RemoteMicRC003HidHelper.exe') },
+              @{ Label = 'WeTypeMicProbeExe'; Path = (Join-Path $installDir 'app\motedeck\wetype_continuation\WeTypeMicProbe.exe') }
+            )
+
+            $notSignedCount = 0
+            Log '=== 5-PE AUTHENTICODE AUDIT ==='
+            foreach ($pe in $peList) {
+              if (-not (Test-Path -LiteralPath $pe.Path -PathType Leaf)) {
+                throw "Expected PE missing: $($pe.Path)"
+              }
+              $sig = Get-AuthenticodeSignature -LiteralPath $pe.Path
+              $signer = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { 'NONE' }
+              $thumb = if ($sig.SignerCertificate) { $sig.SignerCertificate.Thumbprint } else { 'NONE' }
+              $ts = if ($sig.TimeStamperCertificate) { $sig.TimeStamperCertificate.Subject } else { 'NONE' }
+              Log ("PE | {0} | Status={1} | Signer={2} | Thumbprint={3} | Timestamp={4}" -f $pe.Label, $sig.Status, $signer, $thumb, $ts)
+              if ($sig.Status -eq 'NotSigned') { $notSignedCount++ }
+              if ($sig.Status -ne 'Valid') { throw "PE signature invalid for $($pe.Label): $($sig.Status)" }
+              if ($signer -notlike '*CN=ButtonPoint Open Source Release*') { throw "Unexpected signer for $($pe.Label): $signer" }
+              if ($ts -notlike '*DigiCert*') { throw "Missing DigiCert timestamp for $($pe.Label): $ts" }
+            }
+            Log "PE_NOT_SIGNED_COUNT=$notSignedCount"
+
+            $mainExe = Join-Path $installDir 'ButtonPoint 0.8.106.exe'
+            $env:QT_QPA_PLATFORM = 'offscreen'
+            $env:QT_QUICK_BACKEND = 'software'
+            $env:RC003_DISABLE_LIVE_INPUT = '1'
+
+            $verOut = & $mainExe --version 2>&1
+            $verExit = $LASTEXITCODE
+            Log "VERSION_EXIT=$verExit VERSION_OUT=$($verOut -join ' ')"
+            if ($verExit -ne 0 -or (($verOut -join ' ') -notlike '*0.8.106*')) {
+              throw "--version check failed (exit=$verExit, out=$($verOut -join ' '))"
+            }
+
+            $dryOut = & $mainExe --dry-run 2>&1
+            $dryExit = $LASTEXITCODE
+            Log "DRY_RUN_EXIT=$dryExit"
+            if ($dryExit -ne 0) {
+              throw "--dry-run check failed (exit=$dryExit, out=$($dryOut -join ' '))"
+            }
+
+            $unins = Join-Path $installDir 'unins000.exe'
+            if (-not (Test-Path -LiteralPath $unins -PathType Leaf)) {
+              throw "Uninstaller missing: $unins"
+            }
+            $uninstallLog = Join-Path $qaRoot 'uninstall.log'
+            $u = Start-Process -FilePath $unins -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$uninstallLog") -Wait -PassThru
+            Log "UNINSTALL_EXIT=$($u.ExitCode)"
+            if ($u.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($u.ExitCode)." }
+
+            # Wait up to 20s for Inno Setup self-deletion helper to remove the directory
+            $deadline = (Get-Date).AddSeconds(20)
+            while ((Test-Path -LiteralPath $installDir) -and (Get-Date) -lt $deadline) {
+              Start-Sleep -Milliseconds 500
+            }
+            $stillExists = Test-Path -LiteralPath $installDir
+            Log "INSTALL_DIR_CLEAN=$(-not $stillExists)"
+            if ($stillExists) {
+              $remaining = (Get-ChildItem -LiteralPath $installDir -Recurse -Force | ForEach-Object { $_.FullName }) -join '; '
+              throw "Install directory not cleaned up after uninstall: $remaining"
+            }
+            Log 'ACCEPTANCE_RESULT=PASSED'
+            exit 0
+          } catch {
+            Log "ACCEPTANCE_ERROR=$($_.Exception.Message)"
+            exit 1
+          }
+          '@
+          $verifyScriptPath = Join-Path $qaRoot 'verify-install.ps1'
+          Set-Content -LiteralPath $verifyScriptPath -Value $verifyScript -Encoding utf8
+
+          $taskName = 'ButtonPointCloudAcceptance'
+          try {
+            Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+            $action = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$verifyScriptPath`""
+            $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
+            Register-ScheduledTask -TaskName $taskName -Action $action -User $userName -Password $pwPlain -RunLevel Limited -Settings $settings -Force | Out-Null
+            Start-ScheduledTask -TaskName $taskName
+
+            $timeout = (Get-Date).AddMinutes(10)
+            do {
+              Start-Sleep -Seconds 2
+              $task = Get-ScheduledTask -TaskName $taskName
+            } while ($task.State -eq 'Running' -and (Get-Date) -lt $timeout)
+
+            $info = Get-ScheduledTaskInfo -TaskName $taskName
+            Write-Host "ScheduledTask LastTaskResult=$($info.LastTaskResult)"
+            $verifyLog = Join-Path $qaRoot 'verify.log'
+            if (Test-Path -LiteralPath $verifyLog) {
+              Write-Host '=== VERIFY LOG ==='
+              Get-Content -LiteralPath $verifyLog | Out-Host
+            } else {
+              Write-Host 'WARNING: verify.log was not created.'
+            }
+            if ($info.LastTaskResult -ne 0) {
+              foreach ($extraLog in @('install.log', 'uninstall.log')) {
+                $p = Join-Path $qaRoot $extraLog
+                if (Test-Path -LiteralPath $p) {
+                  Write-Host "=== $extraLog (tail 80) ==="
+                  Get-Content -LiteralPath $p -Tail 80 | Out-Host
+                }
+              }
+              throw "Cloud Windows acceptance task failed (LastTaskResult=$($info.LastTaskResult))."
+            }
+          } finally {
+            Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+            Remove-LocalUser -Name $userName -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $qaRoot -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-installer
+          path: ${{ env.BP_OUT_DIR }}/ButtonPointSetup-0.8.106.exe
+          if-no-files-found: error
+
+  android-release-build:
+    name: android-release-build
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Build and verify signed Android Release APK
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.BUTTONPOINT_ANDROID_KEYSTORE_BASE64 }}
+          BUTTONPOINT_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.BUTTONPOINT_ANDROID_KEYSTORE_PASSWORD }}
+          BUTTONPOINT_ANDROID_KEY_ALIAS: ${{ secrets.BUTTONPOINT_ANDROID_KEY_ALIAS }}
+          BUTTONPOINT_ANDROID_KEY_PASSWORD: ${{ secrets.BUTTONPOINT_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="${JAVA_HOME_17_X64}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "ERROR: BUTTONPOINT_ANDROID_KEYSTORE_BASE64 secret is empty." >&2
+            exit 1
+          fi
+
+          KEYSTORE_FILE="$RUNNER_TEMP/buttonpoint-release.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+          export BUTTONPOINT_ANDROID_KEYSTORE="$KEYSTORE_FILE"
+
+          cd mobile-controller/android
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+
+          APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_SRC" ]; then
+            echo "ERROR: Release APK not found at $APK_SRC" >&2
+            exit 1
+          fi
+
+          OUT_DIR="$RUNNER_TEMP/android-release-out"
+          mkdir -p "$OUT_DIR"
+          APK_DST="$OUT_DIR/ButtonPoint-android-0.2.22-prototype-release.apk"
+          cp "$APK_SRC" "$APK_DST"
+
+          APKSIGNER=$(ls -1 "${ANDROID_HOME}/build-tools"/*/apksigner | sort -V | tail -n 1)
+          echo "Using apksigner: $APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK_DST"
+
+          BYTES=$(stat -c%s "$APK_DST")
+          SHA=$(sha256sum "$APK_DST" | awk '{print $1}')
+          echo "SIGNED_APK_FILE=$(basename "$APK_DST")"
+          echo "SIGNED_APK_BYTES=$BYTES"
+          echo "SIGNED_APK_SHA256=$SHA"
+          echo "BP_ANDROID_OUT_DIR=$OUT_DIR" >> "$GITHUB_ENV"
+
+      - name: Cleanup temporary keystore
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/buttonpoint-release.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-apk
+          path: ${{ env.BP_ANDROID_OUT_DIR }}/ButtonPoint-android-0.2.22-prototype-release.apk
+          if-no-files-found: error
+
+  release-bundle:
+    name: release-bundle
+    needs: [windows-release-build, android-release-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release-installer
+          path: bundle
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-release-apk
+          path: bundle
+
+      - name: Generate and verify SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd bundle
+          ls -la
+          sha256sum ButtonPointSetup-0.8.106.exe ButtonPoint-android-0.2.22-prototype-release.apk > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          echo "=== SHA256SUMS.txt ==="
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v0.8.106-release-bundle
+          path: |
+            bundle/ButtonPointSetup-0.8.106.exe
+            bundle/ButtonPoint-android-0.2.22-prototype-release.apk
+            bundle/SHA256SUMS.txt
+          if-no-files-found: error

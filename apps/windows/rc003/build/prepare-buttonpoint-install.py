@@ -24,10 +24,15 @@ def runtime_paths(runtime, inventory, content):
     return files
 
 
-def runtime_executable(files, receipt):
+def runtime_executable(files, receipt, signed_runtime=False):
     version = receipt["version"]
     executables = [name for name, sha in files.items()
                    if "/" not in name and name.endswith(f" {version}.exe") and sha == receipt["main_exe_sha256"].lower()]
+    if len(executables) != 1 and signed_runtime:
+        # A signed copy of the frozen executable no longer matches the unsigned
+        # receipt digest; identify it by its exact product name instead.
+        executables = [name for name in files
+                       if "/" not in name and name == f"ButtonPoint {version}.exe"]
     if len(executables) != 1:
         raise ValueError("The installer inventory does not identify the frozen executable")
     return executables[0]
@@ -88,6 +93,8 @@ def main():
     parser.add_argument("receipt", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--legacy-catalogue", type=Path)
+    parser.add_argument("--signed-runtime", action="store_true",
+                        help="the runtime executables were Authenticode-signed after candidate verification")
     args = parser.parse_args()
     inventory = args.output / "buttonpoint-runtime-files.txt"
     content = args.output / "buttonpoint-runtime-sha256.txt"
@@ -114,7 +121,7 @@ def main():
     manifest = {name: digest(path) for name, path in files.items()}
     payload = {
         "manifest": manifest,
-        "executable": runtime_executable(manifest, json.loads(args.receipt.read_bytes())),
+        "executable": runtime_executable(manifest, json.loads(args.receipt.read_bytes()), args.signed_runtime),
         "previous": previous_installations(args.legacy_catalogue),
     }
     (args.output / "buttonpoint-install-inputs.json").write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")

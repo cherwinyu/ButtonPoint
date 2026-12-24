@@ -238,7 +238,7 @@
     },
     "apps/windows/rc003/build/build-buttonpoint-installer.ps1": {
       "distribution": "source_reviewed",
-      "sha256": "64be9073113722cf4bf44c7d447fb7bd08e5749a90ed657663f820818af0abfe"
+      "sha256": "8835f13806c3756b7010bb0db96e25741b2aca99ff8aba18449971ceea8f1417"
     },
     "apps/windows/rc003/build/build-candidate.ps1": {
       "distribution": "source_reviewed",
@@ -338,7 +338,7 @@
     },
     "apps/windows/rc003/build/prepare-buttonpoint-install.py": {
       "distribution": "source_reviewed",
-      "sha256": "ae50181409ac4743e024c09506b5fbaef114c84e420d6b821d1116b358e6d60f"
+      "sha256": "08ef1d728be6a5df125fed5bb3da60a4dceedab0fefb55568c7db41edfe45267"
     },
     "apps/windows/rc003/build/prepare-cython-core.py": {
       "distribution": "source_reviewed",
@@ -4463,6 +4463,10 @@
     "tools/wetype-field-lab.js": {
       "distribution": "source_reviewed",
       "sha256": "f63cb61ae925fc659f00c1569767a0f4995e09e3d149a8d237288fedd4b6b157"
+    },
+    ".github/workflows/release-build.yml": {
+      "distribution": "source_reviewed",
+      "sha256": "d3b5dd30a64b88ff889cd18650347c6369f99131c9fd05faf8bb6d2d9ad757d4"
     }
   },
   "format": 1,
