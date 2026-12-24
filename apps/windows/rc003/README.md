@@ -2,36 +2,13 @@
 
 [ButtonPoint documentation index](../../../docs/README.md) · [Run from source](../../../docs/guides/run-from-source.md) · [Development and maintenance](../../../docs/development/README.md)
 
-The “Download and installation” section applies to official MoteDeck releases. ButtonPoint runtime and data directories are in the [private runtime instructions](../../../docs/guides/private-mouse-control.md).
-
-> **Experimental Linux support:** native Linux backends are under development. Hardware RC003, evdev/uinput, complete Linux IME text insertion, desktop parity, and end-to-end latency are **not accepted yet**. Automated tests passing does not mean full Linux compatibility. See [LINUX.md](LINUX.md) for installation, prerequisites and open release gates. Windows remains a separate backend.
-
-
 ButtonPoint turns the Xiaomi Bluetooth Remote 2 Pro (RC003) into a Windows remote button and voice-input device.
 
-**[Download page and latest-release notes](https://github.com/HZDavy/MoteDeck)**
+- **Current distribution (source-only):** ButtonPoint does not yet publish public binary installers on GitHub Releases. Start from the [Windows source-run guide](../../../docs/guides/run-from-source.md), review [First use](../../../docs/guides/first-use.md), and check [ButtonPoint runtime and data directories](../../../docs/guides/private-mouse-control.md).
+- **Requirements:** 64-bit Windows 10 1809 or later.
+- **Upstream reference:** ButtonPoint is derived from [`HZDavy/MoteDeck`](https://github.com/HZDavy/MoteDeck). Upstream official MoteDeck release notes and installer instructions are kept at the bottom of this page for reference only.
 
-Both stable and test releases provide unsigned Windows installers through GitHub Releases; attachment names, checksum lists, and version notes follow each release page.
-
-Stable releases, test releases, supported devices, and interface previews follow the download page. Historical versions can be found in [Releases](https://github.com/HZDavy/MoteDeck/releases).
-
-## Download and installation
-
-This section applies to upstream official MoteDeck releases.
-
-- Requirements: 64-bit Windows 10 1809 or later.
-- Run `MoteDeckSetup-<version>-unsigned.exe` and follow the prompts to install into the current-user directory `%LOCALAPPDATA%\MoteDeck`, and to create Start Menu and desktop shortcuts.
-- Uninstall: Windows Settings → Apps → MoteDeck → Uninstall, or the Start Menu uninstall entry. Configuration, logs, and recordings remain in `%LOCALAPPDATA%\RemoteMic\RC003`; delete them manually for a complete cleanup.
-- The application is not yet signed, so the first launch may show a Windows SmartScreen prompt. Download from the [upstream release page](https://github.com/HZDavy/MoteDeck/releases) and verify the installer against `SHA256SUMS.txt` from the same release.
-- If an older version is running, first choose Exit completely from the notification-area icon, then run the new installer.
-
-Verify the hash:
-
-```powershell
-Get-FileHash -Algorithm SHA256 .\MoteDeckSetup-<version>-unsigned.exe
-```
-
-The output hash must match the same filename in `SHA256SUMS.txt` exactly.
+> **Experimental Linux support:** native Linux backends are under development. Hardware RC003, evdev/uinput, complete Linux IME text insertion, desktop parity, and end-to-end latency are **not accepted yet**. Automated tests passing does not mean full Linux compatibility. See [LINUX.md](LINUX.md) for installation, prerequisites and open release gates. Windows remains a separate backend.
 
 ## First use
 
@@ -217,3 +194,24 @@ Maintenance material:
 - [Version history](CHANGELOG.md)
 
 </details>
+
+
+## Upstream official MoteDeck download and installation (reference)
+
+This section applies to upstream official MoteDeck releases only — **not** to ButtonPoint. ButtonPoint currently runs from source in this repository (`cherwinyu/ButtonPoint`); see [Run from source](../../../docs/guides/run-from-source.md).
+
+- Upstream repository: [`HZDavy/MoteDeck`](https://github.com/HZDavy/MoteDeck) · [Upstream Releases](https://github.com/HZDavy/MoteDeck/releases)
+- Requirements: 64-bit Windows 10 1809 or later.
+- Upstream stable and test releases provide unsigned Windows installers through GitHub Releases; attachment names, checksum lists, and version notes follow each upstream release page.
+- Run `MoteDeckSetup-<version>-unsigned.exe` and follow the prompts to install into the current-user directory `%LOCALAPPDATA%\MoteDeck`, and to create Start Menu and desktop shortcuts.
+- Uninstall: Windows Settings → Apps → MoteDeck → Uninstall, or the Start Menu uninstall entry. Upstream MoteDeck configuration, logs, and recordings remain in `%LOCALAPPDATA%\RemoteMic\RC003`; delete them manually for a complete cleanup.
+- Upstream builds are unsigned, so the first launch may show a Windows SmartScreen prompt. Download from the [upstream release page](https://github.com/HZDavy/MoteDeck/releases) and verify the installer against `SHA256SUMS.txt` from the same release.
+- If an older version is running, first choose Exit completely from the notification-area icon, then run the new installer.
+
+Verify the hash:
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\MoteDeckSetup-<version>-unsigned.exe
+```
+
+The output hash must match the same filename in `SHA256SUMS.txt` exactly.

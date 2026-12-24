@@ -50,7 +50,7 @@
     },
     "ASSET_LICENSES.md": {
       "distribution": "source_reviewed",
-      "sha256": "05537e8a90ff04c659c8799c6d529cc6ff6f70c7518b4e859e3dbeeea58b1163"
+      "sha256": "eac0ac6316d568d2230f0e190abf7119b284f40b6ed62071af013d0aeb99f3bc"
     },
     "CODE_OF_CONDUCT.md": {
       "distribution": "source_reviewed",
@@ -62,7 +62,7 @@
     },
     "COPYRIGHT.md": {
       "distribution": "source_reviewed",
-      "sha256": "d98bc239d052716cca1757054494e60933d251b398e1f56bbdc23fa6297bcc52"
+      "sha256": "fbee562dc84dd4c401df77950b7d8426a3c7bad833762a27f74c45513980e6b5"
     },
     "LICENSE.md": {
       "distribution": "source_reviewed",
@@ -170,7 +170,7 @@
     },
     "THIRD_PARTY_NOTICES.md": {
       "distribution": "source_reviewed",
-      "sha256": "6a6bf7de770b7ede50f633190aeb3c1d764648d4fbd0ff47bb91f024eb2367e6"
+      "sha256": "3905254b4df899504730a01150bd161e63f19a33328616c7628a8a051217d42f"
     },
     "THIRD_PARTY_SOURCE.md": {
       "distribution": "source_reviewed",
@@ -182,7 +182,7 @@
     },
     "apps/windows/rc003/ATTRIBUTION.md": {
       "distribution": "source_reviewed",
-      "sha256": "3a8c7ccd48235030acd894877e996ef358a28befcee9c285ec8a5e40bdd16960"
+      "sha256": "51fefbfa53390b25c32a9ff9836905053d94566e096fa477f8d42bfa9b6171a1"
     },
     "apps/windows/rc003/CHANGELOG.md": {
       "distribution": "source_reviewed",
@@ -206,7 +206,7 @@
     },
     "apps/windows/rc003/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "fdff5d8eb50654526b433ccf362efb97be164c39dd9854eb94586e7afe996322"
+      "sha256": "ad5195c4e1d99761a0cbb23d275034409a9746ab3f5f6dcff884e2d5dcfe208f"
     },
     "apps/windows/rc003/TESTING.md": {
       "distribution": "source_reviewed",
@@ -3674,7 +3674,7 @@
     },
     "docs/guides/first-use.md": {
       "distribution": "source_reviewed",
-      "sha256": "b71c5facdb177c63b3f22fe37399d9f165949ec4da542f173ff92c2290d0f6aa"
+      "sha256": "61870b9c3b35e165fff1c125a7c8901180b80662e0051d161d9d0c80d8ffb486"
     },
     "docs/guides/install-and-faq.md": {
       "distribution": "source_reviewed",
