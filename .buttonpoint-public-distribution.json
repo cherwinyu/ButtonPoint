@@ -6,7 +6,7 @@
     },
     "docs/development/nb4-release-runbook.md": {
       "distribution": "source_reviewed",
-      "sha256": "43bcfb44503fe2f0e3bda5330aa407a9c9dca9c8a7da8d37d0aed666c8e1030f"
+      "sha256": "cf267964fa648e473e5d3d848ffceff30ff400f8a9fe4be6454f9fc12bfa2ba3"
     },
     ".buttonpoint-public-source": {
       "distribution": "source_reviewed",
@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "cb44e0f4ae42f7448988ec0f9370f81cfc1a04e294378bbe31fab4a4906656a5"
+      "sha256": "52e30e6e43766a9bf38b509e51368eaac928d5d4cf4de2f2b778b9d6ce81bbdc"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
