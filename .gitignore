@@ -3,6 +3,12 @@ dist/
 .venv/
 __pycache__/
 *.pyc
+
+# Signing material never belongs in Git.
+*.jks
+*.keystore
+*.pfx
+*.p12
 .pytest_cache/
 apps/windows/rc003/build/cython-stage/
 apps/windows/rc003/build/cython-work/
