@@ -70,11 +70,11 @@
     },
     "README.md": {
       "distribution": "source_reviewed",
-      "sha256": "39720eee4c5023d72c81a7dc57a797ecdccc1cf69f2a7da091836c2463b389bd"
+      "sha256": "000776d337bec077dab5da24e7d1c94157a3ce01a40cc5f3f76c82ba1793dc02"
     },
     "README.zh-CN.md": {
       "distribution": "source_reviewed",
-      "sha256": "2a513eca2a32bf4f370830b85498f5ffea00093fa8bcef401ce0e42a29b69e6c"
+      "sha256": "7cb890562516ac37954e96c58b2a88857116a44d988537d7cdf0105a9f80bad2"
     },
     "Resources/RC003-remote-photo.png": {
       "distribution": "basis_recorded",
@@ -3678,7 +3678,7 @@
     },
     "docs/guides/install-and-faq.md": {
       "distribution": "source_reviewed",
-      "sha256": "6574cbe6d45d06232d2f27ec6578a91d3afcf8afbfa240ac97eb2ca79c044c51"
+      "sha256": "07cebbedd79529bcb1122657fbebe7ed54a996385a5618e93efac8babbc59b6a"
     },
     "docs/guides/playback-unmute-on-voice.md": {
       "distribution": "source_reviewed",

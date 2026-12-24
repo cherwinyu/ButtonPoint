@@ -12,107 +12,87 @@ English | [简体中文](README.zh-CN.md)
 [![Windows checks](https://github.com/cherwinyu/ButtonPoint/actions/workflows/windows-rc003-ci.yml/badge.svg?branch=main)](https://github.com/cherwinyu/ButtonPoint/actions/workflows/windows-rc003-ci.yml)
 [![Android checks](https://github.com/cherwinyu/ButtonPoint/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/cherwinyu/ButtonPoint/actions/workflows/android-ci.yml)
 [![Linux checks](https://github.com/cherwinyu/ButtonPoint/actions/workflows/linux-compatibility.yml/badge.svg?branch=main)](https://github.com/cherwinyu/ButtonPoint/actions/workflows/linux-compatibility.yml)
+[![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-blue.svg)](LICENSE.md)
 
-Control a Windows PC with compatible Bluetooth remotes or the ButtonPoint Android controller. Map button gestures, move the pointer and route voice to a supported desktop input host.
+Control a Windows PC with compatible Bluetooth remotes or the ButtonPoint Android companion controller. Map single, double, and long-press button actions, move the pointer through optional Mousemaster integration, and route remote voice input to supported desktop input flows.
+
+> **Current distribution (source-only):** ButtonPoint currently has **0 GitHub Releases** — there are no published Windows installers or prebuilt Android APKs yet. Run Windows from source or build the local Android debug APK using the steps below.
 
 | Device or platform | Current scope |
 | --- | --- |
-| Xiaomi RC003 | Primary target for Windows button mapping, pointer control and voice. Individual setups require hardware acceptance. |
-| Xiaomi RC001 and compatible Chromecast remotes | Selected device profiles and functions. Hardware and firmware coverage varies. |
-| Android 8.0 and newer | Prototype Bluetooth controller with pairing, control requests, switching and Stop. |
-| Linux | Experimental source support. |
+| Xiaomi Bluetooth Remote 2 Pro (RC003) | Primary target for Windows button mapping, pointer control, and voice input. Individual setups require hardware acceptance. |
+| Xiaomi Bluetooth Remote 2 (RC001) & compatible Chromecast remotes | Selected device profiles and functions; hardware and firmware coverage varies. |
+| Android 8.0+ phones | Prototype Bluetooth controller with pairing, control requests, handoff switching, and Stop (source build of debug APK). |
+| Linux | Experimental source support ([LINUX.md](apps/windows/rc003/LINUX.md)); hardware and desktop parity are not accepted yet. |
 
-## Start here
+## Upstream origin and derivative work
 
-ButtonPoint currently provides source and build instructions. There are no published installers or prebuilt Android APKs. Start with [Windows source setup](docs/guides/run-from-source.md) and [first use](docs/guides/first-use.md), or build the [Android debug APK](docs/development/public-build.md) and follow the [pairing guide](docs/guides/android-bluetooth-control.md).
+ButtonPoint is an **independently maintained derivative** of [`HZDavy/MoteDeck`](https://github.com/HZDavy/MoteDeck) (based on MoteDeck 0.2.3, with applicable fixes selectively reviewed through v0.2.8 / upstream `main` `2d45d5c`), which itself adapts the Windows RC003 client from [`nijez/open-voice-bridge`](https://github.com/nijez/open-voice-bridge). ButtonPoint is **not** an official MoteDeck release and maintains its own configuration, branding, documentation, and issue tracker. Official upstream builds remain at [MoteDeck Releases](https://github.com/HZDavy/MoteDeck/releases).
 
-[Installation and FAQ](docs/guides/install-and-faq.md) · [Windows changelog](apps/windows/rc003/CHANGELOG.md) · [Source version](apps/windows/rc003/src/motedeck/VERSION)
+- **License & attribution:** Continues upstream `GPL-3.0-only` ([LICENSE.md](LICENSE.md)). Original upstream copyright notices are preserved in [COPYRIGHT.md](COPYRIGHT.md), and ButtonPoint's GPL-3.0 §5(a) modification statement is in [apps/windows/rc003/ATTRIBUTION.md](apps/windows/rc003/ATTRIBUTION.md).
+- **Key additions and changes in ButtonPoint:**
+  - ButtonPoint branding and chair-silhouette icon set (upstream tray-badge/icon-selector modes removed).
+  - Application-scoped button profiles, mouse long-press actions, and optional local Mousemaster pointer control.
+  - WeChat IME (WeType) voice adaptation, long-utterance continuation buffering (`WeTypeMicProbe.exe`), and event-driven playback-unmute guard.
+  - Cross-platform skin specification, CLI builder/validator, and Windows/Android skin preview & import (`skin-spec/`).
+  - Optional isolated Vokie plugin (`ButtonPoint2Vokie` under `plugins/MoteDeck2Vokie`), Android Bluetooth controller prototype (`mobile-controller/android`), and experimental Linux backend work.
+  - Upstream application auto-updater and rescue-install flows have been removed.
+- **Coexistence constraint:** ButtonPoint isolates its configuration root and single-instance mutexes from official MoteDeck, **but it cannot run its remote service at the same time as official MoteDeck**. If official MoteDeck is running, ButtonPoint refuses to start the remote service.
+
+## Components, accessories, and integrations
+
+| Component / Accessory | Role | Source & how to obtain |
+| --- | --- | --- |
+| Compatible Bluetooth remotes (RC003 / RC001 / Chromecast) | Physical button and voice-capture hardware | User-supplied hardware; pair in Windows Bluetooth settings first. |
+| Android controller (`mobile-controller/android`) | Phone as a Bluetooth controller | Built in this repository (source only; build local debug APK via [public-build.md](docs/development/public-build.md)). |
+| [Mousemaster](docs/guides/private-mouse-control.md) | Pointer movement from remote D-pad | **External software**, installed by user. ButtonPoint only launches and configures a local `mousemaster.exe` (not bundled). |
+| WeChat IME (WeType) & `WeTypeMicProbe` | Desktop voice dictation and long-utterance continuation | WeType is **external software** installed by user. Continuation logic and C# probe source are built into this repo ([WeTypeAutoContinuation](plugins/WeTypeAutoContinuation/README.md)); Windows source runs auto-compile `WeTypeMicProbe.exe` under `apps/windows/rc003/.build/wetype_probe/`. |
+| VB-CABLE (Basic) | Virtual audio route for voice input and WeType continuation | **External donationware** by VB-Audio, installed by user (packaging scripts also support explicit, hash-pinned `fetch-vb-cable.ps1` with UAC confirmation; never silently installed). |
+| Frida Gadget | Native helper used by the administrator button component | Fetched with SHA-256 verification via `apps/windows/rc003/build/fetch-frida-gadget.ps1` (not committed in Git). |
+| Interception / WinUHid (optional) | Optional driver-level key injection backends | **External third-party drivers**. Default source build uses `SendInput`; optional driver setup requires explicit user click + UAC. |
+| `ButtonPoint2Vokie` ([integration notes](plugins/MoteDeck2Vokie/PRIVATE-INTEGRATION.md)) | Optional Vokie plugin with isolated ButtonPoint paths | Built in this repository under `plugins/MoteDeck2Vokie`; packaged and installed manually into your own Vokie setup. |
+| Skins ([skin-spec/README.md](skin-spec/README.md)) | Custom light/dark appearance templates for Windows and Android | Built in this repository (`skin-spec/`), with built-in preview and import. |
+
+ButtonPoint is unofficial software and is not affiliated with, authorized by, or endorsed by Xiaomi, Mijia, Tencent/WeType, VB-Audio, Mousemaster, or Vokie.
+
+## Prerequisites and start here
+
+**Prerequisites (Windows):**
+- **OS:** 64-bit Windows 10 1809 or later.
+- **Bluetooth pairing:** Pair your compatible remote in **Windows Settings → Bluetooth & devices** before selecting it in ButtonPoint.
+- **Administrator component & UAC:** Enabling the administrator button component or installing optional drivers triggers an explicit Windows UAC prompt; ButtonPoint's main process does not elevate.
+- **Voice input (optional):** Install classic **VB-CABLE (Basic)** if you route remote audio to WeType or enable long-utterance continuation.
+
+**Quick start (source-only):**
+1. **Windows desktop app:** Follow the [Windows source setup guide](docs/guides/run-from-source.md) to prepare Python and launch ButtonPoint Settings.
+2. **Pair and configure:** Follow [First use](docs/guides/first-use.md) to select your paired remote, map buttons, and configure voice routing.
+3. **Android companion (optional):** Build the local debug APK with [Development builds](docs/development/public-build.md), then pair via the [Android Bluetooth control guide](docs/guides/android-bluetooth-control.md).
+4. **Upgrade, verify, or troubleshoot:** See [Installation and FAQ](docs/guides/install-and-faq.md).
+
+[Documentation index](docs/README.md) · [Installation and FAQ](docs/guides/install-and-faq.md) · [Windows changelog](apps/windows/rc003/CHANGELOG.md) · [Source version](apps/windows/rc003/src/motedeck/VERSION) · [Issues](https://github.com/cherwinyu/ButtonPoint/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ![ButtonPoint button mapping page](docs/screenshots/buttonpoint-buttons.png)
 ![ButtonPoint voice settings page](docs/screenshots/buttonpoint-voice.png)
 
-Screenshots show current screens with controlled Qt test data.
+*Screenshots are rendered from ButtonPoint's Qt interface using controlled test data.*
 
-## Compatibility and known limits
+## Compatibility, legacy identifiers, and known limits
 
-ButtonPoint guards its audio and input handoff. An external WeType IME may still commit text after Stop if it already received the audio. The [field acceptance guide](docs/development/field-acceptance.md) tracks evaluation of real editor completion, Bluetooth devices and installed upgrades.
+- **Preserved `ClickPilot` identifiers (upgrade compatibility):** ButtonPoint was previously developed under the internal name `ClickPilot`. To avoid breaking existing user settings, Android pairings, and skins during upgrades, three compatibility identifiers remain unchanged:
+  - Windows configuration root: `%LOCALAPPDATA%\ClickPilot`
+  - Android application ID: `com.clickpilot.mobile`
+  - Legacy skin package extension: `.clickpilotskin`
+  See [Installation and FAQ](docs/guides/install-and-faq.md) for details.
+- **External IME commit timing:** ButtonPoint guards its own audio and input handoff, but an external WeType IME may still commit already-received speech after Stop. Real-editor verification, Bluetooth device checklists, and installer acceptance are tracked in [field-acceptance.md](docs/development/field-acceptance.md) *(currently maintained in Chinese as the physical-device acceptance log)*.
 
-ButtonPoint is independently maintained and derived from MoteDeck. Each project has its own configuration and support channel. [MoteDeck releases](https://github.com/HZDavy/MoteDeck/releases) serve the upstream application. ButtonPoint is GPL-3.0-only and is unaffiliated with Xiaomi.
+## Open source, licensing, and upstream acknowledgements
 
-[Documentation](docs/README.md) · [Issues](https://github.com/cherwinyu/ButtonPoint/issues) · [Contributing](CONTRIBUTING.md) · [Private security reporting](SECURITY.md)
+ButtonPoint source code is released under [GPL-3.0-only](LICENSE.md). Third-party components and visual assets remain under their respective licenses and authorizations; see [COPYRIGHT.md](COPYRIGHT.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [THIRD_PARTY_LICENSES/README.md](THIRD_PARTY_LICENSES/README.md), and [ASSET_LICENSES.md](ASSET_LICENSES.md). Hardware and OS interfaces used by this project come from public documentation and open-source work and may change with firmware or OS updates; use this software in compliance with applicable laws and licenses.
 
-## Contributors
+Thanks to the upstream and third-party projects that ButtonPoint builds on or integrates with:
 
-Filing issues, suggesting improvements, changing code, writing documentation, doing design work, and helping with testing all count as contributions. Thanks to everyone who has helped:
-
-<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
-<!-- prettier-ignore-start -->
-<!-- markdownlint-disable -->
-<table>
-  <tbody>
-    <tr>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/Ultraw"><img src="https://avatars.githubusercontent.com/u/25666456?v=4&size=80" width="80px" height="80px" alt="Ultraw"/><br /><sub><b>Ultraw</b></sub></a><br /><a href="https://github.com/HZDavy/MoteDeck/issues?q=author%3AUltraw" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/vermouth587"><img src="https://avatars.githubusercontent.com/u/50365488?v=4&size=80" width="80px" height="80px" alt="vermouth587"/><br /><sub><b>vermouth587</b></sub></a><br /><a href="https://github.com/HZDavy/MoteDeck/issues?q=author%3Avermouth587" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/Auwuwu"><img src="https://avatars.githubusercontent.com/u/118379970?v=4&size=80" width="80px" height="80px" alt="Foodooo"/><br /><sub><b>Foodooo</b></sub></a><br /><a href="https://github.com/HZDavy/MoteDeck/issues?q=author%3AAuwuwu" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/SONNY-SUN-331"><img src="https://avatars.githubusercontent.com/u/279549537?v=4&size=80" width="80px" height="80px" alt="Sonny Sun"/><br /><sub><b>Sonny Sun</b></sub></a><br /><a href="https://github.com/HZDavy/MoteDeck/issues?q=author%3ASONNY-SUN-331" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/kumu-ze"><img src="https://avatars.githubusercontent.com/u/195470117?v=4&size=80" width="80px" height="80px" alt="枯木泽"/><br /><sub><b>枯木泽</b></sub></a><br /><a href="https://github.com/HZDavy/MoteDeck/issues?q=author%3Akumu-ze" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/yunxiujun"><img src="https://avatars.githubusercontent.com/u/72745658?v=4&size=80" width="80px" height="80px" alt="yunxiujun"/><br /><sub><b>yunxiujun</b></sub></a><br /><a href="https://github.com/HZDavy/MoteDeck/issues?q=author%3Ayunxiujun" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/lyxc135"><img src="https://avatars.githubusercontent.com/u/100792424?v=4&size=80" width="80px" height="80px" alt="lyxc135"/><br /><sub><b>lyxc135</b></sub></a><br /><a href="https://github.com/HZDavy/MoteDeck/issues?q=author%3Alyxc135" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/creasting"><img src="https://avatars.githubusercontent.com/u/48618471?v=4&size=80" width="80px" height="80px" alt="creasting"/><br /><sub><b>creasting</b></sub></a><br /><a href="https://github.com/HZDavy/MoteDeck/issues?q=author%3Acreasting" title="Bug reports">🐛</a></td>
-    </tr>
-    <tr>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/cnjingrui"><img src="https://avatars.githubusercontent.com/u/39755035?v=4&size=80" width="80px" height="80px" alt="cnjingrui"/><br /><sub><b>cnjingrui</b></sub></a><br /><a href="https://github.com/HZDavy/MoteDeck/issues?q=author%3Acnjingrui" title="Bug reports">🐛</a></td>
-      <td align="center" valign="top" width="12.5%"><a href="https://github.com/shaofengye"><img src="https://avatars.githubusercontent.com/u/14912408?v=4&size=80" width="80px" height="80px" alt="shaofengye"/><br /><sub><b>shaofengye</b></sub></a><br /><a href="https://github.com/HZDavy/MoteDeck/issues?q=author%3Ashaofengye" title="Bug reports">🐛</a></td>
-    </tr>
-  </tbody>
-  <tfoot>
-    <tr>
-      <td align="center" size="13px" colspan="8">
-        <img src="https://raw.githubusercontent.com/all-contributors/all-contributors-cli/1b8533af435da9854653492b1327a23a4dbd0a10/assets/logo-small.svg">
-          <a href="https://all-contributors.js.org/docs/en/bot/usage">Add your contributions</a>
-        </img>
-      </td>
-    </tr>
-  </tfoot>
-</table>
-
-<!-- markdownlint-restore -->
-<!-- prettier-ignore-end -->
-
-<!-- ALL-CONTRIBUTORS-LIST:END -->
-
----
-
-## Open source and licensing
-
-The code is released under [GPL-3.0-only](LICENSE.md). Third-party components and assets are used under their respective licenses and authorizations; see the [third-party notices](THIRD_PARTY_LICENSES/README.md) and [asset licenses](ASSET_LICENSES.md).
-
-This project is for personal learning and exchange. It is unofficial software, unaffiliated with Xiaomi or Mijia, and is not authorized or endorsed by them. The interfaces used come from public materials and open-source projects, and may change with firmware or system updates. Use it only in compliance with local laws and software licenses.
-
----
-
-## Upstream acknowledgements
-
-The Windows RC003 client was adapted from [`nijez/open-voice-bridge`](https://github.com/nijez/open-voice-bridge) under GPL-3.0. The historical repository for the Windows implementation is [`ZSTDJan/windows-remote-mic-app`](https://github.com/ZSTDJan/windows-remote-mic-app). Thanks to the original authors; the complete attribution is in [ATTRIBUTION.md](apps/windows/rc003/ATTRIBUTION.md).
-
-The implementation for Xiaomi Bluetooth Remote 2 (RC001), and model detection for Xiaomi Bluetooth Remote 2 / 2 Pro (match the Bluetooth name first, then read GATT `0x2A24`), draws on [`GetSayAll/remote-mic-app-windows`](https://github.com/GetSayAll/remote-mic-app-windows) (the SayAll Windows edition), contributed by [Echo](https://github.com/HD838A) (PR #7). Thanks for the public implementation.
-
-The kernel driver used for driver-level injection is the third-party project [Interception](https://github.com/oblitum/Interception) (author [oblitum / Francisco Lopes](https://github.com/oblitum)). This project uses the unmodified `interception.dll` and `install-interception.exe` from the official release package (the official installer installs the original driver), under LGPL-3.0 for non-commercial use. License and verification details are in the [third-party notices](THIRD_PARTY_NOTICES.md).
-
-Another optional driver-level injection backend is the third-party virtual HID driver [WinUHid](https://github.com/cgutman/WinUHid) (author [cgutman / Cameron Gutman](https://github.com/cgutman), MIT license). It turns reported keys into a real HID device, so long presses, chorded keys, and some programs that do not accept `SendInput` can work. Upstream publishes source only. The public development build uses `SendInput` by default and omits the optional WinUHid package. If an imported configuration selects WinUHid explicitly and ButtonPoint reports it unavailable, choose `SendInput` in Settings.
-
-“Restore playback during voice input” references only the eligibility policy in [wetype-audio-guard](https://github.com/epanodos/wetype-audio-guard) at commit `128b90ca7beb6bbee1ff9b7495f0afef9a6255c3` (MIT, Copyright (c) 2026 epanodos). That commit's `Guard.ps1` and `CoreAudio.cs` cover only Chrome/Edge and poll every 100 ms. This repository neither bundles nor runs those scripts. The implementation is independent event-driven code. The full license is in the [third-party notices](THIRD_PARTY_NOTICES.md). The project itself remains GPL-3.0-only.
-
-<table>
-  <tr>
-    <td width="116" align="center"><a href="https://github.com/nijez"><img src="https://avatars.githubusercontent.com/u/46086777?v=4" width="64px;" alt="nijez"/><br /><sub><b>nijez</b></sub></a><br /><sub>open-voice-bridge</sub></td>
-    <td width="116" align="center"><a href="https://github.com/ZSTDJan"><img src="https://avatars.githubusercontent.com/u/166355097?v=4" width="64px;" alt="ZSTDJan"/><br /><sub><b>ZSTDJan</b></sub></a><br /><sub>windows-remote-mic-app</sub></td>
-    <td width="116" align="center"><a href="https://github.com/HD838A"><img src="https://avatars.githubusercontent.com/u/126734171?v=4" width="64px;" alt="Echo"/><br /><sub><b>Echo</b></sub></a><br /><sub>remote-mic-app-windows</sub></td>
-    <td width="116" align="center"><a href="https://github.com/oblitum"><img src="https://avatars.githubusercontent.com/u/1269815?v=4" width="64px;" alt="oblitum"/><br /><sub><b>oblitum</b></sub></a><br /><sub>Interception</sub></td>
-    <td width="116" align="center"><a href="https://github.com/cgutman"><img src="https://avatars.githubusercontent.com/u/2695644?v=4" width="64px;" alt="cgutman"/><br /><sub><b>cgutman</b></sub></a><br /><sub>WinUHid</sub></td>
-    <td width="116" align="center"><a href="https://github.com/QwenAudio"><img src="https://avatars.githubusercontent.com/u/167062371?v=4" width="64px;" alt="QwenAudio"/><br /><sub><b>QwenAudio</b></sub></a><br /><sub>SenseVoice</sub></td>
-    <td width="116" align="center"><a href="https://github.com/csukuangfj"><img src="https://avatars.githubusercontent.com/u/5284924?v=4" width="64px;" alt="csukuangfj"/><br /><sub><b>csukuangfj</b></sub></a><br /><sub>SenseVoice models</sub></td>
-  </tr>
-</table>
-
-Element navigation on the Buttons and Voice pages shares a source with the independent upstream project [`ZSTDJan/orthofocus`](https://github.com/ZSTDJan/orthofocus) (GPL-3.0-only). ButtonPoint includes the navigation code needed by its Windows client. Thanks to the upstream maintainers.
+- [`HZDavy/MoteDeck`](https://github.com/HZDavy/MoteDeck) — direct upstream GPL-3.0-only Windows RC003 foundation (0.2.3 baseline and selective fixes through v0.2.8).
+- [`nijez/open-voice-bridge`](https://github.com/nijez/open-voice-bridge) & historical [`ZSTDJan/windows-remote-mic-app`](https://github.com/ZSTDJan/windows-remote-mic-app) — original GPL-3.0-only Windows RC003 implementation; see [ATTRIBUTION.md](apps/windows/rc003/ATTRIBUTION.md).
+- [`GetSayAll/remote-mic-app-windows`](https://github.com/GetSayAll/remote-mic-app-windows) (contributed by [Echo / HD838A](https://github.com/HD838A)) — reference for RC001 support, GATT `0x2A24` model detection, and WeType hotkey timing.
+- [Interception](https://github.com/oblitum/Interception) (LGPL-3.0 non-commercial) & [WinUHid](https://github.com/cgutman/WinUHid) (MIT) — optional third-party driver-level key-injection backends.
+- [wetype-audio-guard](https://github.com/epanodos/wetype-audio-guard) (MIT, commit `128b90ca7beb6bbee1ff9b7495f0afef9a6255c3`) — playback-eligibility strategy reference for "Restore playback during voice input" (re-implemented independently in event-driven native/Python code under GPL-3.0-only).
