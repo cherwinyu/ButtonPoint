@@ -16,6 +16,8 @@
 
 用兼容的蓝牙遥控器或 ButtonPoint Android 伴侣应用控制 Windows 电脑。支持单击/双击/长按按键映射、可选的 Mousemaster 指针控制，以及将遥控器语音接入支持的桌面输入流程。
 
+> **推荐输入法：微信输入法（WeType）。** ButtonPoint 为微信输入法提供了专门的语音适配，包括遥控器语音键触发语音输入、长语音接续缓存（`WeTypeMicProbe.exe`）以及语音期间恢复播放保护。微信输入法需由用户自行安装，ButtonPoint 与腾讯/微信输入法无官方关联。微信输入法在真实编辑器中的落字完成情况仍待真机验收（[#7](https://github.com/cherwinyu/ButtonPoint/issues/7)）。
+
 > **当前获取方式（仅源码）：** ButtonPoint 目前尚无公开发布的 GitHub Release（0 Release），暂不提供预编译 Windows 安装包或 Android APK。请按下方步骤从源码运行 Windows 端或本地构建 Android 调试 APK。
 
 | 设备或平台 | 当前范围 |
@@ -61,7 +63,7 @@ ButtonPoint 为非官方开源软件，与小米、米家、腾讯/微信输入�
 - **操作系统：** 64 位 Windows 10 1809 及以上版本（Linux 实验性源码说明见 [LINUX.md](apps/windows/rc003/LINUX.md)）。
 - **系统蓝牙配对：** 请先在 **Windows 设置 → 蓝牙和其他设备** 中完成遥控器配对，再在 ButtonPoint 中选择设备。
 - **管理员组件与 UAC：** 启用管理员按键组件或安装可选第三方驱动时会弹出一次 Windows UAC 确认；ButtonPoint 主进程自身不会提权。
-- **语音路由（可选）：** 使用微信输入法虚拟麦克风路由或长语音接续时，需预先安装经典版 **VB-CABLE（Basic）**。
+- **语音路由（可选）：** 语音输入**推荐使用微信输入法（WeType）**；使用微信输入法虚拟麦克风路由或长语音接续时，需预先安装经典版 **VB-CABLE（Basic）**。
 
 **快速开始（当前为源码运行）：**
 1. **启动 Windows 端：** 按 [Windows 源码运行指南](docs/guides/run-from-source.md) 准备 Python 环境并启动 ButtonPoint 设置界面。

@@ -16,6 +16,8 @@ English | [简体中文](README.zh-CN.md)
 
 Control a Windows PC with compatible Bluetooth remotes or the ButtonPoint Android companion controller. Map single, double, and long-press button actions, move the pointer through optional Mousemaster integration, and route remote voice input to supported desktop input flows.
 
+> **Recommended input method: WeChat IME (WeType).** ButtonPoint includes dedicated voice adaptation for WeChat IME, including voice-button activation, long-utterance continuation buffering (`WeTypeMicProbe.exe`), and the playback-unmute guard during voice input. WeType is installed separately by the user; ButtonPoint is not affiliated with Tencent or WeType. Real-editor verification of WeType completion is still pending field acceptance ([#7](https://github.com/cherwinyu/ButtonPoint/issues/7)).
+
 > **Current distribution (source-only):** ButtonPoint currently has **0 GitHub Releases** — there are no published Windows installers or prebuilt Android APKs yet. Run Windows from source or build the local Android debug APK using the steps below.
 
 | Device or platform | Current scope |
@@ -61,7 +63,7 @@ ButtonPoint is unofficial software and is not affiliated with, authorized by, or
 - **OS:** 64-bit Windows 10 1809 or later.
 - **Bluetooth pairing:** Pair your compatible remote in **Windows Settings → Bluetooth & devices** before selecting it in ButtonPoint.
 - **Administrator component & UAC:** Enabling the administrator button component or installing optional drivers triggers an explicit Windows UAC prompt; ButtonPoint's main process does not elevate.
-- **Voice input (optional):** Install classic **VB-CABLE (Basic)** if you route remote audio to WeType or enable long-utterance continuation.
+- **Voice input (optional):** **WeChat IME (WeType) is the recommended input method** for remote voice input. Install classic **VB-CABLE (Basic)** if you route remote audio to WeType or enable long-utterance continuation.
 
 **Quick start (source-only):**
 1. **Windows desktop app:** Follow the [Windows source setup guide](docs/guides/run-from-source.md) to prepare Python and launch ButtonPoint Settings.
