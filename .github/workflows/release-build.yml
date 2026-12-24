@@ -172,6 +172,34 @@ jobs:
           # Grant bpqa full control on C:\Temp\bp-qa
           & icacls $qaRoot /grant "$($userName):(OI)(CI)F" /T /Q | Out-Null
 
+          # Make sure the standard user's profile exists and belongs to that user, so the verification
+          # can redirect its per-user folders there even if the launch method inherits the runner environment.
+          try {
+            $qaSid = (Get-LocalUser -Name $userName).SID.Value
+            $qaProfile = Join-Path 'C:\Users' $userName
+            if (-not (Test-Path -LiteralPath $qaProfile -PathType Container)) {
+              $defaultProfile = Join-Path $env:SystemDrive 'Users\Default'
+              Copy-Item -LiteralPath $defaultProfile -Destination $qaProfile -Recurse -Force
+              Write-Host "Created profile directory $qaProfile from the default profile."
+            }
+            foreach ($sub in @('AppData\Local', 'AppData\Local\Temp', 'AppData\Roaming')) {
+              New-Item -ItemType Directory -Path (Join-Path $qaProfile $sub) -Force | Out-Null
+            }
+            & icacls $qaProfile /setowner "$userName" /T /C /Q | Out-Null
+            & icacls $qaProfile /grant "$($userName):(OI)(CI)F" /T /C /Q | Out-Null
+            $profileListKey = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$qaSid"
+            if (-not (Test-Path -LiteralPath $profileListKey)) {
+              New-Item -Path $profileListKey -Force | Out-Null
+              New-ItemProperty -Path $profileListKey -Name ProfileImagePath -Value $qaProfile -PropertyType ExpandString -Force | Out-Null
+              New-ItemProperty -Path $profileListKey -Name Flags -Value 0 -PropertyType DWord -Force | Out-Null
+              New-ItemProperty -Path $profileListKey -Name State -Value 0 -PropertyType DWord -Force | Out-Null
+            }
+            $registeredProfile = [string](Get-ItemPropertyValue -LiteralPath $profileListKey -Name ProfileImagePath -ErrorAction SilentlyContinue)
+            Write-Host "Acceptance profile: SID=$qaSid Dir=$qaProfile Registered=$registeredProfile"
+          } catch {
+            Write-Host "Acceptance profile preparation warning: $($_.Exception.Message)"
+          }
+
           $verifyScript = @'
           $ErrorActionPreference = 'Stop'
           $qaRoot = 'C:\Temp\bp-qa'
@@ -185,14 +213,26 @@ jobs:
             Log "Running as: $(whoami) IsAdmin=$isAdmin LOCALAPPDATA=$env:LOCALAPPDATA"
             # Start-Process -Credential inherits the runner account's environment block; point the
             # per-user folders at the profile of the account that is actually running.
-            $profileDir = Join-Path (Join-Path $env:SystemDrive 'Users') $env:USERNAME
-            if ((Split-Path -Leaf $env:USERPROFILE) -ine $env:USERNAME -and (Test-Path -LiteralPath $profileDir -PathType Container)) {
+            # The inherited environment keeps the runner account's USERNAME/USERPROFILE, so derive the
+            # real account and its profile directory from the process token instead.
+            $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+            $accountName = $identity.Name.Split('\')[-1]
+            $profileDir = $null
+            try {
+              $profileDir = [string](Get-ItemPropertyValue -LiteralPath "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$($identity.User.Value)" -Name ProfileImagePath -ErrorAction Stop)
+            } catch { $profileDir = $null }
+            if (-not $profileDir -or -not (Test-Path -LiteralPath $profileDir -PathType Container)) {
+              $profileDir = Join-Path (Join-Path $env:SystemDrive 'Users') $accountName
+            }
+            Log "Identity: Account=$accountName SID=$($identity.User.Value) ProfileDir=$profileDir ProfileExists=$(Test-Path -LiteralPath $profileDir -PathType Container) EnvUSERNAME=$env:USERNAME USERPROFILE=$env:USERPROFILE APPDATA=$env:APPDATA TEMP=$env:TEMP"
+            if (-not $env:LOCALAPPDATA -or -not $env:LOCALAPPDATA.StartsWith($profileDir.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
               $env:USERPROFILE = $profileDir
               $env:LOCALAPPDATA = Join-Path $profileDir 'AppData\Local'
               $env:APPDATA = Join-Path $profileDir 'AppData\Roaming'
               $env:TEMP = Join-Path $env:LOCALAPPDATA 'Temp'
               $env:TMP = $env:TEMP
-              New-Item -ItemType Directory -Path $env:TEMP -Force | Out-Null
+              foreach ($d in @($env:LOCALAPPDATA, $env:APPDATA, $env:TEMP)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+              $env:USERNAME = $accountName
               Log "Adjusted per-user environment: USERPROFILE=$env:USERPROFILE LOCALAPPDATA=$env:LOCALAPPDATA TEMP=$env:TEMP"
             }
             if ($isAdmin) { throw 'Verification user must not be elevated.' }
