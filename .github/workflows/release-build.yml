@@ -83,7 +83,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $sha = (git rev-parse HEAD).Trim()
-          $py = (Get-Command python -CommandType Application).Source
+          $py = (Get-Command python -CommandType Application | Select-Object -First 1).Source
           Write-Host "SourceCommit=$sha Python=$py"
           & ./apps/windows/rc003/build/build-buttonpoint-candidate.ps1 -SourceCommit $sha -PythonExecutable $py -Build
           if ($LASTEXITCODE -ne 0) { throw "build-buttonpoint-candidate.ps1 failed (exit $LASTEXITCODE)." }
