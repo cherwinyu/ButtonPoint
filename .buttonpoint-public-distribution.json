@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "95187ba4f959f3befeaa4788f8e740d0ea2cd16eaa03d01ffeecc068b3998dfa"
+      "sha256": "d042600aa1efc4d1633042788f25c6a14abb41dbe848243449170a66fbbb5b4e"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -1286,7 +1286,7 @@
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/server_v2.py": {
       "distribution": "source_reviewed",
-      "sha256": "a15083730787a805388b1846debb37462e9060b26897027b7085a84cf1d127ec"
+      "sha256": "947631a2e33d45ee0830d6620173987a36aa4a17d2ce6ce659ac8db9220983d3"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/task_view.py": {
       "distribution": "source_reviewed",
@@ -2662,7 +2662,7 @@
     },
     "apps/windows/rc003/tests/test_control_service.py": {
       "distribution": "source_reviewed",
-      "sha256": "127546398e1aadf6b071c341e973a19180160f7d43c1a6c13c890b4636be16f5"
+      "sha256": "2e31ff29017345ac62be7eebde639d6cf00da94f781789d91f6712a163f610dc"
     },
     "apps/windows/rc003/tests/test_cursor_ledger.py": {
       "distribution": "source_reviewed",

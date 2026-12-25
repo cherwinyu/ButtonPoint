@@ -1210,6 +1210,72 @@ class ReviewBoundaryTests(unittest.TestCase):
                 self.assertEqual(peer.drain(), [{"v": 2, "type": "denied", "code": reason}])
                 self.assertIsNone(service.snapshot().active_phone)
 
+    def test_finished_connections_leave_only_live_sessions_on_the_server(self):
+        import gc
+        import weakref
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        service, _, backend, _ = self._service()
+        server = ServerV2(service)
+        live = Peer(server, B)
+        live.hello()
+        retired = []
+        for _ in range(3):
+            denied = Peer(server, D)
+            denied.up.sendall(encode({"v": 2, "type": "hello", "role": "phone",
+                                      "proto": 1, "capabilities": dict(HELLO_CAPABILITIES)}))
+            denied.session.run()
+            self.assertEqual(denied.drain(), [{"v": 2, "type": "denied", "code": "unauthorized"}])
+            eof = Peer(server, A)
+            eof.up.close()
+            eof.session.run()
+            normal = Peer(server, A)
+            normal.hello()
+            normal.session.close()
+            normal.session.close()
+            retired.extend(weakref.ref(p.session) for p in (denied, eof, normal))
+            del denied, eof, normal
+        service.pump_deadlines()
+        gc.collect()
+        self.assertEqual(sum(ref() is not None for ref in retired), 0)
+        self.assertEqual(list(server.sessions), [live.session])
+        self.assertFalse(live.down.closed)
+        self.assertEqual(backend.calls, [])
+        server.close()
+        self.assertTrue(live.down.closed)
+        self.assertFalse(server.sessions)
+
+    def test_service_close_retires_a_pumped_session_without_another_read(self):
+        service, _, _, _ = self._service()
+        server = ServerV2(service)
+        peer = Peer(server, A)
+        peer.hello()
+        service.close_link(peer.session.link)
+        self.assertTrue(peer.down.closed)
+        self.assertFalse(server.sessions)
+
+    def test_shutdown_releases_late_accept_and_inflight_handshake(self):
+        service, _, _, _ = self._service()
+        server = ServerV2(service)
+        peer = Peer(server, A)
+        accept = service.accept_hello
+
+        def shutdown_during_hello(*args):
+            link = accept(*args)
+            server.close()
+            return link
+
+        service.accept_hello = shutdown_during_hello
+        peer.up.sendall(encode({"v": 2, "type": "hello", "role": "phone", "proto": 1,
+                                "capabilities": {"multi_online": True, "control_handoff": True,
+                                                 "control_epoch": True}}))
+        peer.session.pump()
+        self.assertTrue(peer.down.closed)
+        self.assertTrue(peer.session.link.closed)
+        late = Peer(server, B)
+        self.assertTrue(late.down.closed)
+        self.assertFalse(server.sessions)
+
     def test_session_run_expires_a_silent_lease_and_keeps_write_order(self):
         service, _grants, _backend, _voice = self._service()
         server = ServerV2(service, clock=lambda: self.now[0])

@@ -67,7 +67,8 @@ class ServerV2:
     def __init__(self, service: ControlService, *, clock=time.monotonic) -> None:
         self.service = service
         self.clock = clock
-        self.sessions = []
+        self.sessions = set()
+        self._sessions_lock = threading.Lock()
         self._stop = threading.Event()
         self._thread = None
         self._listener = None
@@ -89,12 +90,19 @@ class ServerV2:
                 listener.close()
             except OSError:
                 pass
-        for session in list(self.sessions):
+        with self._sessions_lock:
+            live = tuple(self.sessions)
+        for session in live:
             session.close()
 
     def open(self, stream, phone_id: str) -> "Session":
         session = Session(self, stream, canonical_address(phone_id))
-        self.sessions.append(session)
+        with self._sessions_lock:
+            if not self._stop.is_set():
+                self.sessions.add(session)
+                return session
+        # A blocking accept may have returned after shutdown took its snapshot.
+        session.close()
         return session
 
     def _accept(self) -> None:
@@ -116,6 +124,8 @@ class ServerV2:
                     pass
                 continue
             session = self.open(adapt_stream(stream), phone_id)
+            if session._closed:
+                return
             threading.Thread(
                 target=session.run, name=f"buttonpoint-v2-{phone_id}", daemon=True
             ).start()
@@ -154,8 +164,9 @@ class Session:
     def run(self) -> None:
         """Block in recv. A side thread still applies leases and the single writer."""
 
+        if self._closed:
+            return
         self._running = True
-        self._local_stop = threading.Event()
         self._deadline = threading.Thread(target=self._apply_deadlines, name="buttonpoint-v2-deadline", daemon=True)
         self._writer = threading.Thread(target=self._write_queued, name="buttonpoint-v2-writer", daemon=True)
         self._deadline.start()
@@ -191,10 +202,6 @@ class Session:
                 if thread is not None and thread is not threading.current_thread():
                     thread.join(1)
 
-    def _closed_by_service(self) -> None:
-        self._local_stop.set()
-        release_stream(self.stream)
-
     def _apply_deadlines(self) -> None:
         while not self._closed and not self._local_stop.is_set():
             try:
@@ -218,12 +225,19 @@ class Session:
                 return
 
     def close(self) -> None:
-        if self._closed:
-            return
-        self._closed = True
-        if self.link is not None:
-            self.server.service.close_link(self.link)
-        release_stream(self.stream)
+        with self.server._sessions_lock:
+            if self._closed:
+                return
+            self._closed = True
+            self.server.sessions.discard(self)
+        # The service may call back into close. Never hold the registry lock
+        # during service or transport cleanup.
+        self._local_stop.set()
+        try:
+            if self.link is not None and not self.link.closed:
+                self.server.service.close_link(self.link)
+        finally:
+            release_stream(self.stream)
 
     def _dispatch(self, message: dict) -> None:
         service = self.server.service
@@ -244,10 +258,17 @@ class Session:
                         self.link = link
                         self.close()
                     return
+                link.deliver = self.stream.sendall
+                link.on_close = self.close
+                link.writer_active = self._running
                 self.link = link
-                self.link.deliver = self.stream.sendall
-                self.link.on_close = self._closed_by_service
-                self.link.writer_active = self._running
+                # Shutdown can finish while accept_hello is still running.
+                if self._closed:
+                    service.close_link(link)
+                    return
+                if link.closed:
+                    self.close()
+                    return
                 if self._running:
                     self.link.wake.set()
                 else:
