@@ -1250,7 +1250,7 @@
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/control_service.py": {
       "distribution": "source_reviewed",
-      "sha256": "410e8124fa2eb98dd71c96ffb38f11d643dc1fe57d018f03e4098de7bb36f228"
+      "sha256": "d20ef5358aef9b2ecb840d63036fb54ed5f6c2b239fc8d73bf9f218d116d35b9"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/devices.py": {
       "distribution": "source_reviewed",
@@ -2662,7 +2662,7 @@
     },
     "apps/windows/rc003/tests/test_control_service.py": {
       "distribution": "source_reviewed",
-      "sha256": "c204e5cf3ab4438a3d9b887e41e6417bda3cd746e28e5d0ed0a3fa5357608fe0"
+      "sha256": "127546398e1aadf6b071c341e973a19180160f7d43c1a6c13c890b4636be16f5"
     },
     "apps/windows/rc003/tests/test_cursor_ledger.py": {
       "distribution": "source_reviewed",

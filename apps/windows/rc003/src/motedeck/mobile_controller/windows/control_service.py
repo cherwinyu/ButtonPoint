@@ -228,6 +228,9 @@ class ControlService:
                 self._raw(link, {"v": 2, "type": "denied", "code": view.get("code") or "capacity_exceeded"})
                 link.closed = True
                 return link
+            # Only accepted sessions participate in shared flushing. The reader
+            # owns a rejected hello until it has sent the terminal response.
+            self.links[link.socket_id] = link
             link.session = secrets.token_hex(16)
             link.accepts_computer_requests = message["capabilities"].get("computer_initiated_control") is True
             link.lease_deadline = self.clock() + LEASE_SECONDS
@@ -999,14 +1002,12 @@ class ControlService:
             return result.consumed
 
     def _shell(self, phone_id: str, grant: Optional[int]) -> Link:
-        link = Link(
+        return Link(
             phone_id=phone_id,
             computer_id=self.computer_id,
             socket_id=secrets.token_hex(8),
             grant=grant,
         )
-        self.links[link.socket_id] = link
-        return link
 
     def _raw(self, link: Link, body: dict) -> None:
         self._emit(link, encode(body))

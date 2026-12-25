@@ -1174,6 +1174,25 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertEqual(service.snapshot().confirm_code, "double_window_zero")
         self.assertEqual(service.book.requests[again].state.value, "awaiting_confirm")
 
+    def test_shared_flush_cannot_claim_a_terminal_hello(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        service, _grants, _backend, _voice = self._service()
+        hello = {"v": 2, "type": "hello", "role": "phone", "proto": 1,
+                 "capabilities": dict(HELLO_CAPABILITIES)}
+        accepted = service.accept_hello(A, hello)
+        denied = service.accept_hello(D, hello)
+        shared, terminal = [], []
+        accepted.deliver = shared.append
+        denied.deliver = terminal.append
+        service.flush_all()
+        self.assertEqual(Decoder().feed(shared[0])[0]["type"], "ready")
+        self.assertEqual(terminal, [])
+        self.assertNotIn(denied.socket_id, service.links)
+        service.flush_link(denied)
+        self.assertEqual(len(terminal), 1)
+        self.assertEqual(Decoder().feed(terminal[0])[0]["code"], "unauthorized")
+
     def test_denied_hello_is_sent_once_before_close_even_when_writer_has_not_started(self):
         from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
 
