@@ -402,7 +402,7 @@
     },
     "apps/windows/rc003/installer/install_transaction.py": {
       "distribution": "source_reviewed",
-      "sha256": "b29ad2b9c232ec85ab90c22fad57a8a8a1393ab83af6e0ab2062396ad3a13c2b"
+      "sha256": "57da55a7b15f3163b0d9accf7a53b5c635af8c33fe8941a8a3412a0c22225d88"
     },
     "apps/windows/rc003/installer/readme-portable-rc003.txt": {
       "distribution": "source_reviewed",
@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "5de3ffeca50ed08a97604e3f66e222a41418baf615966837812cce984b15dce4"
+      "sha256": "574370e587bee68559e9942731bfb1c8248b7a167a1b16e92db661af154bc197"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -1250,7 +1250,7 @@
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/control_service.py": {
       "distribution": "source_reviewed",
-      "sha256": "5e0e8677d69dc64f058eb4456df43c6e9c2e48d9cac62889425c9d92e2caf213"
+      "sha256": "85b1517e60f265d2fa1791543f306e6907dae1ec77f4f325010c35a295d3aab9"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/devices.py": {
       "distribution": "source_reviewed",
@@ -1642,7 +1642,7 @@
     },
     "apps/windows/rc003/src/motedeck/realtime_dictation.py": {
       "distribution": "source_reviewed",
-      "sha256": "2372dd6f6486aab3cbaf3e6b23d66a8ef47cfcbe18ec4069d8098964e66942bb"
+      "sha256": "c1f918b8f850162717209ea7623ad44c7e09db96831809850db426d7dcecf93a"
     },
     "apps/windows/rc003/src/motedeck/realtime_rc003.py": {
       "distribution": "source_reviewed",
@@ -2662,7 +2662,7 @@
     },
     "apps/windows/rc003/tests/test_control_service.py": {
       "distribution": "source_reviewed",
-      "sha256": "971500696e26d012c80a2f3db6f0c8f8add1e12660f1c2d9bf8128c5df27e6a4"
+      "sha256": "ed814816980c3a74f48dfcacc00a9f664cb5cba7e804e8c3c930f4e341f59854"
     },
     "apps/windows/rc003/tests/test_cursor_ledger.py": {
       "distribution": "source_reviewed",
@@ -2854,7 +2854,7 @@
     },
     "apps/windows/rc003/tests/test_installer_transaction.py": {
       "distribution": "source_reviewed",
-      "sha256": "0f9724775f55c6e6b653c600e0c92b28079ec31f30cb76fce598b20e8e851133"
+      "sha256": "71db62c6fed99bab4ffe8959d922d156808af19c301bd60969901d9903c4ac40"
     },
     "apps/windows/rc003/tests/test_interception_driver_install.py": {
       "distribution": "source_reviewed",

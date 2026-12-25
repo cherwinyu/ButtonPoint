@@ -452,6 +452,53 @@ class InstallerTransactionTests(unittest.TestCase):
         new.recover()
         self.prior.check_uninstall()
 
+    def test_activation_rechecks_shortcuts_before_moving_either_program_tree(self):
+        self._install_buttonpoint_predecessor()
+        self._prepare()
+        new = self.installation
+        old = self.prior.links(self.prior.version)[0]
+        saved = old.read_bytes()
+        target = new.links(new.version)[0]
+        for path in (old, target, target.with_name(target.name + ".buttonpoint-writing")):
+            with self.subTest(path=path.name):
+                path.write_bytes(b"foreign")
+                with self.assertRaises(transaction.UpgradeError):
+                    new.activate()
+                self.assertEqual(path.read_bytes(), b"foreign")
+                self.assertTrue(self.prior.executable.exists())
+                self.assertFalse(new.previous.exists())
+                self.assertTrue(new.stage.exists())
+                if path == old:
+                    path.write_bytes(saved)
+                else:
+                    path.unlink()
+
+    def test_recovery_after_empty_or_partial_shortcut_write(self):
+        self._install_buttonpoint_predecessor()
+        new = self.installation
+        original_open = Path.open
+        for partial in (False, True):
+            with self.subTest(partial=partial):
+                self._prepare()
+                new.activate()
+                self._native()
+
+                def interrupt(path, mode="r", *args, **kwargs):
+                    stream = original_open(path, mode, *args, **kwargs)
+                    if mode == "xb" and path.name.endswith(".buttonpoint-writing"):
+                        with stream:
+                            if partial:
+                                stream.write(b"partial")
+                        raise InterruptedError("shortcut write interrupted")
+                    return stream
+
+                with mock.patch.object(Path, "open", interrupt), self.assertRaises(InterruptedError):
+                    new.finish()
+                new.recover()
+                self.prior.check_uninstall()
+                self.assertEqual(self.registry.startup(), self.old_startup)
+                self.assertFalse(new.links(new.version)[0].exists())
+
     def test_recovery_preflights_real_links_partial_files_and_registration_before_rollback(self):
         self._install_buttonpoint_predecessor()
         new = self.installation

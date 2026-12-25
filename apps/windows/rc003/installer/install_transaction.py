@@ -19,6 +19,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import uuid
 import zipfile
 import zlib
 from contextlib import contextmanager
@@ -472,6 +473,7 @@ class Installation:
         _verify_tree(self.stage, _manifest(state["manifest"]))
         require(self.registry.read() == state["previous_registration"], "ButtonPoint registration changed before replacement")
         require(self.registry.startup() == state["previous_startup"], "ButtonPoint startup changed before replacement")
+        self.reconcile_links(state, rollback=False, check_only=True)
         if state["previous_files"] is not None:
             _verify_tree(self.root, _manifest(state["previous_files"]))
             verify_available(self.root, state["previous_files"])
@@ -485,7 +487,10 @@ class Installation:
         ):
             for path, old, new in zip(paths, previous, desired):
                 actual = link_contents(path)
-                require(actual in (old, new), f"ButtonPoint shortcut changed during maintenance: {path}")
+                if check_only and not rollback:
+                    require(actual == old, f"ButtonPoint shortcut changed before replacement: {path}")
+                else:
+                    require(actual in (old, new), f"ButtonPoint shortcut changed during maintenance: {path}")
                 temporary = path.with_name(path.name + ".buttonpoint-writing")
                 partial = link_contents(temporary)
                 if partial is not None:
@@ -501,6 +506,13 @@ class Installation:
                     path.unlink()
                 else:
                     path.parent.mkdir(parents=True, exist_ok=True)
+                    # A crash in an exclusive write can leave zero or partial bytes.
+                    # Keep them in the transaction archive, not at the reserved
+                    # legacy name above. A relocated desktop on another volume
+                    # needs a unique sibling for an atomic, no-replace rename.
+                    direct_directory(path.parent)
+                    folder = self.work if self.work.stat().st_dev == path.parent.stat().st_dev else path.parent
+                    temporary = folder / f"ButtonPoint-{uuid.uuid4().hex}.buttonpoint-writing"
                     with temporary.open("xb") as stream:
                         stream.write(base64.b64decode(target, validate=True))
                         stream.flush()
@@ -546,8 +558,6 @@ class Installation:
         self.archive()
 
     def archive(self):
-        import uuid
-
         archive = self.work.with_name(f"ButtonPoint.install-{uuid.uuid4().hex}")
         move(self.work, archive)
         print(f"ButtonPoint transaction retained at {archive}.")

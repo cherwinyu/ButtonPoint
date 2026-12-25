@@ -639,7 +639,7 @@ class ControlService:
         return bool(self.book._open_holds(phone_id))
 
     def _closed_before_capture(self, job) -> bool:
-        # An absent capture marker (including streaming) proves nothing.
+        # An absent capture marker on a third-party job proves nothing.
         return (
             getattr(job, "closed", None) is not None
             and self._job_finished(job)

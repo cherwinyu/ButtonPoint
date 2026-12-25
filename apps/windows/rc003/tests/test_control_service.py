@@ -1660,6 +1660,58 @@ class ReviewBoundaryTests(unittest.TestCase):
         ))
         self.assertEqual(service.book.computers[C].active_peer, B)
 
+    def test_streaming_prepare_failure_can_retry_but_an_attempted_start_needs_confirmation(self):
+        import os
+        from unittest.mock import patch
+        from motedeck.mobile_controller.windows.voice import VoiceError
+
+        self.enterContext(patch.dict(os.environ, CLICKPILOT_REALTIME_DICTATION_QA="1"))
+
+        class ReadyVoice(PhoneDictation):
+            @property
+            def available(self):
+                return True
+
+        routes = []
+
+        class Route:
+            def prepare(self):
+                if len(routes) == 1:
+                    raise VoiceError("voice_route_unavailable")
+
+            def start_stream(self):
+                # The provider may have seen the key press before it failed.
+                raise VoiceError("voice_route_unavailable")
+
+            def close(self):
+                pass
+
+        def factory(*_args):
+            routes.append(Route())
+            return routes[-1]
+
+        grants = Grants()
+        grants.approve(A)
+        voice = ReadyVoice(self.enterContext(tempfile.TemporaryDirectory()), session_factory=factory)
+        service = ControlService(grants, Backend(), C, clock=lambda: 8400., voice=voice)
+        phone = Peer(ServerV2(service, clock=lambda: 8400.), A)
+        phone.hello()
+        opened = phone.send("control_request", requestId=rid(), receiverState="idle",
+                            controlEpoch=0, admissionVersion=1)
+        commit = next(frame for frame in opened if frame["type"] == "control_commit")
+        epoch = commit["controlEpoch"]
+        phone.send("control_ready", requestId=commit["requestId"], controlEpoch=epoch)
+        for request, attempted in (("rec-prepare", False), ("rec-start", True)):
+            frames = phone.send("voice_start", request=request, mode="streaming_v2", controlEpoch=epoch)
+            self.assertTrue(voice._job.closed.wait(2))
+            service.pump_deadlines()
+            frames += phone.drain()
+            self.assertEqual([(f["type"], f.get("request"), f.get("code")) for f in frames
+                              if f["type"].startswith("voice")],
+                             [("voice_error", request, "voice_route_unavailable")])
+            self.assertEqual(bool(service.book._open_holds(A)), attempted)
+        self.assertEqual(len(routes), 2)
+
     def test_streaming_v2_ready_writes_one_frame_and_cancel_cleans_up(self):
         import base64
         import os
