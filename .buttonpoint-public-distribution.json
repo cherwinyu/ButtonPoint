@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "1485285ef58398687be16c78706d539baf420d7f21ded70f52e8b95c0e0d584d"
+      "sha256": "95187ba4f959f3befeaa4788f8e740d0ea2cd16eaa03d01ffeecc068b3998dfa"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -1254,11 +1254,11 @@
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/devices.py": {
       "distribution": "source_reviewed",
-      "sha256": "2f18bbd9c3b4431c9a773335e68f9420efebeae4feac1d9f4677f34059b18b62"
+      "sha256": "5342e89ed59f6af40864195dc2005a02d179d150ee736881a6ecead038556f3b"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/host.py": {
       "distribution": "source_reviewed",
-      "sha256": "de89168f019b59bec7d91a5cb527a2d309bab2c394c198d10868ab8c966745eb"
+      "sha256": "8d346c80058d8ea1b4e26110d5b22cc7103d15b64d13498ed36b73739604758c"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/host_qt.py": {
       "distribution": "source_reviewed",
@@ -1286,7 +1286,7 @@
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/server_v2.py": {
       "distribution": "source_reviewed",
-      "sha256": "83f203dd92d1e8c94ddfde5d8b7fac2521fd75188a702b18b9bb56c00e055c22"
+      "sha256": "a15083730787a805388b1846debb37462e9060b26897027b7085a84cf1d127ec"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/task_view.py": {
       "distribution": "source_reviewed",
@@ -2662,7 +2662,7 @@
     },
     "apps/windows/rc003/tests/test_control_service.py": {
       "distribution": "source_reviewed",
-      "sha256": "ed814816980c3a74f48dfcacc00a9f664cb5cba7e804e8c3c930f4e341f59854"
+      "sha256": "c204e5cf3ab4438a3d9b887e41e6417bda3cd746e28e5d0ed0a3fa5357608fe0"
     },
     "apps/windows/rc003/tests/test_cursor_ledger.py": {
       "distribution": "source_reviewed",
@@ -2942,7 +2942,7 @@
     },
     "apps/windows/rc003/tests/test_mobile_windows_host.py": {
       "distribution": "source_reviewed",
-      "sha256": "d8fadf45036fc39d151a2ca2ba724f56f209cfcfff4d472254f34d1bbed7306f"
+      "sha256": "6b5919732c91ceb071f26703410e572447bfdcd20b4bf35a7ef41f36c3671225"
     },
     "apps/windows/rc003/tests/test_mobile_windows_native_backend.py": {
       "distribution": "source_reviewed",

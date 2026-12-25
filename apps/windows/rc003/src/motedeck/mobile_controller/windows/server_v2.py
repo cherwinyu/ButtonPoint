@@ -232,7 +232,19 @@ class Session:
                 if message.get("type") != "hello":
                     self.close()
                     return
-                self.link = service.accept_hello(self.phone_id, message)
+                link = service.accept_hello(self.phone_id, message)
+                if link.closed:
+                    # A terminal hello has no session writer. Drain the denial before
+                    # closing the stream, without publishing the link to that thread.
+                    link.writer_active = True
+                    link.deliver = self.stream.sendall
+                    try:
+                        service.flush_link(link)
+                    finally:
+                        self.link = link
+                        self.close()
+                    return
+                self.link = link
                 self.link.deliver = self.stream.sendall
                 self.link.on_close = self._closed_by_service
                 self.link.writer_active = self._running

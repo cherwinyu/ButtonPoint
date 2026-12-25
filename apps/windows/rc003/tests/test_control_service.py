@@ -1174,6 +1174,23 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertEqual(service.snapshot().confirm_code, "double_window_zero")
         self.assertEqual(service.book.requests[again].state.value, "awaiting_confirm")
 
+    def test_denied_hello_is_sent_once_before_close_even_when_writer_has_not_started(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        for capabilities, reason in ((dict(HELLO_CAPABILITIES), "unauthorized"),
+                                     ({}, "capability_insufficient")):
+            with self.subTest(reason=reason):
+                service, _grants, _backend, _voice = self._service()
+                peer = Peer(ServerV2(service), D)
+                peer.up.sendall(encode({"v": 2, "type": "hello", "role": "phone",
+                                        "proto": 1, "capabilities": capabilities}))
+                # Reproduce a reader that finishes before the writer gets scheduled.
+                peer.session._write_queued = lambda: peer.session._local_stop.wait(2)
+                peer.session.run()
+                self.assertTrue(peer.down.closed)
+                self.assertEqual(peer.drain(), [{"v": 2, "type": "denied", "code": reason}])
+                self.assertIsNone(service.snapshot().active_phone)
+
     def test_session_run_expires_a_silent_lease_and_keeps_write_order(self):
         service, _grants, _backend, _voice = self._service()
         server = ServerV2(service, clock=lambda: self.now[0])

@@ -194,6 +194,30 @@ class PhoneHostTest(unittest.TestCase):
         self.assertIsNone(self.host.devices()[0]["invite"])
         self.assertFalse(server.devices.authorize(PC1))
 
+    def test_finished_invites_free_pending_capacity_without_losing_approved_devices(self):
+        server = self.enable()
+        self.enroll(server, PC2)
+        for round_no, finish in enumerate(("cancel", "expire", "replace")):
+            with self.subTest(finish=finish):
+                stale = self.host.invite()
+                for i in range(32):
+                    server.devices.observe(f"{0x1000 + 32 * round_no + i:012X}")
+                self.assertEqual(sum(d["state"] == "pending" for d in self.host.devices()), 32)
+                if finish == "cancel":
+                    self.host.cancel_invite()
+                elif finish == "expire":
+                    self.clock += 61
+                    self.assertIsNone(self.host.status().invite)
+                ticket = self.host.invite()
+                with self.assertRaises(PermissionError):
+                    self.host.approve(PC1, stale)
+                server.devices.observe(PC1)
+                self.assertTrue(server.devices.authorize(PC2))
+                self.assertEqual([d["device_id"] for d in self.host.devices()
+                                  if d["invite"] == ticket], [PC1])
+        self.host.approve(PC1, ticket)
+        self.assertTrue(server.devices.authorize(PC1))
+
     def test_invite_needs_fresh_observation_exact_generation_and_is_single_use(self):
         server = self.enable()
         server.devices.observe(PC1)
