@@ -212,6 +212,11 @@ class ControlService:
             grant = self.devices.lease(phone_id)
             link = self._shell(phone_id, grant)
             if grant is None:
+                # Only the transport peer can be offered for a live host invitation.
+                # Approval applies to a new connection, never to this denied hello.
+                observe = getattr(self.devices, "observe", None)
+                if callable(observe):
+                    observe(phone_id)
                 self._raw(link, {"v": 2, "type": "denied", "code": "unauthorized"})
                 link.closed = True
                 return link

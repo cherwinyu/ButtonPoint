@@ -154,6 +154,46 @@ class PhoneHostTest(unittest.TestCase):
         self.assertEqual(other.status().phase, "listening")
         self.assertEqual(len(self.servers), 2)
 
+    def test_v2_first_contact_requires_an_open_invite_and_explicit_approval(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES, ProtocolError
+        from motedeck.mobile_controller.windows.control_service import ControlService
+
+        server = self.enable()
+        service = ControlService(server.devices, None, PC2)
+        hello = {"v": 2, "type": "hello", "role": "phone", "proto": 1,
+                 "capabilities": dict(HELLO_CAPABILITIES)}
+        self.assertTrue(service.accept_hello(PC1, hello).closed)
+        self.assertEqual(self.host.devices(), [])
+        ticket = self.host.invite()
+        with self.assertRaises(ProtocolError):
+            service.accept_hello(PC1, {**hello, "deviceId": PC2})
+        self.assertTrue(service.accept_hello(PC1, {**hello, "capabilities": {}}).closed)
+        self.assertEqual(self.host.devices(), [])
+
+        denied = service.accept_hello(PC1, hello)
+        self.assertTrue(denied.closed)
+        self.assertIsNone(denied.session)
+        self.assertFalse(server.devices.authorize(PC1))
+        self.assertEqual([(d["device_id"], d["state"], d["invite"]) for d in self.host.devices()],
+                         [(PC1, "pending", ticket)])
+        self.clock += 61
+        with self.assertRaises(PermissionError):
+            self.host.approve(PC1, ticket)
+        fresh = self.host.invite()
+        with self.assertRaises(PermissionError):
+            self.host.approve(PC1, fresh)
+        self.assertTrue(service.accept_hello(PC1, hello).closed)
+        self.host.approve(PC1, fresh, name="Test phone")
+        self.assertTrue(denied.closed)
+        link = service.accept_hello(PC1, hello)
+        self.assertFalse(link.closed)
+        self.assertIsNotNone(link.session)
+        self.assertIsNone(service.snapshot().active_phone)
+        self.assertTrue(self.host.permission(PC1, "revoke"))
+        self.assertTrue(service.accept_hello(PC1, hello).closed)
+        self.assertIsNone(self.host.devices()[0]["invite"])
+        self.assertFalse(server.devices.authorize(PC1))
+
     def test_invite_needs_fresh_observation_exact_generation_and_is_single_use(self):
         server = self.enable()
         server.devices.observe(PC1)

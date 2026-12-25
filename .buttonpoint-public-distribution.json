@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "574370e587bee68559e9942731bfb1c8248b7a167a1b16e92db661af154bc197"
+      "sha256": "1485285ef58398687be16c78706d539baf420d7f21ded70f52e8b95c0e0d584d"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -1250,7 +1250,7 @@
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/control_service.py": {
       "distribution": "source_reviewed",
-      "sha256": "85b1517e60f265d2fa1791543f306e6907dae1ec77f4f325010c35a295d3aab9"
+      "sha256": "410e8124fa2eb98dd71c96ffb38f11d643dc1fe57d018f03e4098de7bb36f228"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/devices.py": {
       "distribution": "source_reviewed",
@@ -2942,7 +2942,7 @@
     },
     "apps/windows/rc003/tests/test_mobile_windows_host.py": {
       "distribution": "source_reviewed",
-      "sha256": "4bef75eb79c7bc07b0436e1e9f7af9af6cece02b863fef8f39a2e3d5b36e68b5"
+      "sha256": "d8fadf45036fc39d151a2ca2ba724f56f209cfcfff4d472254f34d1bbed7306f"
     },
     "apps/windows/rc003/tests/test_mobile_windows_native_backend.py": {
       "distribution": "source_reviewed",
