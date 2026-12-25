@@ -11,10 +11,14 @@ import unittest
 from unittest import mock
 
 from motedeck import desktop_exit_diagnostics as lifecycle
+from motedeck import __version__
 
 
 _SOURCE = Path(lifecycle.__file__).resolve().parents[1]
 _CHILD = """
+import errno
+import json
+import os
 from pathlib import Path
 import sys
 from unittest import mock
@@ -26,6 +30,23 @@ scenario = sys.argv[2]
 config.config_root = lambda: root
 private_profile.activate()
 
+if scenario == "ble_probe":
+    from motedeck import __main__, ble_candidate_probe_process
+    sys.argv = ["motedeck", ble_candidate_probe_process.FLAG]
+    with mock.patch.object(ble_candidate_probe_process, "child_main", return_value=37):
+        __main__.main()
+    raise AssertionError("probe should exit from its own entry point")
+
+if scenario == "terminal_write_failed":
+    write_marker = desktop_exit_diagnostics.atomic_files.write_text_atomic
+
+    def reject_terminal(path, data):
+        if path.name.startswith("desktop-run-") and json.loads(data)["outcome"] != "running":
+            raise PermissionError(errno.EACCES, "sample private content", path)
+        write_marker(path, data)
+
+    desktop_exit_diagnostics.atomic_files.write_text_atomic = reject_terminal
+
 def desktop(**_options):
     desktop_exit_diagnostics.record("window_visibility", visibility="hidden")
     desktop_exit_diagnostics.record("event_loop_started")
@@ -35,6 +56,8 @@ def desktop(**_options):
         time.sleep(60)
     if scenario == "exception":
         raise RuntimeError("sample private content")
+    if scenario == "abrupt":
+        os._exit(37)
     desktop_exit_diagnostics.record("exit_requested", exit_source="ui_request")
     desktop_exit_diagnostics.record("event_loop_returned", exit_code=0)
 
@@ -53,13 +76,21 @@ class DesktopExitDiagnosticsTests(unittest.TestCase):
         # The Windows venv launcher has its own PID. Kill the actual Python
         # process so the run marker belongs to the process being terminated.
         self.command = [sys._base_executable, "-c", _CHILD, str(self.root)]
-        self.environment = dict(os.environ, PYTHONPATH=str(_SOURCE))
+        self.environment = dict(
+            os.environ, PYTHONPATH=str(_SOURCE), LOCALAPPDATA=str(self.root),
+            RC003_DISABLE_LIVE_INPUT="1", QT_QPA_PLATFORM="offscreen",
+        )
+        self.environment.pop("REMOTE_MIC_ISOLATED_TEST", None)
 
     def run_child(self, scenario):
         return subprocess.run(
             [*self.command, scenario], env=self.environment, capture_output=True,
-            timeout=15, check=scenario != "exception",
+            timeout=15, check=scenario in {"normal", "terminal_write_failed"},
         )
+
+    def read_marker(self):
+        marker, = self.log.parent.glob("desktop-run-*.json")
+        return json.loads(marker.read_bytes())
 
     def test_normal_exit_records_hidden_window_and_terminal_outcome(self):
         self.run_child("normal")
@@ -70,9 +101,16 @@ class DesktopExitDiagnosticsTests(unittest.TestCase):
         self.assertIn("visibility=hidden", log)
         self.assertIn("outcome=returned exit_source=ui_request", log)
         self.assertIn("last_event=event_loop_returned exit_code=0", log)
-        self.assertEqual(list(self.log.parent.glob("desktop-run-*.json")), [])
+        self.assertIn("marker_status=written", log)
+        state = self.read_marker()
+        self.assertEqual(state["outcome"], "returned")
+        self.assertEqual(state["exit_code"], 0)
+        self.assertEqual(state["version"], __version__)
         self.run_child("normal")
-        self.assertNotIn("desktop_lifecycle previous_run", self.log.read_text(encoding="utf-8"))
+        log = self.log.read_text(encoding="utf-8")
+        self.assertIn(f"previous_run_id={state['run_id']}", log)
+        self.assertIn("previous_outcome=returned", log)
+        self.assertNotIn("missing_exit_record", log)
 
     def test_windows_force_kill_is_recovered_in_the_existing_log(self):
         with subprocess.Popen(
@@ -85,22 +123,39 @@ class DesktopExitDiagnosticsTests(unittest.TestCase):
                         self.fail("child did not reach its event loop")
                     time.sleep(0.025)
                 self.assertIsNone(process.poll())
-                marker, = self.log.parent.glob("desktop-run-*.json")
-                state = json.loads(marker.read_text(encoding="utf-8"))
+                state = self.read_marker()
             finally:
                 if process.poll() is None:
                     process.kill()
                 process.communicate(timeout=5)
 
         self.assertEqual(state["pid"], process.pid)
+        self.assertEqual(state["parent_pid"], os.getpid())
+        self.assertEqual(state["build"], "source")
+        self.assertNotEqual(process.returncode, 0)
         self.run_child("normal")
         self.run_child("normal")
         log = self.log.read_text(encoding="utf-8")
-        self.assertEqual(log.count("desktop_lifecycle previous_run"), 1)
+        self.assertEqual(log.count("previous_outcome=missing_exit_record"), 1)
         self.assertIn(f"previous_run_id={state['run_id']} previous_pid={process.pid}", log)
         self.assertIn("previous_last_event=event_loop_started", log)
-        self.assertIn("previous_last_seen_utc=", log)
-        self.assertIn("previous_outcome=missing_exit_record", log)
+        self.assertIn(f"previous_last_seen_utc={lifecycle._utc(state['last_seen'])}", log)
+        self.assertIn(f"previous_parent_pid={os.getpid()} previous_build=source", log)
+
+    def test_immediate_desktop_exit_code_is_only_known_to_the_test_parent(self):
+        self.assertEqual(self.run_child("abrupt").returncode, 37)
+        state = self.read_marker()
+        self.assertEqual(state["outcome"], "running")
+        self.assertIsNone(state["exit_code"])
+        self.run_child("normal")
+        log = self.log.read_text(encoding="utf-8")
+        self.assertIn("previous_exit_code=None previous_outcome=missing_exit_record", log)
+
+    def test_probe_exit_does_not_replace_desktop_evidence(self):
+        self.run_child("normal")
+        previous = self.read_marker()
+        self.assertEqual(self.run_child("ble_probe").returncode, 37)
+        self.assertEqual(self.read_marker(), previous)
 
     def test_main_exception_is_recorded_without_message_or_full_paths(self):
         self.assertNotEqual(self.run_child("exception").returncode, 0)
@@ -110,6 +165,74 @@ class DesktopExitDiagnosticsTests(unittest.TestCase):
         self.assertIn("outcome=exception", log)
         self.assertNotIn("sample private content", log)
         self.assertNotIn(str(_SOURCE), log)
+        self.assertEqual(self.read_marker()["exception_type"], "RuntimeError")
+
+    def test_heartbeat_write_failure_leaves_persisted_timestamp_unchanged(self):
+        with mock.patch.object(lifecycle.logging_setup, "get_logger"):
+            run = lifecycle._DesktopRun(self.root, 5, start_hidden=False)
+            with mock.patch.object(lifecycle.time, "time", return_value=100):
+                run.record("event_loop_started")
+            previous = run.marker.read_bytes()
+
+            with (
+                mock.patch.object(lifecycle.time, "time", return_value=120),
+                mock.patch.object(lifecycle.atomic_files, "write_text_atomic", side_effect=PermissionError),
+                mock.patch.object(run, "_log") as log,
+            ):
+                run._checkpoint()
+                run._checkpoint()
+                log.assert_called_once_with(
+                    "marker_write_failed", level="warning", checkpoint="heartbeat",
+                    error_type="PermissionError", errno=None, winerror=None,
+                    last_marker_write_utc=lifecycle._utc(100),
+                )
+            self.assertEqual(run.marker.read_bytes(), previous)
+            self.assertEqual(run.state["last_seen"], 100)
+
+            with mock.patch.object(lifecycle.time, "time", return_value=150), mock.patch.object(run, "_log") as log:
+                run._checkpoint()
+                log.assert_called_once_with(
+                    "marker_write_recovered", checkpoint="heartbeat", last_marker_write_utc=lifecycle._utc(150),
+                )
+            self.assertEqual(self.read_marker()["last_seen"], 150)
+
+    def test_failed_terminal_marker_has_redacted_fallback_in_log(self):
+        self.run_child("terminal_write_failed")
+        log = self.log.read_text(encoding="utf-8")
+        self.assertIn("marker_write_failed", log)
+        self.assertIn("checkpoint=finish error_type=PermissionError", log)
+        self.assertIn("outcome=returned exit_source=ui_request", log)
+        self.assertIn("marker_status=write_failed last_marker_write_utc=", log)
+        self.assertNotIn("sample private content", log)
+        self.assertNotIn(str(self.root), log)
+        self.assertEqual(list(self.log.parent.glob("desktop-run-*.json")), [])
+
+    def test_failed_terminal_marker_and_log_preserve_last_checkpoint(self):
+        with mock.patch.object(lifecycle.logging_setup, "get_logger"):
+            run = lifecycle._DesktopRun(self.root, 5, start_hidden=False)
+            run.record("event_loop_started")
+            previous = run.marker.read_bytes()
+            with (
+                mock.patch.object(lifecycle.atomic_files, "write_text_atomic", side_effect=PermissionError),
+                mock.patch.object(run, "_flush", return_value=False),
+            ):
+                run.finish("returned")
+            self.assertEqual(run.marker.read_bytes(), previous)
+
+    def test_recovers_marker_written_by_previous_version_without_new_fields(self):
+        with mock.patch.object(lifecycle.logging_setup, "get_logger"):
+            run = lifecycle._DesktopRun(self.root, 5, start_hidden=False)
+            run.record("event_loop_started")
+            previous = self.read_marker()
+            for key in ("parent_pid", "build", "exception_type"):
+                del previous[key]
+            run.marker.write_text(json.dumps(previous), encoding="utf-8")
+
+            with mock.patch.object(run, "_log") as log:
+                run.recover()
+                self.assertEqual(log.call_args.kwargs["previous_outcome"], "missing_exit_record")
+                self.assertIsNone(log.call_args.kwargs["previous_parent_pid"])
+                self.assertEqual(log.call_args.kwargs["previous_build"], "unknown")
 
     def test_failed_recovery_flush_preserves_previous_marker(self):
         with mock.patch.object(lifecycle.logging_setup, "get_logger"):

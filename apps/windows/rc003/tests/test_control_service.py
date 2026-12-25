@@ -1055,7 +1055,6 @@ class ReviewBoundaryTests(unittest.TestCase):
                 self.closed = threading.Event()
                 self.recording = False
                 self.capture_started = False
-                self.closed.set()
 
             def end(self, *, cancel):
                 return None
@@ -1066,7 +1065,9 @@ class ReviewBoundaryTests(unittest.TestCase):
 
         service.voice = Dictation()
         phone.send("voice_start", request="rec-3", controlEpoch=commit["controlEpoch"])
+        service.pump_deadlines()
         self.assertTrue(service.book.voice_holds)
+        service._voice_bindings[A].job.closed.set()
         service.pump_deadlines()
         self.assertEqual(service.book.voice_holds, {})
 
@@ -1406,18 +1407,83 @@ class ReviewBoundaryTests(unittest.TestCase):
         service.local_decision(request, "accept")
         self.assertFalse(job.cancelled)
 
+    def test_v1_prepare_failure_allows_retry_but_started_capture_survives_cleanup_retry(self):
+        from motedeck.mobile_controller.windows.voice import VoiceError
+
+        class Session:
+            def __init__(self, fail_prepare):
+                self.fail_prepare = fail_prepare
+                self.retried = False
+
+            def prepare(self):
+                if self.fail_prepare:
+                    raise VoiceError("voice_route_unavailable")
+
+            def check(self):
+                pass
+
+            def close(self):
+                if not self.fail_prepare and not self.retried:
+                    self.retried = True
+                    raise OSError("retry cleanup")
+
+        grants = Grants()
+        grants.approve(A)
+        routes = iter([Session(True), Session(False)])
+        root = self.enterContext(tempfile.TemporaryDirectory())
+        voice = PhoneDictation(root, session_factory=lambda *_: next(routes))
+        service = ControlService(grants, Backend(), C, voice=voice)
+        service.attach_v1(A)
+        failed = voice.begin(f"{A}:control", "current", lambda: True)
+        self.assertIsNone(service.note_v1_capture(A, failed))
+        self.assertTrue(failed.closed.wait(2))
+        self.assertEqual(failed.events.get(timeout=2), ("voice_error", "voice_route_unavailable"))
+        self._wait_until(lambda: not service.book._open_holds(A))
+        self.assertIsNone(service.allow_v1_execute(A, "voice_start"))
+
+        job = voice.begin(f"{A}:control", "current", lambda: True)
+        self.addCleanup(job.end, cancel=True)
+        self.assertIsNone(service.note_v1_capture(A, job))
+        self.assertEqual(job.events.get(timeout=2), ("voice_ready", None))
+        self._arm_ime(service)
+        binding = service._voice_bindings[A]
+        hold = service.book.voice_holds[binding.recording_id]
+        job.end(cancel=True)
+        self.assertEqual(job.events.get(timeout=2), ("voice_error", "voice_cleanup_unconfirmed"))
+        job.retry.set()
+        self.assertTrue(job.closed.wait(2))
+        self.assertFalse(job.cleanup_pending)
+        self.assertTrue(job.events.empty())
+        self._wait_until(lambda: hold.local_settled)
+        self.assertFalse(hold.ime_settled)
+        self.assertEqual(service.allow_v1_execute(A, "voice_start"), "voice_barrier_unconfirmed")
+        self.assertTrue(service.confirm_external_ime(
+            A, binding.recording_id, binding.epoch, binding.connection_id, observed_editor=HOST_EDITOR,
+        ))
+        self.assertIsNone(service.allow_v1_execute(A, "voice_start"))
+
     def test_v1_cleanup_lets_the_new_phone_commit(self):
+        for started in (False, True):
+            with self.subTest(started=started):
+                self._check_v1_cleanup_handoff(started)
+
+    def _check_v1_cleanup_handoff(self, started):
         now = [3_000.0]
         grants = Grants()
         grants.approve(A)
         grants.approve(B)
         backend = Backend()
         hold = threading.Event()
+        preparing = threading.Event()
+        self.addCleanup(hold.set)
         seen = []
 
         class SessionDouble:
             def prepare(self):
                 seen.append("prepare")
+                preparing.set()
+                if not started:
+                    hold.wait(2)
 
             def check(self):
                 return None
@@ -1435,8 +1501,10 @@ class ReviewBoundaryTests(unittest.TestCase):
         service.attach_v1(A)
         job = voice.begin(f"{A}:control", "general", lambda: True)
         self.assertIsNone(service.note_v1_capture(A, job))
-        self._wait_until(lambda: getattr(job, "capture_started", False))
-        self._arm_ime(service)
+        self.assertTrue(preparing.wait(2))
+        if started:
+            self._wait_until(lambda: job.capture_started)
+            self._arm_ime(service)
         server = ServerV2(service, clock=lambda: now[0])
         phone_b = Peer(server, B)
         phone_b.hello()
@@ -1452,12 +1520,16 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertNotEqual(service.book.requests[request].state.value, "committed")
         hold.set()
         self.assertTrue(job.closed.wait(2))
-        self._wait_until(lambda: service.book.voice_holds and next(iter(service.book.voice_holds.values())).local_settled)
-        self.assertNotEqual(service.book.requests[request].state.value, "committed")
-        recording_id, item = next(iter(service.book.voice_holds.items()))
-        self.assertTrue(service.confirm_external_ime(
-            A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
-        ))
+        self.assertEqual(job.capture_started, started)
+        if started:
+            recording_id, item = next(iter(service.book.voice_holds.items()))
+            self._wait_until(lambda: item.local_settled)
+            self.assertEqual(service.book.requests[request].state.value, "awaiting_barrier")
+            self.assertTrue(service.confirm_external_ime(
+                A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+            ))
+        else:
+            self._wait_until(lambda: not service.book._open_holds(A))
         self._wait_until(lambda: service.book.requests[request].state.value in {"committing", "committed"})
         commit = phone_b.send("ping")
         ready = next(frame for frame in commit if frame["type"] == "control_commit")
@@ -1689,11 +1761,24 @@ class ReviewBoundaryTests(unittest.TestCase):
                 controlEpoch=commit["controlEpoch"],
             )
             self._pump(service, phone, "voice_ready")
+            self._arm_ime(service)
+            cancelled = service._voice_bindings[A]
             phone.send("voice_cancel", request="rec-cancel", controlEpoch=commit["controlEpoch"])
             self._pump(service, phone, "voice_done")
             self.assertTrue(voice._job.closed.wait(2))
             self.assertGreaterEqual(routes[1].closes, 1)
             self.assertTrue(voice._job.cancelled.is_set())
+            cancelled_hold = service.book.voice_holds[cancelled.recording_id]
+            self._wait_until(lambda: cancelled_hold.local_settled)
+            self.assertFalse(service.confirm_external_ime(
+                A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+            ))
+            self.assertFalse(cancelled_hold.ime_settled)
+            blocked = phone.send("voice_start", request="rec-after-cancel", controlEpoch=item.epoch)
+            self.assertEqual(blocked[-1]["code"], "voice_barrier_unconfirmed")
+            self.assertTrue(service.confirm_external_ime(
+                A, cancelled.recording_id, cancelled.epoch, cancelled.connection_id, observed_editor=HOST_EDITOR,
+            ))
         finally:
             if previous is None:
                 os.environ.pop("CLICKPILOT_REALTIME_DICTATION_QA", None)
@@ -1804,6 +1889,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         grants.approve(A)
         prepare_entered = threading.Event()
         release_prepare = threading.Event()
+        self.addCleanup(release_prepare.set)
         routes = []
 
         class Route:
@@ -1845,8 +1931,9 @@ class ReviewBoundaryTests(unittest.TestCase):
         epoch = commit["controlEpoch"]
         phone.send("control_ready", requestId=commit["requestId"], controlEpoch=epoch)
         started = phone.send("voice_start", request="rec-prepare", controlEpoch=epoch)
-        self.assertEqual([frame["type"] for frame in started if frame["type"] == "voice_ready"], ["voice_ready"])
         self.assertTrue(prepare_entered.wait(2))
+        service.pump_deadlines()
+        self.assertNotIn("voice_ready", [frame["type"] for frame in started + phone.drain()])
         release_prepare.set()
         job = voice._job
         self.assertTrue(job.closed.wait(2))
@@ -1861,6 +1948,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertIsNone(service._link_for(A).voice_job)
         self.assertEqual(service.book.voice_holds, {})
         phone.send("voice_start", request="rec-after", controlEpoch=epoch)
+        self.assertEqual(self._pump(service, phone, "voice_ready")["request"], "rec-after")
         phone.send("voice_data", request="rec-after", pcm="AQA=", controlEpoch=epoch)
         phone.send("voice_end", request="rec-after", controlEpoch=epoch)
         self.assertEqual(self._collect_voice(service, phone), ["voice_done"])
@@ -1909,8 +1997,8 @@ class ReviewBoundaryTests(unittest.TestCase):
         commit = next(frame for frame in opened if frame["type"] == "control_commit")
         epoch = commit["controlEpoch"]
         phone.send("control_ready", requestId=commit["requestId"], controlEpoch=epoch)
-        started = phone.send("voice_start", request="rec-batch", controlEpoch=epoch)
-        self.assertEqual([frame["type"] for frame in started if frame["type"] == "voice_ready"], ["voice_ready"])
+        phone.send("voice_start", request="rec-batch", controlEpoch=epoch)
+        self.assertEqual(self._pump(service, phone, "voice_ready")["request"], "rec-batch")
         self._arm_ime(service)
         phone.send("voice_data", request="rec-batch", pcm="AQA=", controlEpoch=epoch)
         phone.send("voice_end", request="rec-batch", controlEpoch=epoch)
@@ -1940,6 +2028,7 @@ class ReviewBoundaryTests(unittest.TestCase):
             A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
         ))
         phone.send("voice_start", request="rec-next", controlEpoch=epoch)
+        self.assertEqual(self._pump(service, phone, "voice_ready")["request"], "rec-next")
         self._arm_ime(service)
         next_job = voice._job
         next_recording = service._link_for(A).recording_id
@@ -1972,6 +2061,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertEqual(reused[-1]["code"], "voice_request_reused")
         fail["on"] = True
         phone.send("voice_start", request="rec-fail", controlEpoch=epoch)
+        self.assertEqual(self._pump(service, phone, "voice_ready")["request"], "rec-fail")
         self._arm_ime(service)
         phone.send("voice_end", request="rec-fail", controlEpoch=epoch)
         self.assertEqual(self._collect_voice(service, phone), ["voice_error"])
@@ -1982,9 +2072,21 @@ class ReviewBoundaryTests(unittest.TestCase):
                     A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
                 ))
         phone.send("voice_start", request="rec-cancel", controlEpoch=epoch)
+        self.assertEqual(self._pump(service, phone, "voice_ready")["request"], "rec-cancel")
+        self._arm_ime(service)
         phone.send("voice_cancel", request="rec-cancel", controlEpoch=epoch)
         self.assertEqual(self._collect_voice(service, phone), ["voice_done"])
         self.assertGreaterEqual(sessions[-1].closes, 1)
+        cancelled = service._voice_bindings[A]
+        identity = (A, cancelled.recording_id, epoch, cancelled.connection_id)
+        hold = service.book.voice_holds[cancelled.recording_id]
+        self._wait_until(lambda: hold.local_settled)
+        self.assertFalse(hold.ime_settled)
+        blocked = phone.send("voice_start", request="rec-after-cancel", controlEpoch=epoch)
+        self.assertEqual(blocked[-1]["code"], "voice_barrier_unconfirmed")
+        self.assertFalse(service.confirm_external_ime(*identity, observed_editor="other-editor"))
+        self.assertTrue(service.confirm_external_ime(*identity, observed_editor=HOST_EDITOR))
+        self.assertFalse(service.confirm_external_ime(*identity, observed_editor=HOST_EDITOR))
 
     def test_connection_eof_before_capture_starts_releases_only_the_disconnected_grant(self):
         for retry_cleanup in (False, True):

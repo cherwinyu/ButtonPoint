@@ -2,6 +2,23 @@
 
 从[接手说明](handoff.md)记录的公开候选或已核实包含它的后继建立隔离工作树。先核对源码、CI 和构件回执，再用[现场采样与安装准备](field-acceptance.md)组织真实目标。Windows 和 Android 真机可同时准备，生产签名与升级验收依赖相应测试机和签名条件。
 
+## 2026-12-25 PC 开发进度
+
+本轮以 [PR #19 的 6b6c64f](https://github.com/cherwinyu/ButtonPoint/commit/6b6c64f8e951b6317914102b074e63c18c3ce612) 为基线。下列结果来自 Windows 源码、临时目录和模拟设备。签名验收、真实设备与发布仍待安排。
+
+| 优先级 | 本次进展 | 下一项验收 |
+| --- | --- | --- |
+| P0 · [#9](https://github.com/cherwinyu/ButtonPoint/issues/9) 升级 | 旧 ButtonPoint 准入、登记、版本化入口、自启和中断恢复已接通。合成升级与拒绝测试通过。 | 找回可信的 0.8.105 事务输入和卸载器摘要。按[构建手册](nb4-release-runbook.md)核对后再验普通用户实装，证据不足时保持仅首装。 |
+| P0 · 异常退出 | 终态标记保留到下次启动，区分源码和冻结进程，补充父进程与写盘失败、恢复记录。 | 受控强杀只验证诊断。按[退出排查](../guides/private-mouse-control.md#unexpected-desktop-exits)对照空闲、正常语音、未确认保存、重按、隐藏、睡眠恢复。缺少终态不能归因。 |
+| P0 · [#7](https://github.com/cherwinyu/ButtonPoint/issues/7) 语音 | 异步批量准备成功后才发 ready，未开始采集即可安全清理的失败允许重试。已采集的录音保留外部确认要求，Android 补充重试与交接失败提示。 | 在目标输入框启用微信输入法，按下文分别验证落字和逐录音绑定。缺少可信信号时不接通生产确认。 |
+| P0 · [#8](https://github.com/cherwinyu/ButtonPoint/issues/8) 控制 | 模拟主机发起、手机切换、撤销、迟到和断线。Android 编译、单测和 Lint 已执行。 | 接入设备后先验 RC003 及手机，再验双机交接和双向性能。计时只认真实现场样本。 |
+
+### 上游适配与撤回范围
+
+- [42fa002](https://github.com/HZDavy/MoteDeck/commit/42fa002) 和 [deb518f](https://github.com/HZDavy/MoteDeck/commit/deb518f) 分别对应 RC001 已选设备唤醒重连和迟到抬键清理。保留 RC003 原通道，重复唤醒合并，旧按键释放前不可开始新会话。回归入口为 `test_app_wiring`、`test_connection_supervisor`。若唤醒误触发，单独撤回输入唤醒路径。若清理异常，成组回退释放回调与监督器重试逻辑。
+- [0e78b0f](https://github.com/HZDavy/MoteDeck/commit/0e78b0f) 对应 `window_chrome_windows` 按 HWND 查询 DPI，失败沿用 Qt。回归入口为 `test_window_chrome_windows`。保留标题栏和皮肤，实屏回归时可单独撤回尺寸计算改动。
+- Chromecast 只补充物理流号、软件启动和旧会话隔离回归。9451 未知报告布局继续拒绝。保留 ButtonPoint 的插件身份、驱动策略和独立数据目录。任何回退均需复测对应模块，候选重新核对版本与清单。
+
 ## P0 真实 WeType 完成回执
 
 - 在隔离 Windows 桌面准备真实 WeType、一个原编辑器和一个可切换的第二编辑器，先用合成语音验证宿主能否观察一次录音的实际文字提交。区分 Windows 原生编辑控件、浏览器内嵌编辑器、候选字组合状态和焦点切换。UIA、TSF 或受信站点回执等现有能力只在能证明具体编辑器与逐次提交时接入。

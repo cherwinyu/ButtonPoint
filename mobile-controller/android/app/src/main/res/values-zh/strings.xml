@@ -36,6 +36,8 @@
     <string name="voice_cleanup">电脑仍在释放语音输入，请先在电脑结束听写</string>
     <string name="voice_playback_interrupted">电脑播放中断，请检查输入框是否已有部分文字</string>
     <string name="voice_unavailable">电脑暂不能听写，请检查电脑的手机接收和语音输入设置</string>
+    <string name="voice_previous_unconfirmed">上一轮语音尚未确认。再次录音前，请先核对电脑上的原输入框，避免重复输入。</string>
+    <string name="control_voice_previous_unconfirmed">上一轮语音尚未确认，控制未切换。请核对电脑上的原输入框，避免重复输入。</string>
     <string name="profile_changed">按键方案已更改，正在重新同步</string>
     <string name="action_unavailable">当前电脑无法执行此动作，请检查电脑上的活动窗口（%1$s）</string>
     <string name="profile_invalid">电脑端映射无效，请重新同步</string>

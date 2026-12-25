@@ -15,6 +15,7 @@ import uuid
 from typing import List, Optional
 from . import bridge_runtime_status, button_gesture, element_navigation_control_windows, frida_compat, hid_identity, key_mapping, raw_input_windows, remote_selection, voice_key_physicalizer_windows, voice_gesture, win32_input, win32_keys
 from .atvv_session import AudioStarted, AudioStopped, CapsReceived, MicButtonPressed
+from .connection_supervisor import VoiceHotkeyCleanupPending
 from .app_constants import (
     CleanupIncompleteError,
     _RAW_FALLBACK_KEY_TOKENS,
@@ -839,6 +840,8 @@ class InputChannelsMixin:
                     )
             if not stale:
                 self._set_raw_listener_state("recovering" if lost or not running else lookup_state)
+                if running and not lost and not keyboard_only:
+                    self._wake_rc001_retry_from_input()
         if stale:
             if listener.is_running:
                 try:
@@ -1095,6 +1098,16 @@ class InputChannelsMixin:
                 _generation,
             ):
                 return
+            selected_path = getattr(self, "_selected_rc003_path", None)
+            if (
+                _listener is not None and _generation != self._raw_input_lost_generation
+                and event.is_pressed and event.decode_error is None
+                and event.source in {"hid", "keyboard"}
+                and event.device_path and selected_path
+                and hid_identity.normalize_device_path(event.device_path)
+                == hid_identity.normalize_device_path(selected_path)
+            ):
+                self._wake_rc001_retry_from_input()
             self._raw_fallback_tracking_active = True
 
             if not event.is_pressed:
@@ -1809,7 +1822,6 @@ class InputChannelsMixin:
                 self._direct_hid_handover_waiting_for_neutral = False
             verified_remote_returned = (
                 self._accept_input_events
-                and self._remote_profile == remote_selection.RC003_PROFILE
                 and interception_ready
                 and not self._direct_hid_interception_ready
                 and detail == "hid_interception_verified"
@@ -1823,12 +1835,14 @@ class InputChannelsMixin:
             self._direct_hid_interception_armed_monotonic = (
                 time.monotonic() if interception_armed else None
             )
-        if verified_remote_returned:
+        if verified_remote_returned and self._remote_profile == remote_selection.RC003_PROFILE:
             # Windows can report BLE connected before GATT is usable. A
             # newly verified report from this same remote is another edge,
             # even if Windows leaves its connection property unchanged.
             self._logger.info("RC003 verified HID connection notification")
             self._supervisor.notify_device_connected()
+        elif verified_remote_returned:
+            self._wake_rc001_retry_from_input()
 
     def _control_confirm_consumed(self, button: str, pressed: bool, tap_epoch: int) -> bool:
         """Control gestures originate only at the verified intercepted report."""
@@ -2001,6 +2015,8 @@ class InputChannelsMixin:
                 pressed = active - previous
                 released = previous - active
                 self._direct_hid_usages = set(active)
+            if pressed and tap_reports_ready and _control_tap_epoch is not None:
+                self._wake_rc001_retry_from_input()
             record_decision(
                 "edges",
                 pressed_usages=sorted(pressed),
@@ -2343,6 +2359,15 @@ class InputChannelsMixin:
                     raise
             await self._cleanup_attempt_resources()
 
+    def _on_voice_shortcut_released(self) -> None:
+        # The shortcut calls this under its lock when the owned key-up
+        # succeeds. BLE admission stays closed until cleanup finishes.
+        if self._voice_cleanup_release_pending:
+            self._voice_cleanup_release_pending = False
+            self._voice_shortcut.controller.cancel_pending()
+            self._supervisor.request_retry_now()
+        self._resume_degraded_voice_key_physicalizer_recovery()
+
     async def _cleanup_attempt_resources(self) -> None:
         """Release every independent resource, retaining any failed owner."""
 
@@ -2355,6 +2380,7 @@ class InputChannelsMixin:
             )
         failures: List[str] = []
         input_failures: List[str] = []
+        voice_release_needs_retry = False
         with self._voice_shortcut.lock:
             self._accept_ble_events = False
             self._invalidate_ime_voice_release_intents_locked()
@@ -2377,13 +2403,23 @@ class InputChannelsMixin:
                 self._drop_voice_delayed_press_locked()
                 voice_hotkey_released = True
                 if self._voice_shortcut.pending_tokens is not None:
+                    # A synchronous retry here already owns cleanup. Only a
+                    # later release receipt needs to wake the supervisor.
+                    self._voice_cleanup_release_pending = False
                     if self._voice_shortcut.release_pending():
                         self._voice_shortcut.controller.cancel_pending()
                     else:
                         voice_hotkey_released = False
-                        input_failures.append(
-                            "voice hotkey safety release did not fully deliver; state retained"
+                        voice_release_needs_retry = (
+                            os.name == "nt"
+                            and self._remote_profile == remote_selection.RC001_PROFILE
                         )
+                        if voice_release_needs_retry:
+                            self._voice_cleanup_release_pending = True
+                        else:
+                            input_failures.append(
+                                "voice hotkey safety release did not fully deliver; state retained"
+                            )
                 else:
                     reset_action = self._voice_shortcut.controller.reset()
                     if reset_action is not None and not self._voice_shortcut.apply(
@@ -2427,7 +2463,10 @@ class InputChannelsMixin:
                 "ordinary button input safety release did not fully deliver; "
                 "state retained"
             )
-        desktop_wait = bool(input_failures) and not win32_input.input_desktop_available()
+        desktop_wait = (
+            bool(input_failures or voice_release_needs_retry)
+            and not win32_input.input_desktop_available()
+        )
 
         if self._ble_session is not None:
             try:
@@ -2457,12 +2496,17 @@ class InputChannelsMixin:
                 # open a second sink over it (XRBM-019 review round 1 P1
                 # #5).
 
-        if not failures and not input_failures:
+        if not failures and not input_failures and not voice_release_needs_retry:
             with self._voice_shortcut.lock:
                 self._apply_pending_voice_settings_if_idle_locked()
 
         self._logger.info("cleanup: attempted release of hotkey state and BLE/HID/audio")
 
+        if voice_release_needs_retry:
+            message = "voice hotkey safety release did not fully deliver; state retained"
+            if not failures and not input_failures and not desktop_wait:
+                raise VoiceHotkeyCleanupPending(message)
+            input_failures.append(message)
         if desktop_wait and not failures:
             raise _InputDesktopCleanupPending("; ".join(input_failures))
         if failures or input_failures:

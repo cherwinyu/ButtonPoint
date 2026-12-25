@@ -99,9 +99,30 @@ internal data class RemoteProfile(
 }
 
 private val taskViewErrors = setOf("task_view_open_failed", "task_view_unavailable")
+private const val VOICE_BARRIER_UNCONFIRMED = "voice_barrier_unconfirmed"
 
 internal fun receiverErrorResource(code: String): Int =
     if (code in taskViewErrors) R.string.task_view_error else R.string.receiver_error
+
+internal fun voiceErrorResource(code: String): Int = when (code) {
+    "voice_busy" -> R.string.voice_busy
+    "voice_route_unavailable" -> R.string.voice_route
+    "voice_focus_changed" -> R.string.voice_focus
+    "voice_profile_unavailable" -> R.string.voice_profile
+    "voice_cancelled" -> R.string.voice_cancel_done
+    "voice_request_limit" -> R.string.voice_request_limit
+    "voice_limit" -> R.string.voice_limit
+    "voice_cleanup_unconfirmed" -> R.string.voice_cleanup
+    VOICE_BARRIER_UNCONFIRMED -> R.string.voice_previous_unconfirmed
+    "voice_playback_gap", "voice_playback_backlog", "voice_backpressure",
+    "voice_drain_timeout" -> R.string.voice_playback_interrupted
+    else -> R.string.voice_unavailable
+}
+
+internal fun controlSwitchErrorResource(snapshot: ControlCoordinator.Snapshot?): Int? =
+    if (snapshot?.phase == ControlCoordinator.Phase.FAILED && snapshot.code == VOICE_BARRIER_UNCONFIRMED) {
+        R.string.control_voice_previous_unconfirmed
+    } else null
 
 class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     private lateinit var client: BluetoothClient
@@ -461,7 +482,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                 val release = releasedAtNanos
                 voice = if (release == null) VoiceState.STARTING else VoiceState.STOPPING
                 val fixed = fixedQaRequest == request
-                val captureTiming = fixedQaTiming.takeIf { request != null && client.isStreamingVoice(request) }
+                val captureTiming = fixedQaTiming.takeIf { client.isStreamingVoice(request) }
                 if (fixed) android.util.Log.i("ButtonPointRealtimeQA", "ready_ns=" + System.nanoTime())
                 val accepted = VoiceHostReceipts.onReady(
                     message, client, capture, request, foreground, ready, true,
@@ -517,19 +538,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                             voiceReachedLimit -> R.string.voice_limit
                             else -> R.string.voice_done
                         })
-                    } else when (message.optString("code")) {
-                        "voice_busy" -> getString(R.string.voice_busy)
-                        "voice_route_unavailable" -> getString(R.string.voice_route)
-                        "voice_focus_changed" -> getString(R.string.voice_focus)
-                        "voice_profile_unavailable" -> getString(R.string.voice_profile)
-                        "voice_cancelled" -> getString(R.string.voice_cancel_done)
-                        "voice_request_limit" -> getString(R.string.voice_request_limit)
-                        "voice_limit" -> getString(R.string.voice_limit)
-                        "voice_cleanup_unconfirmed" -> getString(R.string.voice_cleanup)
-                        "voice_playback_gap", "voice_playback_backlog", "voice_backpressure",
-                        "voice_drain_timeout" -> getString(R.string.voice_playback_interrupted)
-                        else -> getString(R.string.voice_unavailable)
-                    }
+                    } else getString(voiceErrorResource(message.optString("code")))
                 }
             }
             "error" -> {
@@ -1529,9 +1538,11 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         val opening = savedComputer(openingSwitch)
         val snapshot = controlView
         val target = savedComputer(snapshot?.targetComputerId)
+        val error = controlSwitchErrorResource(snapshot)
         val message = when {
             opening != null -> stringResource(R.string.control_connecting_to, opening.alias)
             snapshot == null || snapshot.phase == ControlCoordinator.Phase.IDLE -> null
+            error != null -> stringResource(error)
             snapshot.phase == ControlCoordinator.Phase.COMMITTING -> stringResource(R.string.control_committing)
             snapshot.phase == ControlCoordinator.Phase.AWAITING && target != null && snapshot.deadlineAt != null -> {
                 val deadline = snapshot.deadlineAt

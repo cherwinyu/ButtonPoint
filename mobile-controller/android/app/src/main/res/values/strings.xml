@@ -36,6 +36,8 @@
     <string name="voice_cleanup">The computer is still releasing voice input. End dictation there first.</string>
     <string name="voice_playback_interrupted">Audio playback was interrupted on the computer. Check the text field for partial dictation.</string>
     <string name="voice_unavailable">Check the phone receiver and voice input settings on the computer.</string>
+    <string name="voice_previous_unconfirmed">The previous dictation is unconfirmed. Check its original text field on the computer before recording again to avoid duplicate text.</string>
+    <string name="control_voice_previous_unconfirmed">Control did not switch because the previous dictation is unconfirmed. Check its original text field on the computer to avoid duplicate text.</string>
     <string name="profile_changed">Key mappings changed. Syncing again.</string>
     <string name="action_unavailable">This action is unavailable. Check the active window on the computer (%1$s).</string>
     <string name="profile_invalid">Invalid computer key mapping. Sync again.</string>

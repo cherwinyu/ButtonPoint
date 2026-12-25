@@ -3,8 +3,10 @@ package com.clickpilot.mobile
 import android.app.Application
 import android.content.res.Configuration
 import android.os.LocaleList
+import com.clickpilot.mobile.control.ControlCoordinator
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,6 +37,34 @@ class ReceiverErrorMessageTest {
             assertEquals("电脑拒绝请求：$code", context("zh-Hans").getString(resource, code))
             assertEquals("The computer rejected the request: $code", context("en").getString(resource, code))
         }
+    }
+
+    @Test fun nextRecordingBlockedByPreviousDictationShowsRecoveryInBothLanguages() {
+        val resource = voiceErrorResource("voice_barrier_unconfirmed")
+        assertEquals("上一轮语音尚未确认。再次录音前，请先核对电脑上的原输入框，避免重复输入。", context("zh-Hans").getString(resource))
+        assertEquals("The previous dictation is unconfirmed. Check its original text field on the computer before recording again to avoid duplicate text.", context("en").getString(resource))
+        assertEquals(R.string.voice_unavailable, voiceErrorResource("unknown"))
+    }
+
+    @Test fun switchBlockedByPreviousDictationKeepsOldControlAndExplainsTheFailure() {
+        val coordinator = ControlCoordinator { 0L }
+        val oldComputer = "010101010101"
+        val nextComputer = "020202020202"
+        coordinator.connect(oldComputer, "old", 1)
+        coordinator.connect(nextComputer, "next", 2)
+        val initial = requireNotNull(coordinator.request(oldComputer, "idle").requestId)
+        coordinator.receiveCommit(initial, 7, oldComputer)
+        coordinator.markLocalReady()
+        val active = requireNotNull(coordinator.receiveComputerReady(initial, 7).active)
+        val pending = coordinator.request(nextComputer, "busy")
+        assertNull(controlSwitchErrorResource(pending))
+        val failed = coordinator.receiveResult(nextComputer, 2, requireNotNull(pending.requestId),
+            "failed", "voice_barrier_unconfirmed")
+        assertEquals(active, failed.active)
+        val resource = requireNotNull(controlSwitchErrorResource(failed))
+        assertEquals("上一轮语音尚未确认，控制未切换。请核对电脑上的原输入框，避免重复输入。", context("zh-Hans").getString(resource))
+        assertEquals("Control did not switch because the previous dictation is unconfirmed. Check its original text field on the computer to avoid duplicate text.", context("en").getString(resource))
+        assertNull(controlSwitchErrorResource(failed.copy(code = "handoff_failed")))
     }
 
     @Test fun catalogActionIdsResolveInBothLanguages() {

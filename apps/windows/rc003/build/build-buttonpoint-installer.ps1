@@ -170,6 +170,7 @@ $contentPath = Join-Path $installerDir 'buttonpoint-runtime-sha256.txt'
 New-Item -ItemType Directory -Path $installerDir | Out-Null
 
 $payloadRoot = $runtime
+$signedDigests = @{}
 $mainExeSha256 = [string]$receipt.main_exe_sha256
 $hidHelperSha256 = [string]$receipt.hid_helper_sha256
 if ($signEmbedded) {
@@ -177,15 +178,20 @@ if ($signEmbedded) {
     $payloadRoot = Join-Path $installerDir 'signed-runtime'
     Copy-Item -LiteralPath $runtime -Destination $payloadRoot -Recurse
     Assert-PlainTree $payloadRoot
+    $copyState = Get-RC003ArtifactState -BuildRoot $payloadRoot
+    if ($copyState.FingerprintSha256 -ine $receipt.fingerprint_sha256 -or $copyState.FileCount -ne $receipt.file_count) {
+        throw 'The unsigned copy differs from the verified runtime.'
+    }
     $signedMain = Join-Path $payloadRoot ([string]$paths.Presentation.main_executable_name)
     $hidRel = (Get-RC003NormalizedRelativePath -BasePath $runtime -FilePath ([string]$paths.HidHelper)).Replace('/', '\')
     $signedHelper = Join-Path $payloadRoot $hidRel
     $signedProbe = Join-Path $payloadRoot 'app\motedeck\wetype_continuation\WeTypeMicProbe.exe'
     foreach ($target in @($signedMain, $signedHelper, $signedProbe)) {
         Invoke-EmbeddedSign $target
+        $signedDigests[$target] = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
     }
-    $mainExeSha256 = (Get-FileHash -LiteralPath $signedMain -Algorithm SHA256).Hash
-    $hidHelperSha256 = (Get-FileHash -LiteralPath $signedHelper -Algorithm SHA256).Hash
+    $mainExeSha256 = $signedDigests[$signedMain]
+    $hidHelperSha256 = $signedDigests[$signedHelper]
 }
 
 $definitions = @(
@@ -213,7 +219,14 @@ if ($runtimePaths.Count -ne $receipt.file_count -or $runtimePaths -match '[\x00-
 }
 [System.Array]::Sort($runtimePaths, [System.StringComparer]::Ordinal)
 $runtimeHashes = foreach ($relative in $runtimePaths) {
-    (Get-RC003FileState -Path (Join-Path $payloadRoot $relative)).Sha256
+    $file = Join-Path $payloadRoot $relative
+    $hash = (Get-RC003FileState -Path $file).Sha256
+    if ($signEmbedded) {
+        $expected = if ($signedDigests.ContainsKey($file)) { $signedDigests[$file] }
+                    else { (Get-RC003FileState -Path (Join-Path $runtime $relative)).Sha256 }
+        if ($hash -ine $expected) { throw "Runtime changed while preparing the signed inventory: $relative" }
+    }
+    $hash
 }
 [IO.File]::WriteAllLines($inventoryPath, [string[]]$runtimePaths, [Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllLines($contentPath, [string[]]$runtimeHashes, [Text.UTF8Encoding]::new($false))
@@ -227,18 +240,30 @@ if ($LASTEXITCODE -ne 0) { throw "ButtonPoint maintenance helper freeze failed (
 if ($signEmbedded) {
     Invoke-EmbeddedSign (Join-Path $installerDir 'ButtonPointMaintenance.exe')
 }
+$maintenancePath = Join-Path $installerDir 'ButtonPointMaintenance.exe'
+$maintenanceHash = (Get-FileHash -LiteralPath $maintenancePath -Algorithm SHA256).Hash
 $prepareArguments = @($payloadRoot, $receiptPath, $installerDir)
+if (-not $LegacyCatalogue) {
+    $reviewed = Join-Path $RC003Root 'installer\buttonpoint-predecessors.json'
+    if (Test-Path -LiteralPath $reviewed) {
+        & git -C $RepoRoot ls-files --error-unmatch -- apps/windows/rc003/installer/buttonpoint-predecessors.json | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'The default upgrade catalogue must be reviewed with the source.' }
+        $LegacyCatalogue = $reviewed
+    }
+}
 if ($LegacyCatalogue) {
     Assert-DirectPath $LegacyCatalogue
     $prepareArguments += @('--legacy-catalogue', (Resolve-Path -LiteralPath $LegacyCatalogue).Path)
 }
 if ($signEmbedded) {
-    $prepareArguments += '--signed-runtime'
+    $prepareArguments += @('--signed-main-sha256', $mainExeSha256)
 }
 & $PythonExecutable (Join-Path $PSScriptRoot 'prepare-buttonpoint-install.py') @prepareArguments
 if ($LASTEXITCODE -ne 0) { throw "ButtonPoint transaction payload preparation failed (exit $LASTEXITCODE)." }
 $inputHash = (Get-FileHash -LiteralPath (Join-Path $installerDir 'buttonpoint-install-inputs.json') -Algorithm SHA256).Hash
-$maintenanceHash = (Get-FileHash -LiteralPath (Join-Path $installerDir 'ButtonPointMaintenance.exe') -Algorithm SHA256).Hash
+if ((Get-FileHash -LiteralPath $maintenancePath -Algorithm SHA256).Hash -ine $maintenanceHash) {
+    throw 'The verified maintenance helper changed during payload preparation.'
+}
 $transactionDefinitions = @(
     "/DTransactionInputs=$installerDir"
     "/DTransactionInputsSHA256=$inputHash"
@@ -267,6 +292,7 @@ $installerReceipt = [ordered]@{
     runtime_inventory_sha256 = $inventoryHash
     runtime_content_sha256 = $contentHash
     transaction_inputs_sha256 = $inputHash
+    manifest_sha256 = (Get-Content -LiteralPath (Join-Path $installerDir 'buttonpoint-manifest.sha256') -Raw).Trim()
     maintenance_exe_sha256 = $maintenanceHash
     installer = $installer.Name
     sha256 = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash

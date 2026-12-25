@@ -608,6 +608,8 @@ class ControlService:
                 or computer.active_peer != phone_id
             ):
                 return "stale_control"
+            if kind == "voice_start" and self._barrier_blocks(phone_id) and not self._voice_job_belongs_to(phone_id):
+                return "voice_barrier_unconfirmed"
             return None
 
     def _job_for(self, phone_id: str):
@@ -634,12 +636,15 @@ class ControlService:
         return not bool(getattr(job, "cleanup_pending", False))
 
     def _barrier_blocks(self, phone_id: str) -> bool:
-        if not self.book._open_holds(phone_id):
-            return False
-        job = self._job_for(phone_id)
-        if job is not None and getattr(job, "capture_started", None) is False and self._job_finished(job):
-            return False
-        return True
+        return bool(self.book._open_holds(phone_id))
+
+    def _closed_before_capture(self, job) -> bool:
+        # An absent capture marker (including streaming) proves nothing.
+        return (
+            getattr(job, "closed", None) is not None
+            and self._job_finished(job)
+            and getattr(job, "capture_started", None) is False
+        )
 
     def _voice_job_belongs_to(self, phone_id: str) -> bool:
         job = getattr(self.voice, "_job", None)
@@ -694,6 +699,14 @@ class ControlService:
             or hold.epoch != epoch or hold.connection_id != connection_id
         ):
             return
+        # A failed preparation can never have delivered audio. Retire only
+        # this binding, after cleanup, without fabricating an IME receipt.
+        unstarted = self._closed_before_capture(binding.job)
+        if unstarted:
+            link = self._link_for(phone_id)
+            if link is not None and link.voice_job is binding.job and link.recording_id == recording_id:
+                self._pump_link_voice(link)
+            self.book.voice_holds.pop(recording_id)
         phone = self.book.phones.get(phone_id)
         if phone is not None and (
             phone.control_epoch != epoch or phone.connection_id != connection_id
@@ -704,6 +717,10 @@ class ControlService:
             for view in views:
                 self._project(view, self._captured.get(view.get("requestId"), ()))
         self._maybe_complete_legacy_revoke(phone_id, epoch, connection_id)
+        if unstarted:
+            self._voice_bindings.pop(phone_id)
+            self._release_disconnected_voice_generation(binding)
+            return
         self._retire_disconnected_voice(binding)
 
     def _retire_disconnected_voice(self, binding: _VoiceBinding) -> None:
@@ -731,8 +748,11 @@ class ControlService:
         ):
             return
         hold = self.book.voice_holds.get(binding.recording_id)
-        if (
-            hold is None or hold.phone_id != phone_id or hold.epoch != epoch
+        if hold is None:
+            if not self._closed_before_capture(binding.job):
+                return
+        elif (
+            hold.phone_id != phone_id or hold.epoch != epoch
             or hold.connection_id != connection_id or not (hold.local_settled and hold.ime_settled)
         ):
             return
@@ -1220,7 +1240,11 @@ class ControlService:
             else:
                 self._send(link, "error", **fields)
             return
-        if message["type"] == "voice_start" and link.voice_mode != "streaming_v2":
+        if (
+            message["type"] == "voice_start" and link.voice_mode != "streaming_v2"
+            and getattr(link.voice_job, "events", None) is None
+        ):
+            # Only synchronous backends are ready when begin() returns.
             self._send(link, "voice_ready", request=message["request"])
             link.voice_ready_sent = True
 
@@ -1724,27 +1748,15 @@ class ControlService:
             recording_id = link.recording_id
             if job is None or not recording_id:
                 continue
-            closed = getattr(job, "closed", None)
-            started = getattr(job, "capture_started", None)
-            # Closed is set after the job finishes route cleanup, even after a retry.
-            if started is None or started or closed is None or not closed.is_set():
+            if not self._closed_before_capture(job):
                 continue
             self._pump_link_voice(link)
-            self.book.voice_holds.pop(recording_id, None)
-            phone = self.book.phones.get(link.phone_id)
-            if phone is not None and not self.book._open_holds(link.phone_id):
-                phone.voice = False
+            binding = self._voice_bindings.get(link.phone_id)
+            if binding is not None and binding.recording_id == recording_id and binding.job is job:
+                self._note_local_end(binding)
             link.recording_id = None
             link.voice_job = None
             link.voice_request = None
-            binding = self._voice_bindings.get(link.phone_id)
-            if (
-                binding is not None and binding.recording_id == recording_id
-                and binding.job is job and binding.disconnected
-            ):
-                # Nothing reached the editor. Clear just the disconnected grant.
-                self._voice_bindings.pop(link.phone_id)
-                self._release_disconnected_voice_generation(binding)
 
     def _issue_cancel(self, job) -> None:
         end = getattr(job, "end", None)
@@ -1763,9 +1775,8 @@ class ControlService:
     def _pump_voice_locked(self) -> None:
         """Report each job event for the request that started it.
 
-        streaming_v2 waits for the core before the first ready. A batch job's
-        later ready is the same receipt already sent at start. A local done or
-        error does not confirm the external IME.
+        Both asynchronous modes must finish preparation before accepting PCM.
+        A local done or error does not confirm the external IME.
         """
 
         for link in list(self.links.values()):
@@ -1850,7 +1861,7 @@ class ControlService:
         link.voice_mode = "streaming_v2" if streaming else None
         link.voice_ledger = VoiceLedger() if streaming else None
         link.voice_ledger_error = None
-        link.voice_ready_sent = not streaming
+        link.voice_ready_sent = False
         link.voice_terminal_sent = False
         hold = self.book.voice_holds.get(link.recording_id)
         if hold is not None:

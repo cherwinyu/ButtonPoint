@@ -23,7 +23,7 @@ Get-FileHash -LiteralPath '<downloaded-installer.exe>' -Algorithm SHA256
 | Symptom / 现象 | Next step / 操作 |
 | --- | --- |
 | Remote is missing / 遥控器未显示 | Check Windows pairing and the model in [first use](first-use.md). 先检查系统配对和型号。 |
-| Voice audio reaches the host but text is delayed / 有音频，文字延迟 | Check the selected audio endpoint and host in [first use](first-use.md). WeType may commit after Stop. 核对音频端点，微信输入法仍可能晚落字。 |
+| Voice audio reaches the host but text is delayed / 有音频，文字延迟 | Check the [audio endpoint](first-use.md). Focus the intended field and select WeType there before speaking. After Stop or cancellation, check the original field for late text before retrying or switching control. 核对音频端点，先点入目标输入框并确认已切到微信输入法。停止或取消后仍可能落字，先检查原输入框，再决定是否重试或交接控制权。 |
 | Android pairing works but control stops / 手机已配对但无法控制 | Check the authorization and current owner in the [Android guide](android-bluetooth-control.md). 核对控制授权和当前控制端。 |
 | Official MoteDeck is installed / 已装官方 MoteDeck | See [runtime isolation](private-mouse-control.md) for configuration and service boundaries. 按运行隔离说明核对配置与服务。 |
 | Why do paths/IDs still show `ClickPilot`? / 为何仍看到 `ClickPilot` 标识？ | Retained for upgrade compatibility: Windows settings live under `%LOCALAPPDATA%\ClickPilot`, Android uses package ID `com.clickpilot.mobile`, and legacy skins use `.clickpilotskin`. 为保留旧版升级兼容而延续：Windows 配置在 `%LOCALAPPDATA%\ClickPilot`，Android 包名为 `com.clickpilot.mobile`，旧皮肤扩展名为 `.clickpilotskin`。 |

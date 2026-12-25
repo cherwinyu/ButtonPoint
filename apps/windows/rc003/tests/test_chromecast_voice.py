@@ -10,7 +10,9 @@ from motedeck import identity
 from motedeck.chromecast_device_windows import SelectedDevice
 
 from motedeck.chromecast_pipe_windows import PipeError
-from motedeck.chromecast_voice import FALLBACK_CAPABILITIES, GET_CAPABILITIES, Recording, supported_capabilities
+from motedeck.chromecast_voice import (
+    EXTEND_SECONDS, FALLBACK_CAPABILITIES, GET_CAPABILITIES, Recording, supported_capabilities,
+)
 from motedeck.chromecast_voice_receiver import VoiceReceiver
 
 
@@ -40,7 +42,7 @@ class RemoteCompatibilityTests(unittest.TestCase):
         self.assertTrue(identity.matches_chromecast_name(" Google TV Remote "))
         self.assertFalse(identity.matches_chromecast_name("Google TV Remote Clone"))
 
-    def test_physical_stream_byte_round_trips_through_stop(self):
+    def test_physical_stream_byte_round_trips_through_extend_and_stop(self):
         for stream in (0, 1, 128, 129, 200, 255):
             with self.subTest(stream=stream):
                 gate = Recording("hold", 120)
@@ -48,16 +50,43 @@ class RemoteCompatibilityTests(unittest.TestCase):
                 self.assertEqual(gate.control_result, "accepted_start")
                 gate.host_result(gate.attempt, True, 1.1)
                 self.assertEqual(gate.state, "recording")
-                close, = [effect for effect in gate.finish(21.1) if effect.kind == "device"]
+                next_extend = 1.0 + EXTEND_SECONDS
+                gate.audio(b"\x00", next_extend - 0.5)
+                extend, = gate.tick(next_extend)
+                self.assertEqual((extend.kind, extend.value), ("device", bytes((0x0e, stream))))
+                self.assertTrue(gate.command_valid(extend))
+                close, = [effect for effect in gate.finish(next_extend + 0.1) if effect.kind == "device"]
                 self.assertEqual(close.value, bytes((13, stream)))
                 self.assertTrue(gate.command_valid(close))
+                self.assertFalse(gate.command_valid(extend))
 
     def test_software_start_keeps_stream_zero_and_expected_codec(self):
-        for message in (bytes((4, 0, 2, 129)), bytes((4, 3, 1, 255))):
-            gate = Recording("hold", 120)
-            gate.control(message, 1.0)
-            self.assertEqual(gate.control_result, "unsupported_voice_stream")
-            self.assertIsNone(gate.stream)
+        messages = [bytes((4, 0, 2, stream)) for stream in (1, 128, 129, 200, 255)]
+        messages.extend((bytes((4, 0, 1, 0)), bytes((4, 3, 1, 255))))
+        for message in messages:
+            with self.subTest(message=message):
+                gate = Recording("hold", 120)
+                gate.control(message, 1.0)
+                self.assertEqual(gate.control_result, "unsupported_voice_stream")
+                self.assertIsNone(gate.stream)
+
+    def test_software_start_requires_a_pending_open(self):
+        software_start = b"\x04\x00\x02\x00"
+        gate = Recording("toggle", 120)
+        effects = gate.control(software_start, 1.0)
+        self.assertEqual(gate.reason, "unsolicited_open")
+        self.assertNotIn("host_start", [effect.kind for effect in effects])
+
+        gate = Recording("toggle", 120)
+        gate.control(b"\x04\x03\x02\xff", 1.0)
+        gate.host_result(gate.attempt, True, 1.1)
+        effects = gate.control(b"\x00\x02", 1.2)
+        open_mic, = [effect for effect in effects if effect.kind == "device"]
+        self.assertEqual(open_mic.value, b"\x0c\x00")
+        self.assertTrue(gate.command_submitted(open_mic))
+        gate.control(software_start, 1.3)
+        self.assertEqual(gate.state, "recording")
+        self.assertEqual(gate.stream, (0, 0))
 
 
 class CapabilitiesNegotiationTests(unittest.IsolatedAsyncioTestCase):

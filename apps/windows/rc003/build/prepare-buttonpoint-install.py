@@ -24,21 +24,21 @@ def runtime_paths(runtime, inventory, content):
     return files
 
 
-def runtime_executable(files, receipt, signed_runtime=False):
+def runtime_executable(files, receipt, signed_main_sha256=None):
     version = receipt["version"]
+    if signed_main_sha256 is not None:
+        name = f"ButtonPoint {version}.exe"
+        if not re.fullmatch("[0-9a-fA-F]{64}", signed_main_sha256) or files.get(name) != signed_main_sha256.lower():
+            raise ValueError("The signed main executable differs from the verified copy")
+        return name
     executables = [name for name, sha in files.items()
                    if "/" not in name and name.endswith(f" {version}.exe") and sha == receipt["main_exe_sha256"].lower()]
-    if len(executables) != 1 and signed_runtime:
-        # A signed copy of the frozen executable no longer matches the unsigned
-        # receipt digest; identify it by its exact product name instead.
-        executables = [name for name in files
-                       if "/" not in name and name == f"ButtonPoint {version}.exe"]
     if len(executables) != 1:
         raise ValueError("The installer inventory does not identify the frozen executable")
     return executables[0]
 
 
-def previous_installations(catalogue):
+def previous_installations(catalogue, target_version=None):
     if catalogue is None:
         return {}
     versions = {}
@@ -48,6 +48,25 @@ def previous_installations(catalogue):
         "0.8.99-rc1": ("f6cde00e1da498a7f7a080b2bf7f9c755d4cce24", "9bde18716308268b088def9b9a192f5e9ee3c984"),
     }
     for entry in json.loads(catalogue.read_text(encoding="utf-8-sig")):
+        if entry.get("product") == "ButtonPoint":
+            version = entry["version"]
+            if (not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+                    or version in versions or version in sources or not target_version
+                    or tuple(map(int, version.split("."))) >= tuple(map(int, target_version.split(".")))):
+                raise ValueError("Expected a unique, older ButtonPoint source version")
+            # Only portable digests from a reviewed build belong in Setup.
+            # In particular, do not derive this allowlist from an installed PC.
+            fields = {"source_commit": 40, "source_tree": 40, "installer_sha256": 64,
+                      "manifest_sha256": 64, "uninstaller_sha256": 64}
+            if any(not re.fullmatch(f"[a-fA-F0-9]{{{size}}}", entry.get(key, "")) for key, size in fields.items()):
+                raise ValueError("Incomplete ButtonPoint predecessor provenance")
+            versions[version] = {
+                "product": "ButtonPoint", "executable": f"ButtonPoint {version}.exe",
+                "manifest_sha256": entry["manifest_sha256"].lower(),
+                "installer": entry["installer_sha256"].lower(), "uninstaller": entry["uninstaller_sha256"].lower(),
+                "source_commit": entry["source_commit"], "source_tree": entry["source_tree"],
+            }
+            continue
         directory = Path(entry["installer_directory"]).resolve(strict=True)
         installer = json.loads((directory / "clickpilot-installer.json").read_bytes())
         candidate = directory.parent
@@ -93,8 +112,7 @@ def main():
     parser.add_argument("receipt", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--legacy-catalogue", type=Path)
-    parser.add_argument("--signed-runtime", action="store_true",
-                        help="the runtime executables were Authenticode-signed after candidate verification")
+    parser.add_argument("--signed-main-sha256", help="verified digest of the signed main executable")
     args = parser.parse_args()
     inventory = args.output / "buttonpoint-runtime-files.txt"
     content = args.output / "buttonpoint-runtime-sha256.txt"
@@ -119,11 +137,14 @@ def main():
         for name, path in files.items():
             archive.write(path, name)
     manifest = {name: digest(path) for name, path in files.items()}
+    receipt = json.loads(args.receipt.read_bytes())
     payload = {
         "manifest": manifest,
-        "executable": runtime_executable(manifest, json.loads(args.receipt.read_bytes()), args.signed_runtime),
-        "previous": previous_installations(args.legacy_catalogue),
+        "executable": runtime_executable(manifest, receipt, args.signed_main_sha256),
+        "previous": previous_installations(args.legacy_catalogue, receipt["version"]),
     }
+    (args.output / "buttonpoint-manifest.sha256").write_text(
+        hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest() + "\n", encoding="ascii")
     (args.output / "buttonpoint-install-inputs.json").write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
 
 

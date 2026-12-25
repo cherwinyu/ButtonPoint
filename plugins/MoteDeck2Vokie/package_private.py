@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -24,7 +25,8 @@ def write_new_or_identical(path: Path, content: bytes) -> None:
 def package(output_dir: Path) -> tuple[Path, str]:
     repository = ROOT.parents[1]
     if (repository / ".buttonpoint-public-source").is_file():
-        subprocess.run([sys.executable, str(repository / "tools/check_public_source.py")], check=True)
+        subprocess.run([sys.executable, str(repository / "tools/check_public_source.py")],
+                       env=os.environ.copy(), check=True)
     manifest = json.loads((ROOT/'vokie.plugin.json').read_text(encoding='utf-8'))
     if manifest['name'] != 'ButtonPoint2Vokie':
         raise ValueError('Only the isolated private plugin may be packaged')
