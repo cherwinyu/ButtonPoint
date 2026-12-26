@@ -2498,7 +2498,7 @@
     },
     "apps/windows/rc003/tests/test_app_wiring.py": {
       "distribution": "source_reviewed",
-      "sha256": "88ee4f064c1366caba107ee070299dbe030d61dd08203a991f0a847d68493b23"
+      "sha256": "18b629bc9a5e227c1436021a37dd190fbf6df163a7b616b57527a98fe709e0c4"
     },
     "apps/windows/rc003/tests/test_application_icon.py": {
       "distribution": "source_reviewed",

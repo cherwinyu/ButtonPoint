@@ -9122,20 +9122,22 @@ class VoiceRemoteMicrophoneModeTests(_AppWiringTestCase):
             released_before_confirm=False, release_before_confirm=True
         )
 
-    def _assert_repress_after_release_tail(
-        self, *, released_before_confirm, release_before_confirm=False
-    ):
+    def _use_manual_press_clock_and_timers(self):
         # One physical clock for the latch and the press snapshot. The manual
         # classify timer moves it to the threshold; wall time does not.
-        clock = [1_000.0]
         self._voice_clock_offset = 0.0
 
         def voice_now():
-            return clock[0] + self._voice_clock_offset
+            return 1_000.0 + self._voice_clock_offset
 
         self.app._voice_gesture = voice_gesture.VoiceGestureLatch(clock=voice_now)
         self.app._voice_event_clock = voice_now
-        timers = self._use_manual_press_timers()
+        return self._use_manual_press_timers()
+
+    def _assert_repress_after_release_tail(
+        self, *, released_before_confirm, release_before_confirm=False
+    ):
+        timers = self._use_manual_press_clock_and_timers()
         tails = self._use_manual_ime_release_tail_timers(0.3)
         calls = []
         capture_at_key_down = []
@@ -9819,7 +9821,7 @@ class VoiceRemoteMicrophoneModeTests(_AppWiringTestCase):
     def test_short_press_delay_replays_through_the_winuhid_backend(self):
         self.app._bindings["secondary_bindings"]["mic"]["long_press"]["inject_mode"] = key_mapping.INJECT_MODE_WINUHID
         _stamp_voice_key(self.app._config, 1, short_press_resend=True)
-        timers = self._use_manual_press_timers()
+        timers = self._use_manual_press_clock_and_timers()
         calls = []
 
         class _RecordingBackend:
@@ -9841,6 +9843,10 @@ class VoiceRemoteMicrophoneModeTests(_AppWiringTestCase):
         ):
             self.app._on_button_event("mic", True, event_source="hid")
             self.assertEqual(calls, [], "驱动级注入同样延迟")
+            self.assertEqual(len(timers), 1)
+            self.assertAlmostEqual(
+                timers[0].delay, self.app._voice_press_snapshot.policy.threshold_seconds
+            )
             timers.pop(0).fire()
             self.assertEqual(calls, [("driver-down", ("ralt",))])
             self.app._on_button_event("mic", False, event_source="hid")
@@ -9885,7 +9891,7 @@ class VoiceRemoteMicrophoneModeTests(_AppWiringTestCase):
     def test_short_press_delay_replays_through_the_interception_backend(self):
         self.app._bindings["secondary_bindings"]["mic"]["long_press"]["inject_mode"] = key_mapping.INJECT_MODE_INTERCEPTION
         _stamp_voice_key(self.app._config, 1, short_press_resend=True)
-        timers = self._use_manual_press_timers()
+        timers = self._use_manual_press_clock_and_timers()
         calls = []
 
         class _RecordingBackend:
@@ -9910,6 +9916,10 @@ class VoiceRemoteMicrophoneModeTests(_AppWiringTestCase):
         ):
             self.app._on_button_event("mic", True, event_source="hid")
             self.assertEqual(calls, [], "驱动级注入同样延迟")
+            self.assertEqual(len(timers), 1)
+            self.assertAlmostEqual(
+                timers[0].delay, self.app._voice_press_snapshot.policy.threshold_seconds
+            )
             timers.pop(0).fire()
             self.assertEqual(calls, [("driver-down", ("ralt",))])
             self.app._on_button_event("mic", False, event_source="hid")
