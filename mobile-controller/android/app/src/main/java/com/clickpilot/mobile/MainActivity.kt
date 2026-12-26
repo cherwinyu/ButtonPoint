@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
@@ -693,22 +694,10 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
             modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         ) {
             val compact = maxHeight < 500.dp
-            Scaffold(
-                topBar = {
-                    Column {
-                        ConnectionHeader(compact)
-                        RemoteNavigation(visiblePage, ::selectPage)
-                    }
-                },
-                bottomBar = {
-                    Column {
-                        if (visiblePage == 0 || visiblePage == 1) PointerKeys()
-                        GlobalControls(compact, visiblePage)
-                    }
-                },
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding).skinBackground(pageImage), contentAlignment = Alignment.TopCenter) {
+            val split = compact && maxWidth > maxHeight && maxWidth >= 480.dp
+            val pointerPage = visiblePage == 0 || visiblePage == 1
+            val workspace: @Composable (Modifier) -> Unit = { area ->
+                Box(area.skinBackground(pageImage), contentAlignment = Alignment.TopCenter) {
                     BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                         val margin = if (maxWidth < 340.dp) 12.dp else 16.dp
                         val content = Modifier.fillMaxSize().padding(horizontal = margin)
@@ -718,8 +707,9 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                                     viewportHeight = maxHeight,
                                     minimumSurface = if (visiblePage == 0 || compact) 176.dp else 216.dp,
                                     horizontalPadding = margin,
+                                    surfaceFirst = split,
                                     modifier = Modifier.fillMaxSize(),
-                                    shortcuts = if (visiblePage == 0) { { HomeShortcuts() } } else null,
+                                    shortcuts = if (visiblePage == 0) { { HomeShortcuts(split) } } else null,
                                     surface = { controlArea ->
                                         if (visiblePage == 0) {
                                             DirectionPad(ready, client, { sendKey(it) }, controlArea)
@@ -765,6 +755,41 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                         }
                     }
                 }
+            }
+            if (split) {
+                // Stacked bars can consume the entire height at large font scales.
+                // Reserve room for the pointer even when a connection notice wraps.
+                val panelWidth = (maxWidth / 2).coerceAtLeast(320.dp).coerceAtMost(maxWidth - 240.dp)
+                Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))) {
+                    Column(Modifier.width(panelWidth).fillMaxHeight()) {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                            ConnectionHeader(compact = false, sidePanel = true)
+                        }
+                        RemoteNavigation(visiblePage, ::selectPage)
+                        GlobalControls(compact, visiblePage, narrowPanel = panelWidth < 300.dp)
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        workspace(Modifier.weight(1f).fillMaxWidth())
+                        if (pointerPage) PointerKeys(sidePanel = true)
+                    }
+                }
+            } else {
+                Scaffold(
+                    topBar = {
+                        Column {
+                            ConnectionHeader(compact)
+                            RemoteNavigation(visiblePage, ::selectPage)
+                        }
+                    },
+                    bottomBar = {
+                        Column {
+                            if (pointerPage) PointerKeys()
+                            GlobalControls(compact, visiblePage)
+                        }
+                    },
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                ) { padding -> workspace(Modifier.fillMaxSize().padding(padding)) }
             }
             IncomingControlConfirmation(
                 Modifier.align(Alignment.TopCenter)
@@ -922,9 +947,10 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     @Composable
-    private fun HomeShortcuts() {
+    private fun HomeShortcuts(sidePanel: Boolean) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val switchApp = stringResource(R.string.action_window_switch_app)
+            val useIcons = sidePanel && maxWidth < 380.dp && LocalDensity.current.fontScale >= 1.3f
             val wrapSwitchApp = maxWidth < 400.dp && LocalDensity.current.fontScale >= 1.8f
             Row(
                 Modifier.fillMaxWidth().height(IntrinsicSize.Min),
@@ -934,6 +960,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                     switchApp, RemoteIcon.SwitchApp, ready,
                     { sendKey("window.switch_app", requireLiteral = true) }, Modifier.weight(1f).fillMaxHeight(),
                     displayLabel = if (wrapSwitchApp) stringResource(R.string.shortcut_switch_app_multiline) else switchApp,
+                    iconOnly = useIcons,
                 )
                 RemoteShortcut(
                     stringResource(R.string.action_keyboard_escape), null, ready,
@@ -942,18 +969,22 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                 RemoteShortcut(
                     stringResource(R.string.shortcut_backspace), RemoteIcon.Backspace, ready,
                     { sendKey("keyboard.backspace", requireLiteral = true) }, Modifier.weight(1f).fillMaxHeight(),
+                    iconOnly = useIcons,
                 )
             }
         }
     }
 
     @Composable
-    private fun PointerKeys() {
+    private fun PointerKeys(sidePanel: Boolean = false) {
         Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
             BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
                 val margin = if (maxWidth < 340.dp) 12.dp else 16.dp
+                val smallKeys = sidePanel && maxWidth < 380.dp && LocalDensity.current.fontScale >= 1.3f
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = margin).padding(bottom = 10.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = margin)
+                        .padding(bottom = if (sidePanel) 6.dp else 10.dp)
+                        .then(if (sidePanel) Modifier.height(IntrinsicSize.Min) else Modifier),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     listOf(
@@ -961,7 +992,11 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                         "pointer.click.right" to R.string.right_click,
                         "keyboard.enter" to R.string.enter,
                     ).forEach { (id, label) ->
-                        RemoteKey(stringResource(label), ready, { sendKey(id, requireLiteral = true) }, Modifier.weight(1f))
+                        RemoteKey(
+                            stringResource(label), ready, { sendKey(id, requireLiteral = true) },
+                            Modifier.weight(1f).then(if (sidePanel) Modifier.fillMaxHeight() else Modifier),
+                            smallLabel = smallKeys,
+                        )
                     }
                 }
             }
@@ -978,7 +1013,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     @Composable
-    private fun ConnectionHeader(compact: Boolean) {
+    private fun ConnectionHeader(compact: Boolean, sidePanel: Boolean = false) {
         val palette = MaterialTheme.colorScheme
         val largeText = LocalDensity.current.fontScale >= 1.5f
         val connecting = connectionPhase == ConnectionPhase.CONNECTING
@@ -992,6 +1027,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
             ) {
                 BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
                     val margin = if (maxWidth < 340.dp) 12.dp else 16.dp
+                    val narrowPanel = sidePanel && maxWidth < 320.dp
                     Column(
                         Modifier.fillMaxWidth().padding(horizontal = margin, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1005,17 +1041,18 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                                 Modifier.weight(1f).readable(headerImage != null, palette.background),
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
-                                Text(
+                                if (narrowPanel) ComputerListAction(short = true)
+                                else Text(
                                     "ButtonPoint", style = MaterialTheme.typography.titleLarge,
                                     fontSize = if (largeText) 18.sp else 22.sp, fontWeight = FontWeight.Bold,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
-                                if (!largeText) ConnectionLabel(connecting)
+                                if (!largeText && !narrowPanel) ConnectionLabel(connecting)
                             }
                             ConnectionAction(connecting, largeText)
                         }
-                        if (largeText) Box(Modifier.readable(headerImage != null, palette.background)) {
-                            ConnectionLabel(connecting)
+                        if (largeText || narrowPanel) Box(Modifier.readable(headerImage != null, palette.background)) {
+                            ConnectionLabel(connecting, showList = !narrowPanel, shortAction = sidePanel)
                         }
                         if (notice.isNotBlank()) {
                             val caption: @Composable () -> Unit = {
@@ -1025,7 +1062,11 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                                         .semantics { liveRegion = LiveRegionMode.Polite },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (voice == VoiceState.RECORDING) remoteConnectedColor() else palette.onSurfaceVariant,
-                                    maxLines = if (compact) 1 else 2,
+                                    maxLines = when {
+                                        sidePanel -> Int.MAX_VALUE
+                                        compact -> 1
+                                        else -> 2
+                                    },
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -1039,7 +1080,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     @Composable
-    private fun ConnectionLabel(connecting: Boolean) {
+    private fun ConnectionLabel(connecting: Boolean, showList: Boolean = true, shortAction: Boolean = false) {
         val palette = MaterialTheme.colorScheme
         val current = savedComputer(activeComputerId)
         val connection = when {
@@ -1075,9 +1116,17 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                 color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
-            TextButton(onClick = { selectPage(3) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.computer_list))
-            }
+            if (showList) ComputerListAction(shortAction)
+        }
+    }
+
+    @Composable
+    private fun ComputerListAction(short: Boolean) {
+        TextButton(onClick = { selectPage(3) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            val label = stringResource(R.string.computer_list)
+            if (short) {
+                Text(stringResource(R.string.nav_devices), Modifier.clearAndSetSemantics { contentDescription = label })
+            } else Text(label)
         }
     }
 
@@ -1260,8 +1309,9 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     @Composable
-    private fun GlobalControls(compact: Boolean, visiblePage: Int) {
+    private fun GlobalControls(compact: Boolean, visiblePage: Int, narrowPanel: Boolean = false) {
         val largeText = LocalDensity.current.fontScale >= 1.5f
+        val tight = narrowPanel && largeText
         val canSpeak = ready && voiceCapable
         val recording = voice == VoiceState.RECORDING
         val label = when {
@@ -1336,8 +1386,9 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                         }
                         Text(
                             label, Modifier.readable(voiceImage != null, voiceFill),
-                            fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
+                            fontSize = if (tight) 11.sp else 18.sp, fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            style = if (tight) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleMedium,
                         )
                     }
                 }
@@ -1363,7 +1414,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                         RemoteGlyph(RemoteIcon.Send, sendInk, 15.dp, dockBackground())
                         Spacer(Modifier.width(5.dp))
                     }
-                    Text(getString(R.string.send), fontSize = 16.sp, textAlign = TextAlign.Center)
+                    Text(getString(R.string.send), fontSize = if (tight) 12.sp else 16.sp, textAlign = TextAlign.Center)
                 }
             }
         }

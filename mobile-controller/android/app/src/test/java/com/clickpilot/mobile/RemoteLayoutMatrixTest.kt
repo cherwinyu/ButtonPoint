@@ -61,12 +61,17 @@ class RemoteLayoutMatrixTest {
 
     @Test fun connectionRecoveryStepsFitAtDoubleFontSize() {
         for (locale in listOf("en", "zh-rCN")) {
-            checkNotices(locale, 320, 640, "port")
-            checkNotices(locale, 640, 360, "land")
+            checkNotices(locale, 320, 640)
+            checkNotices(locale, 480, 320)
+            checkNotices(locale, 568, 320)
+            checkNotices(locale, 640, 360)
         }
     }
 
-    private fun checkNotices(locale: String, width: Int, height: Int, orientation: String) {
+    private fun withLargeTextWindow(
+        locale: String, width: Int, height: Int, check: (MainActivity, () -> RootForTest) -> Unit,
+    ) {
+        val orientation = if (width > height) "land" else "port"
         RuntimeEnvironment.setQualifiers("$locale-w${width}dp-h${height}dp-$orientation-mdpi")
         RuntimeEnvironment.setFontScale(2f)
         val app = RuntimeEnvironment.getApplication()
@@ -77,9 +82,7 @@ class RemoteLayoutMatrixTest {
         try {
             val activity = controller.get()
             val decor = activity.window.decorView
-            compose.waitForIdle()
-            for (code in listOf("unauthorized", "capacity_exceeded", "capability_insufficient", "unknown")) {
-                activity.onMessage(JSONObject().put("type", "control_connect_failed").put("code", code))
+            fun frame(): RootForTest {
                 compose.waitForIdle()
                 decor.forceLayout()
                 decor.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
@@ -87,8 +90,23 @@ class RemoteLayoutMatrixTest {
                 decor.layout(0, 0, width, height)
                 val root = requireNotNull(decor.composeRoot())
                 root.measureAndLayoutForTest()
-                val caption = "$locale $orientation $code"
-                assertEquals(caption, 2f, root.density.fontScale, .01f)
+                assertEquals(2f, root.density.fontScale, .01f)
+                return root
+            }
+            frame()
+            check(activity, ::frame)
+        } finally {
+            controller.pause().stop().destroy()
+            service.destroy()
+        }
+    }
+
+    private fun checkNotices(locale: String, width: Int, height: Int) {
+        withLargeTextWindow(locale, width, height) { activity, frame ->
+            for (code in listOf("unauthorized", "capacity_exceeded", "capability_insufficient", "unknown")) {
+                activity.onMessage(JSONObject().put("type", "control_connect_failed").put("code", code))
+                val root = frame()
+                val caption = "$locale ${width}x$height $code"
                 val expected = activity.getString(controlConnectionErrorResource(code))
                 val notice = root.semanticsOwner.unmergedRootSemanticsNode.tree().single { expected in it.labels() }
                 assertTrue(caption, notice.visible())
@@ -96,12 +114,41 @@ class RemoteLayoutMatrixTest {
                 val layouts = mutableListOf<TextLayoutResult>()
                 assertTrue(caption, notice.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
                 val text = layouts.single()
+                assertEquals(caption, text.size.height.toFloat(), notice.boundsInRoot.height, 1f)
                 assertFalse(caption, text.isLineEllipsized(text.lineCount - 1))
                 assertEquals(caption, expected.length, text.getLineEnd(text.lineCount - 1, visibleEnd = true))
             }
-        } finally {
-            controller.pause().stop().destroy()
-            service.destroy()
+        }
+    }
+
+    @Test fun shortLandscapeWindowsKeepPointerControlsReachable() {
+        for (locale in listOf("en", "zh-rCN")) {
+            // A 360 dp display can have much less space left after system bars.
+            withLargeTextWindow(locale, 640, 312) { activity, frame ->
+                fun nodes() = frame().semanticsOwner.rootSemanticsNode.tree()
+                fun bounds(id: Int) = nodes().first { activity.getString(id) in it.labels() }.boundsInRoot
+                fun reachable(id: Int) {
+                    val rect = bounds(id)
+                    assertTrue("$locale ${activity.getString(id)} $rect", rect.width >= 48 && rect.height >= 48)
+                }
+                activity.onMessage(JSONObject().put("type", "control_connect_failed").put("code", "unauthorized"))
+                reachable(R.string.stick_description)
+                reachable(R.string.connect)
+                val clicks = listOf(R.string.left_click, R.string.right_click, R.string.enter)
+                clicks.forEach(::reachable)
+                // Icon-only shortcuts still expose their full accessible names.
+                listOf(R.string.action_window_switch_app, R.string.action_keyboard_escape,
+                    R.string.shortcut_backspace).forEach(::reachable)
+                reachable(R.string.computer_list)
+                val touchpad = nodes().single { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab &&
+                    activity.getString(R.string.touchpad) in it.labels() }
+                assertTrue(touchpad.config[SemanticsActions.OnClick].action!!.invoke())
+                activity.onStatus("connecting")
+                reachable(R.string.stop)
+                val area = bounds(R.string.pad_description)
+                assertTrue("$locale pad $area", area.width >= 176 && area.height >= 160)
+                assertTrue(clicks.all { bounds(it).top >= area.bottom })
+            }
         }
     }
 

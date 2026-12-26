@@ -20,6 +20,8 @@ ButtonPoint keeps the phone receiver in Windows Settings. A paired Android phone
 
 ## Everyday operations
 
+In a short landscape window, the connection status, page tabs and voice controls sit on the left. The selected page opens on the right. On the D-pad page, scroll down for the app switcher, Esc and Backspace if the shortcuts do not all fit. At large text sizes the app switcher and Backspace can appear as icons with spoken labels.
+
 | Operation | Expected behavior |
 |---|---|
 | Home-screen Up/Down/Left/Right | Each tap sends one keyboard arrow key. Moves the text caret inside a text box. |

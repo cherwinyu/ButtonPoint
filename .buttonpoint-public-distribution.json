@@ -194,7 +194,7 @@
     },
     "apps/windows/rc003/CHANGELOG.md": {
       "distribution": "source_reviewed",
-      "sha256": "89094b673e6ed373045be5206a0604c932fcc087e2f78704c2a5a6279cdf768d"
+      "sha256": "bd0adec3272627da761fe66389b2233142c58b6e141cf57991a10756cd678086"
     },
     "apps/windows/rc003/ENGLISH-INTERFACE-PLAN.md": {
       "distribution": "source_reviewed",
@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "563628be0d0a8cd903358c986eae764db7dcea8fad98a4a804b9a98b67ca2bfd"
+      "sha256": "aa3d27196084a2b2d0c8d8b4d20e895285169b12473fce7f667a64b79281ca4a"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -3202,7 +3202,7 @@
     },
     "apps/windows/rc003/tests/test_settings_recovery.py": {
       "distribution": "source_reviewed",
-      "sha256": "71db4346472be7b2a5d3b587ef419a5a37ff5162fb1c28633619e79541b83841"
+      "sha256": "9d8801f16ed1ed4d0e41647c5d5159590b9ffc3f77e6159cfe3a3ed8f4deb2c1"
     },
     "apps/windows/rc003/tests/test_settings_ui_helpers.py": {
       "distribution": "source_reviewed",
@@ -3290,7 +3290,7 @@
     },
     "apps/windows/rc003/tests/test_upstream_app_028.py": {
       "distribution": "source_reviewed",
-      "sha256": "415c6e428c3b1f09f8b2681dfee7024acee58c14483ed6f0a000b1eb6dc990df"
+      "sha256": "5c0856707aaf80905645d10a12a7e4fe1a226624819616d5cb9a43fc260dd258"
     },
     "apps/windows/rc003/tests/test_upstream_chromecast_client.py": {
       "distribution": "source_reviewed",
@@ -3650,7 +3650,7 @@
     },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
-      "sha256": "4c8eaf0fe860122abc73840185a76b5af5af65e45943f0b03e387c9220474a6a"
+      "sha256": "2eeffe036453682523be8ddd36b257d362514b7bf7b2439e6fa913eae38b337f"
     },
     "docs/development/packaging-and-release.md": {
       "distribution": "source_reviewed",
@@ -3678,7 +3678,7 @@
     },
     "docs/guides/android-bluetooth-control.md": {
       "distribution": "source_reviewed",
-      "sha256": "4fe6f1bee0ff3cc803cae539bf9ffd7b51e5ef36b06df9167a449aee363f83b3"
+      "sha256": "2c7a45e5769314eb4dd1c54c1cd59dcc69eba62c3874fae66822d913354ab68e"
     },
     "docs/guides/first-use.md": {
       "distribution": "source_reviewed",
@@ -3722,7 +3722,7 @@
     },
     "mobile-controller/android/app/build.gradle.kts": {
       "distribution": "source_reviewed",
-      "sha256": "75a08542965803dc0e0b1914927cff5282425ada66e745e7456d3b840f1e3a90"
+      "sha256": "d67fdc2a465021df21b61a2ade401b86601729faf3df64939e85e161b8571ceb"
     },
     "mobile-controller/android/app/gradle.lockfile": {
       "distribution": "source_reviewed",
@@ -3770,7 +3770,7 @@
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/MainActivity.kt": {
       "distribution": "source_reviewed",
-      "sha256": "8703a829aa44e33f69ce96f607479f2d88d376dfd23fb6a3ad586bd8cf348afa"
+      "sha256": "73bc92b7d723ef6b1324f82ff304767808ab87b7991eae69cacdf74b80e0f39e"
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/MobileLabels.kt": {
       "distribution": "source_reviewed",
@@ -3794,7 +3794,7 @@
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/RemoteStyle.kt": {
       "distribution": "source_reviewed",
-      "sha256": "aea37be876a72ace2835bb835eb32923954790465fa0d77a6bd6d271ca901a57"
+      "sha256": "95e7ac81b14486d0a7351fe28d52b9151970cf32b1edeb45c22c30ed5f4200c8"
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/RfcommRecovery.kt": {
       "distribution": "source_reviewed",
@@ -4066,7 +4066,7 @@
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/RemoteLayoutMatrixTest.kt": {
       "distribution": "source_reviewed",
-      "sha256": "c529ca82030be117ebb6fe5af27aa90df7fd0c792ba500c9d86d563ebd87c9e5"
+      "sha256": "bc75b427977aa7019cd7bce4c25e25be96c78ee53ec17871b410ff38d2899c1b"
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/RfcommRecoveryTest.kt": {
       "distribution": "source_reviewed",

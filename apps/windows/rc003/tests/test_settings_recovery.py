@@ -237,6 +237,7 @@ from unittest import mock
 from PySide6.QtCore import QObject, QTimer
 from motedeck import config, qt_settings_app as m
 from tests import test_qt_settings_app as fixtures
+from tests.qt_test_bootstrap import without_mouse_status_disk_writes
 classes = m._load_qt_classes()
 classes['QQuickStyle'].setStyle('FluentWinUI3')
 app = classes['QGuiApplication']([])
@@ -285,6 +286,9 @@ def verify():
     except Exception as exc:
         result['error'] = repr(exc); app.exit(1)
 with ExitStack() as patches:
+    # Retain the real worker and its shutdown deadline. This probe checks
+    # recovery and export, not the latency of Mousemaster state writes.
+    patches.enter_context(without_mouse_status_disk_writes())
     patches.enter_context(mock.patch.object(Controller, '__init__', init))
     patches.enter_context(mock.patch.object(Controller, '_request_endpoint_options_refresh'))
     patches.enter_context(mock.patch.dict(classes, {'QQmlApplicationEngine': engine_factory}))
