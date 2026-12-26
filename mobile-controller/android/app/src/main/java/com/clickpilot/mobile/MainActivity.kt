@@ -137,7 +137,8 @@ internal fun controlSwitchErrorResource(snapshot: ControlCoordinator.Snapshot?):
 // A configuration change recreates the screen and replays the idle service status.
 // Keep only a local message ID for the last failed attempt, never a session or peer text.
 internal class ControlRetryNotice : ViewModel() {
-    var resource by mutableStateOf<Int?>(null)
+    val message = mutableStateOf<Int?>(null)
+    var resource by message
 }
 
 class MainActivity : ComponentActivity(), BluetoothClient.Listener {
@@ -282,7 +283,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         foreground = false
         if (service?.owns(this) == true) {
             cancelOwnedInput(getString(R.string.left_foreground))
-            service?.detach(this)
+            service?.detach(this, retryNotice.message)
         }
         ready = false
         super.onPause()

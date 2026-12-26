@@ -1,7 +1,9 @@
 package com.clickpilot.mobile
 
 import android.Manifest
+import android.content.Intent
 import android.os.Looper
+import androidx.lifecycle.ViewModelProvider
 import com.clickpilot.mobile.control.ComputerStore
 import com.clickpilot.mobile.control.ControlCoordinator
 import com.clickpilot.mobile.control.V2Phone
@@ -31,6 +33,53 @@ import java.util.concurrent.TimeUnit
 @Config(sdk = [34])
 @LooperMode(LooperMode.Mode.PAUSED)
 class ControlSwitchContinuationTest {
+    @Test fun denialDuringAPauseReachesTheReturningPage() = denialWhileAway(stop = false)
+
+    @Test fun denialAfterUnbindingReachesTheReturningPage() = denialWhileAway(stop = true)
+
+    @Test fun cancelledRequestLeavesNoNoticeWhenThePageReturns() = denialWhileAway(stop = true, cancel = true)
+
+    private fun denialWhileAway(stop: Boolean, cancel: Boolean = false) {
+        val app: android.app.Application = RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)
+        val desks = ComputerStore.add(emptyList(), ADDRESS, "Desk")
+        app.getSharedPreferences("targets", android.content.Context.MODE_PRIVATE).edit()
+            .putString("computers_schema2", ComputerStore.save(desks))
+            .putString("viewed_computer_address", ADDRESS).commit()
+        val controller = Robolectric.buildService(RemoteSessionService::class.java).create()
+        val service = controller.get()
+        val intent = Intent(app, RemoteSessionService::class.java)
+        shadowOf(app).setComponentNameAndServiceForBindService(intent.component, service.onBind(intent))
+        val page = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            await { service.owns(page.get()) }
+            Peer().use { peer ->
+                assertTrue(service.requestControl(SavedTarget("Desk", ADDRESS)) {
+                    service.client.connectControlTransport(ADDRESS, service.coordinator) { peer.transport }
+                })
+                assertNotNull(peer.receive("hello", 3_000))
+                if (cancel) assertTrue(service.client.cancelOpeningControlSwitch())
+                page.pause()
+                if (stop) page.stop()
+                assertFalse(service.owns(page.get()))
+                peer.deny("unauthorized")
+                await { !service.hasControlForeground() && peer.closed }
+                assertNull(service.coordinator.snapshot().active)
+                assertNull(service.client.controlSwitchOpening())
+                if (stop) page.restart().start()
+                page.resume()
+                await { service.owns(page.get()) }
+                val notice = ViewModelProvider(page.get())[ControlRetryNotice::class.java]
+                if (cancel) assertNull(notice.resource)
+                else assertEquals(R.string.control_authorization_required, notice.resource)
+                assertFalse(service.client.hasControlConnections(listOf(ADDRESS)))
+            }
+        } finally {
+            page.pause().stop().destroy()
+            controller.destroy()
+        }
+    }
+
     @Test fun denialStaysVisibleWhenLinkClosureReachesTheUiBeforeTheConnectWorker() {
         val app: android.app.Application = RuntimeEnvironment.getApplication()
         shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)
