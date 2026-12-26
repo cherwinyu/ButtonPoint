@@ -107,6 +107,7 @@ class BluetoothClient internal constructor(
     ) {
         val finished = CountDownLatch(1)
         var link: V2Phone.Link? = null
+        var switchCancelled = false
         private val released = AtomicBoolean()
 
         fun closeSocket() {
@@ -295,8 +296,11 @@ class BluetoothClient internal constructor(
         createSocket: () -> ControlSocket,
     ) {
         val computer = ComputerStore.computerId(address) ?: return
-        val attempt = synchronized(lock) {
-            if (closed || computer in controlAttempts || controlReady(computer)) return
+        val (attempt, replaced) = synchronized(lock) {
+            if (closed || controlReady(computer)) return
+            // A cancelled switch may still establish a standby connection. An explicit
+            // retry before it is ready needs its own handshake and timeout.
+            if (controlAttempts[computer]?.switchCancelled == false) return
             val socket = try {
                 createSocket()
             } catch (exc: Exception) {
@@ -304,8 +308,10 @@ class BluetoothClient internal constructor(
                 return
             }
             val phone = controlPhone ?: V2Phone(coordinator, acceptComputerRequests).also(::attachControlLocked)
-            ControlAttempt(socket, phone, epoch).also { controlAttempts[computer] = it }
+            val next = ControlAttempt(socket, phone, epoch)
+            next to controlAttempts.put(computer, next)
         }
+        replaced?.close()
         thread("bt-v2-watchdog") {
             if (!attempt.finished.await(timeoutMs, TimeUnit.MILLISECONDS)) {
                 finishControlAttempt(computer, attempt, "timeout")
@@ -388,7 +394,7 @@ class BluetoothClient internal constructor(
         if (current.phase in CONTROL_SWITCH_PHASES) return current.targetComputerId == computer
         val link = controlPhone?.linkFor(computer)
         val attempt = controlAttempts[computer]
-        if (link == null && attempt == null) return false
+        if (link == null && (attempt == null || attempt.switchCancelled)) return false
         val queued = pendingControlSwitch
         if (queued?.computer == computer &&
             ((attempt != null && queued.attempt === attempt) || (link != null && queued.belongsTo(link.generation)))) return true
@@ -405,9 +411,10 @@ class BluetoothClient internal constructor(
     }
 
     internal fun cancelOpeningControlSwitch(): Boolean = synchronized(lock) {
-        val wasOpening = pendingControlSwitch != null
+        val opening = pendingControlSwitch ?: return false
+        opening.attempt?.switchCancelled = true
         pendingControlSwitch = null
-        wasOpening
+        true
     }
 
     internal fun respondToControlOffer(offer: ControlCoordinator.IncomingOffer, accept: Boolean): Boolean =

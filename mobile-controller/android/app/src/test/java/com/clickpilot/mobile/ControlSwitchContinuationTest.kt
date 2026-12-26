@@ -119,6 +119,41 @@ class ControlSwitchContinuationTest {
         }
     }
 
+    @Test fun retryDuringACancelledHandshakeOpensANewSocketForTheSameComputer() {
+        val messages = mutableListOf<JSONObject>()
+        client { messages.add(it) }.use { client ->
+            val coordinator = ControlCoordinator { 0L }
+            Peer().use { old ->
+                Peer().use { fresh ->
+                    client.connectControlTransport(ADDRESS, coordinator) { old.transport }
+                    assertTrue(client.requestControlWhenReady(coordinator, ADDRESS))
+                    assertNotNull(old.receive("hello", 3_000))
+                    assertTrue(client.cancelControlRequest())
+                    assertFalse(client.requestControlWhenReady(coordinator, ADDRESS))
+
+                    var opened = false
+                    client.connectControlTransport(ID, coordinator) {
+                        opened = true
+                        fresh.transport
+                    }
+                    assertTrue("retry must not inherit the first handshake deadline", opened)
+                    assertTrue(old.closed)
+                    assertTrue(client.requestControlWhenReady(coordinator, ADDRESS))
+                    assertNotNull(fresh.receive("hello", 3_000))
+                    // Deliver the old socket's close while the new switch is still opening.
+                    shadowOf(Looper.getMainLooper()).idle()
+                    assertEquals(ID, client.controlSwitchOpening())
+                    fresh.ready()
+                    fresh.snapshot("idle")
+                    await { coordinator.snapshot().requestId != null }
+                    assertNotNull(fresh.receive("control_request", 2_000))
+                    assertNull(fresh.receive("control_request", 250))
+                    assertTrue(messages.none { it.optString("type") == "control_connect_failed" })
+                }
+            }
+        }
+    }
+
     @Test fun queuedDenialCannotCancelANewAttemptForTheSameComputer() {
         val messages = mutableListOf<JSONObject>()
         client { messages.add(it) }.use { client ->
@@ -231,6 +266,13 @@ class ControlSwitchContinuationTest {
                 await { client.controlReceiverState(ADDRESS) == "idle" }
                 assertNull(peer.receive("control_request", 250))
                 assertNull(coordinator.snapshot().requestId)
+                var reopened = false
+                client.connectControlTransport(ADDRESS, coordinator) {
+                    reopened = true
+                    peer.transport
+                }
+                assertFalse(reopened)
+                assertFalse(peer.closed)
                 assertTrue(client.requestControlWhenReady(coordinator, ADDRESS))
                 assertTrue(peer.receive("control_request", 2_000) != null)
                 assertFalse(client.cancelOpeningControlSwitch())
@@ -296,6 +338,7 @@ class ControlSwitchContinuationTest {
         private val host = server.accept()
         private val input = DataInputStream(host.getInputStream())
         private val output = DataOutputStream(host.getOutputStream())
+        val closed: Boolean get() = phone.isClosed
 
         val transport = object : BluetoothClient.ControlSocket {
             override fun connect() = Unit

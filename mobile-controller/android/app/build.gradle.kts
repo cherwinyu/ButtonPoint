@@ -49,8 +49,8 @@ android {
         buildConfigField("boolean", "AXON_POINTER_CANDIDATE", axonPointer.get().toString())
         buildConfigField("boolean", "AXON_STOP_QA", "false")
         buildConfigField("boolean", "PRIVATE_BUILTIN_SKINS", (!publicSource).toString())
-        versionCode = 39
-        versionName = "0.2.26-prototype"
+        versionCode = 40
+        versionName = "0.2.27-prototype"
     }
     signingConfigs {
         if (releaseSigningConfigured) {
