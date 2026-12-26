@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
@@ -33,6 +34,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -65,6 +67,57 @@ class RemoteLayoutMatrixTest {
             checkNotices(locale, 480, 320)
             checkNotices(locale, 568, 320)
             checkNotices(locale, 640, 360)
+        }
+    }
+
+    @Test fun denialGuidanceSurvivesRecreationButCannotReturnAfterAnotherAttempt() {
+        withDeniedControl { controller, denied ->
+            controller.recreate()
+            compose.onNode(denied).assertIsDisplayed()
+            // A new attempt with no bonded radio has its own recovery action.
+            compose.onNode(hasText(controller.get().getString(R.string.connect))).performClick()
+            compose.onNode(denied).assertDoesNotExist()
+            controller.recreate()
+            compose.onNode(denied).assertDoesNotExist()
+        }
+    }
+
+    @Test fun denialGuidanceDoesNotFollowTheUserToAnotherComputer() {
+        withDeniedControl { controller, denied ->
+            val screen = controller.get()
+            val list = screen.getString(R.string.computer_list)
+            compose.onNode(hasText(list) or hasContentDescription(list)).performClick()
+            compose.onNode(denied).assertIsDisplayed()
+            compose.onAllNodes(hasText(screen.getString(R.string.manage)))[1].performScrollTo().performClick()
+            compose.onNode(hasText(screen.getString(R.string.settings_for_computer, "Desk 2"))).assertExists()
+            compose.onNode(denied).assertDoesNotExist()
+            controller.recreate()
+            compose.onNode(denied).assertDoesNotExist()
+        }
+    }
+
+    private fun withDeniedControl(check: (ActivityController<MainActivity>, SemanticsMatcher) -> Unit) {
+        val app = RuntimeEnvironment.getApplication()
+        val desks = (1..2).fold(emptyList<ComputerStore.Computer>()) { rows, index ->
+            ComputerStore.add(rows, "AA:BB:CC:DD:EE:0$index", "Desk $index")
+        }
+        app.getSharedPreferences("targets", android.content.Context.MODE_PRIVATE).edit()
+            .putString("computers_schema2", ComputerStore.save(desks))
+            .putString("viewed_computer_address", desks.first().address).commit()
+        val service = Robolectric.buildService(RemoteSessionService::class.java).create()
+        val intent = android.content.Intent(app, RemoteSessionService::class.java)
+        shadowOf(app).setComponentNameAndServiceForBindService(intent.component, service.get().onBind(intent))
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            compose.waitForIdle()
+            val denied = hasText(controller.get().getString(R.string.control_authorization_required))
+            service.get().onMessage(JSONObject().put("type", "control_connect_failed").put("code", "unauthorized"))
+            compose.onNode(denied).assertIsDisplayed()
+            check(controller, denied)
+            assertNull(service.get().coordinator.snapshot().active)
+        } finally {
+            controller.pause().stop().destroy()
+            service.destroy()
         }
     }
 

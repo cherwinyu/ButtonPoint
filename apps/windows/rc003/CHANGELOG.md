@@ -2,6 +2,10 @@
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
+## ButtonPoint 0.8.119 — retry instructions after screen rotation
+
+- Android 0.2.28 keeps the connection error visible when the screen rotates. Retrying or choosing another computer clears the previous instructions.
+
 ## ButtonPoint 0.8.118 — retry after cancelling a phone connection
 
 - Android 0.2.27 starts a fresh handshake when you cancel an unfinished request and immediately retry on the same computer. The retry gets its own timeout. An established standby connection stays available.

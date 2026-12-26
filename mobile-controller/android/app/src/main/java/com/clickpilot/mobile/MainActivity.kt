@@ -21,6 +21,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -66,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
 import com.clickpilot.mobile.control.ComputerStore
 import com.clickpilot.mobile.control.ControlCoordinator
 import com.clickpilot.mobile.control.ControlEntry
@@ -132,7 +134,14 @@ internal fun controlSwitchErrorResource(snapshot: ControlCoordinator.Snapshot?):
         R.string.control_voice_previous_unconfirmed
     } else null
 
+// A configuration change recreates the screen and replays the idle service status.
+// Keep only a local message ID for the last failed attempt, never a session or peer text.
+internal class ControlRetryNotice : ViewModel() {
+    var resource by mutableStateOf<Int?>(null)
+}
+
 class MainActivity : ComponentActivity(), BluetoothClient.Listener {
+    private val retryNotice by viewModels<ControlRetryNotice>()
     private lateinit var client: BluetoothClient
     private var service by mutableStateOf<RemoteSessionService?>(null)
     private var bound = false
@@ -313,6 +322,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
 
     private fun connectLegacy(computer: ComputerStore.Computer) {
         if (!foreground || controlView?.active != null) return
+        retryNotice.resource = null
         if (!hasBluetoothPermission()) { askBluetooth(); return }
         refreshBonded()
         val device = bonded.firstOrNull { it.address.equals(computer.address, ignoreCase = true) }
@@ -336,6 +346,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     private fun viewComputer(address: String?) {
+        if (viewedAddress != address) retryNotice.resource = null
         viewedAddress = address
         preferences.edit { putString("viewed_computer_address", address) }
         if (address != null) service?.coordinator?.view(address)
@@ -381,6 +392,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     private fun retireSavedComputer(address: String, reason: String) {
+        retryNotice.resource = null
         val connected = service ?: return
         val computer = ComputerStore.computerId(address)
         if (computer != null && computer == activeComputerId) {
@@ -427,6 +439,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         client.voiceCancel(request)
     }
     override fun onStatus(status: String) {
+        if (status != "disconnected") retryNotice.resource = null
         connectionPhase = when (status) {
             "ready" -> if (client.isReady()) ConnectionPhase.READY else ConnectionPhase.DISCONNECTED
             "connecting", "reconnecting" -> ConnectionPhase.CONNECTING
@@ -460,9 +473,12 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
             "control_state" -> refreshControlState()
             "control_connect_failed" -> {
                 refreshControlState()
-                status = getString(controlConnectionErrorResource(message.optString("code")))
+                val failure = controlConnectionErrorResource(message.optString("code"))
+                retryNotice.resource = failure.takeIf { !ready && controlView?.active == null }
+                status = if (retryNotice.resource == null) getString(failure) else ""
             }
             "ready" -> {
+                retryNotice.resource = null
                 ready = foreground && client.isReady()
                 refreshControlState()
                 status = ""
@@ -1003,13 +1019,17 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         }
     }
 
-    private fun connectionNotice(): String = when {
-        voiceReachedLimit && (voice == VoiceState.STOPPING || voice == VoiceState.FINISHING) -> getString(R.string.voice_limit)
-        voiceRequest != null -> getString(if (voice == VoiceState.RECORDING) R.string.recording else voice.label)
-        status.isNotBlank() -> status
-        deniedPermission == Manifest.permission.RECORD_AUDIO && ready && voiceCapable -> getString(R.string.mic_permission_denied)
-        deniedPermission == Manifest.permission.BLUETOOTH_CONNECT -> getString(R.string.permission_denied)
-        else -> ""
+    private fun connectionNotice(): String {
+        val retry = retryNotice.resource
+        return when {
+            voiceReachedLimit && (voice == VoiceState.STOPPING || voice == VoiceState.FINISHING) -> getString(R.string.voice_limit)
+            voiceRequest != null -> getString(if (voice == VoiceState.RECORDING) R.string.recording else voice.label)
+            status.isNotBlank() -> status
+            retry != null -> getString(retry)
+            deniedPermission == Manifest.permission.RECORD_AUDIO && ready && voiceCapable -> getString(R.string.mic_permission_denied)
+            deniedPermission == Manifest.permission.BLUETOOTH_CONNECT -> getString(R.string.permission_denied)
+            else -> ""
+        }
     }
 
     @Composable
@@ -1159,6 +1179,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         val connected = service
         controlView = connected?.coordinator?.snapshot()
         openingSwitch = connected?.client?.controlSwitchOpening()
+        if (controlView?.active != null || openingSwitch != null || controlSwitchInProgress()) retryNotice.resource = null
         onlineComputers = if (connected == null) emptyMap() else buildMap {
             computers.forEach { row ->
                 if (connected.client.controlReady(row.address)) {
@@ -1185,6 +1206,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         val target = savedComputer(address) ?: return
         val computer = ComputerStore.computerId(target.address) ?: return
         if (!foreground || activeComputerId == computer || controlSwitchInProgress()) return
+        retryNotice.resource = null
         if (legacyControlInUse()) {
             status = getString(R.string.stop_legacy_before_switch)
             return

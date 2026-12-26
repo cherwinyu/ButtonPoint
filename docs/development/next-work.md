@@ -2,11 +2,12 @@
 
 从[接手说明](handoff.md)记录的公开候选或已核实包含它的后继建立隔离工作树。先核对源码、CI 和构件回执，再用[现场采样与安装准备](field-acceptance.md)组织真实目标。Windows 和 Android 真机可同时准备，生产签名与升级验收依赖相应测试机和签名条件。
 
-## 0.8.118 开发候选
+## 0.8.119 开发候选
 
-1. [手机控制 #8](https://github.com/cherwinyu/ButtonPoint/issues/8) 已在一台 Android 手机与一台 Windows 电脑之间通过经典蓝牙核对邀请、批准后重连、暂停、撤销和重复急停。横竖屏切换后控制目标和急停入口保持可见。输入计数来自隔离的 Windows 空白文档。Android 0.2.26 修正了拒绝提示偶尔消失的问题。0.2.27 为取消后立即重试的连接单独计时。按[单手机蓝牙控制表](field-acceptance.md#单手机蓝牙控制)复核旧响应迟到、系统前台输入和休眠恢复。双机交接单独记录。
-2. [安装与恢复 #9](https://github.com/cherwinyu/ButtonPoint/issues/9) 仍缺 0.8.105 原始构建回执的独立佐证。保留首装限制，取得佐证后按[旧版准入流程](nb4-release-runbook.md#review-each-predecessor-before-an-upgrade-build)单独复核。
-3. 第二台电脑、第二部手机及各型号遥控器到位后，按下文补真实换控和设备验收。两种交接方向各取至少 100 个有效样本，分别计算 P95。
+1. [手机控制 #8](https://github.com/cherwinyu/ButtonPoint/issues/8) 在 0.8.118 和 Android 0.2.27 上完成了单手机、单电脑经典蓝牙验证。邀请、批准后重连、暂停后手动恢复、撤销和四轮急停均符合预期。一次拒绝响应延迟 6.5 秒，取消后立即重试的新连接在旧响应到达前已取得控制权。隔离文档共收到六次回车，另一次 Windows 前台文档测试收到一次回车并新增一行，没有重复输入。
+2. 已连接时，横竖屏中的目标和急停入口保持可见。未授权时，两个横屏方向均能显示拒绝提示，但 0.2.27 在显示提示后旋转屏幕会丢失提示。Android 0.2.28 在页面重建时保留本次提示。按[单手机蓝牙控制表](field-acceptance.md#单手机蓝牙控制)在真机复验旋转、重试和切换目标，另测锁屏、休眠恢复。
+3. [安装与恢复 #9](https://github.com/cherwinyu/ButtonPoint/issues/9) 仍缺 0.8.105 原始构建回执的独立佐证。保留首装限制，取得佐证后按[旧版准入流程](nb4-release-runbook.md#review-each-predecessor-before-an-upgrade-build)单独复核。
+4. 第二台电脑、第二部手机及各型号遥控器到位后，按下文补真实换控和设备验收。两种交接方向各取至少 100 个有效样本，分别计算 P95。
 
 ## 2026-12-25 PC 开发进度
 
