@@ -93,12 +93,13 @@ class PhysicalOwnerPipelineTests(unittest.TestCase):
         up.start();self.addCleanup(up.stop)
         self.entered=threading.Event();self.resume=threading.Event()
         self.addCleanup(self.resume.set)
-        first=[True]
-        def sleep(seconds):
-            if first[0]:
-                first[0]=False;self.entered.set()
-                if not self.resume.wait(3):raise AssertionError('preroll barrier not released')
-        self.app._ime_voice_preroll_sleep=sleep
+        # A slow enqueue must not consume the first frame's pacing interval.
+        # Only drain() or test cleanup may release the blocked worker.
+        self.app._ime_voice_preroll_clock = lambda: 0.0
+        def block_preroll(_seconds):
+            self.entered.set()
+            self.resume.wait()
+        self.app._ime_voice_preroll_sleep = block_preroll
         self.app._ime_voice_min_preroll_seconds=0.0
     def edge(self,down,source='hid_tap',advance=0.05):
         self.now[0]+=advance
@@ -124,6 +125,8 @@ class PhysicalOwnerPipelineTests(unittest.TestCase):
         self.assertTrue(self.app._voice_mic_gesture_active)
         self.assertIsNotNone(self.app._voice_press_snapshot.up_at)
     def drain(self):
+        self.assertTrue(self.old_thread.is_alive())
+        self.assertFalse(self.resume.is_set())
         self.resume.set();self.old_thread.join(3)
         self.assertFalse(self.old_thread.is_alive())
         self.fixture._complete_ime_settle_and_preroll()
