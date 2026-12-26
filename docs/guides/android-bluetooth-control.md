@@ -1,6 +1,6 @@
 # Control Windows over Bluetooth with an Android phone
 
-ButtonPoint keeps the phone receiver in Windows Settings. A paired Android phone can control the mouse, keyboard, and media in the current Windows foreground application. Computer-side reception is off on first use and can be enabled independently. The current multi-device development build awaits physical Bluetooth and device acceptance.
+ButtonPoint keeps the phone receiver in Windows Settings. A paired Android phone can control the mouse, keyboard, and media in the current Windows foreground application. Computer-side reception is off on first use and can be enabled independently. Single-phone checks cover a paired phone and PC. Handoffs between multiple phones and PCs still need field testing.
 
 ## From pairing to first input
 
@@ -13,6 +13,7 @@ ButtonPoint keeps the phone receiver in Windows Settings. A paired Android phone
 
 | Phone notice | What to do |
 |---|---|
+| Turn on Bluetooth in Quick Settings. | Open Quick Settings or Control Center on the phone. If the Bluetooth tile says **Connection restricted**, tap it to allow connections, then retry in ButtonPoint. On some phones the switch in Settings can stay on while connections are restricted. Keep the existing pairing. |
 | Approve or resume on the PC. Retry. | Check the phone on the PC. Approve a new phone during an invitation or resume a paused phone, then reconnect. The notice alone does not confirm a pending request. |
 | Disconnect another phone and retry. | The receiver has reached its connection limit. Disconnect an unused phone from this PC. |
 | Update both apps, then reconnect. | The apps use incompatible control versions. Update ButtonPoint on both the PC and the phone. |
@@ -31,7 +32,7 @@ In a short landscape window, the connection status, page tabs and voice controls
 | Keyboard and media | Arrows, Enter and its combinations, Backspace, Esc, Tab, context menu, copy/paste, paging, minimize window, show desktop, volume, and media playback act on the current computer. |
 | Switch applications | Opens Windows' built-in Task View; the Task View icon on the primary taskbar may stay hidden. Tap Esc to return to the original window, or left-click the target window using the touchpad. |
 | Switch phone apps | A connected session stays active. The connection notification names the target computer and lets you return or disconnect. Leaving the remote ends the current pointing, dragging, and recording gestures. |
-| Stop and disconnect | Windows can pause new control requests, end its current v2 controller, or stop phone reception. In the phone's connection notification, use Disconnect to stop the service. Request control again after restoring reception. |
+| Stop and disconnect | Windows can pause new control requests, end its current v2 controller, or stop phone reception. In the phone’s connection notification, use **Disconnect** to stop the service. If the action is hidden, expand the notification. Some phones show actions when you press and hold the notification. Request control again after restoring reception. |
 | Change button scheme | On the Devices page, open the current computer's button scheme / restore defaults, then edit and save while connected. The computer stores mappings for this phone; arrows and pointer directions retain their original behavior. |
 | Hold to talk | Focus an ordinary text box on the computer where text should be written. Press and hold the voice area on any phone page; on first use, allow microphone permission and then press and hold again. Speak once the recording timer appears. Release, wait for wrap-up, and check the text on the computer; tap Cancel during wrap-up to stop remaining audio. |
 | Send | **Send** on all four pages presses Enter once by default. Enable **Send with Ctrl+Enter** on the Devices page to switch to the chord; **Enter** on the first two pages always sends plain Enter. **Send** is temporarily disabled during recording and wrap-up. The Simplified Chinese resources use 发送, 发送使用 Ctrl+Enter, and 回车. |

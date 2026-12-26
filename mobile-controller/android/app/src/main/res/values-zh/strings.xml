@@ -7,7 +7,7 @@
     <string name="bluetooth_revoked">蓝牙权限已撤销</string>
     <string name="switch_connection">连接切换，旧语音已取消</string>
     <string name="choose_paired">请选择已配对电脑</string>
-    <string name="enable_bluetooth">请在系统设置中打开蓝牙</string>
+    <string name="enable_bluetooth">在控制中心开启蓝牙或解除连接限制。</string>
     <string name="await_auth">正在连接，等待电脑应用授权</string>
     <string name="switch_control">切换控制</string>
     <string name="unnamed">未命名</string>

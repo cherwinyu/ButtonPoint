@@ -2,6 +2,10 @@
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
+## ButtonPoint 0.8.121 — Bluetooth connection guidance
+
+- Android 0.2.30 directs you to Quick Settings if the app cannot use Bluetooth. On some phones the Bluetooth switch in Settings stays on while connections are restricted. The app leaves the phone’s Bluetooth settings and pairing unchanged.
+
 ## ButtonPoint 0.8.120 — retry instructions when returning to the phone
 
 - Android 0.2.29 shows a refusal received while the control page was paused or in the background. Returning to the same page does not start a connection. A cancelled request leaves no retry notice.

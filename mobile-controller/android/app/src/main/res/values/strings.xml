@@ -7,7 +7,7 @@
     <string name="bluetooth_revoked">Bluetooth permission was revoked.</string>
     <string name="switch_connection">Connection changed. Previous dictation canceled.</string>
     <string name="choose_paired">Select a paired computer.</string>
-    <string name="enable_bluetooth">Turn on Bluetooth in system settings.</string>
+    <string name="enable_bluetooth">Turn on Bluetooth in Quick Settings.</string>
     <string name="await_auth">Connecting. Waiting for approval on the computer.</string>
     <string name="switch_control">Switch control</string>
     <string name="unnamed">Unnamed</string>

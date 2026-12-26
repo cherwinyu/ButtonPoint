@@ -161,17 +161,42 @@ class RemoteLayoutMatrixTest {
                 val root = frame()
                 val caption = "$locale ${width}x$height $code"
                 val expected = activity.getString(controlConnectionErrorResource(code))
-                val notice = root.semanticsOwner.unmergedRootSemanticsNode.tree().single { expected in it.labels() }
-                assertTrue(caption, notice.visible())
-                // Semantics still expose the full string when the actual label is ellipsized.
-                val layouts = mutableListOf<TextLayoutResult>()
-                assertTrue(caption, notice.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
-                val text = layouts.single()
-                assertEquals(caption, text.size.height.toFloat(), notice.boundsInRoot.height, 1f)
-                assertFalse(caption, text.isLineEllipsized(text.lineCount - 1))
-                assertEquals(caption, expected.length, text.getLineEnd(text.lineCount - 1, visibleEnd = true))
+                assertNoticeFits(root, expected, caption)
             }
         }
+    }
+
+    @Test fun unavailableBluetoothPointsToQuickSettingsEvenWithNearbyPermission() {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions(android.Manifest.permission.BLUETOOTH_CONNECT)
+        val adapter = requireNotNull(app.getSystemService(android.bluetooth.BluetoothManager::class.java).adapter)
+        shadowOf(adapter).setState(android.bluetooth.BluetoothAdapter.STATE_OFF)
+        val desk = ComputerStore.add(emptyList(), "AA:BB:CC:DD:EE:01", "Desk")
+        app.getSharedPreferences("targets", android.content.Context.MODE_PRIVATE).edit()
+            .putString("computers_schema2", ComputerStore.save(desk)).commit()
+        for ((locale, action) in listOf("en" to "Quick Settings", "zh-rCN" to "控制中心")) {
+            for ((width, height) in listOf(320 to 640, 480 to 320, 568 to 320, 640 to 360)) {
+                withLargeTextWindow(locale, width, height) { activity, frame ->
+                    compose.onNode(hasText(activity.getString(R.string.connect))).performClick()
+                    val message = activity.getString(R.string.enable_bluetooth)
+                    assertNoticeFits(frame(), message, "$locale ${width}x$height radio unavailable")
+                    assertTrue(message, action in message)
+                    compose.onNode(hasText(activity.getString(R.string.connect))).assertIsDisplayed()
+                }
+            }
+        }
+    }
+
+    private fun assertNoticeFits(root: RootForTest, expected: String, caption: String) {
+        val notice = root.semanticsOwner.unmergedRootSemanticsNode.tree().single { expected in it.labels() }
+        assertTrue(caption, notice.visible())
+        // Semantics still expose the full string when the actual label is ellipsized.
+        val layouts = mutableListOf<TextLayoutResult>()
+        assertTrue(caption, notice.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+        val text = layouts.single()
+        assertEquals(caption, text.size.height.toFloat(), notice.boundsInRoot.height, 1f)
+        assertFalse(caption, text.isLineEllipsized(text.lineCount - 1))
+        assertEquals(caption, expected.length, text.getLineEnd(text.lineCount - 1, visibleEnd = true))
     }
 
     @Test fun shortLandscapeWindowsKeepPointerControlsReachable() {
