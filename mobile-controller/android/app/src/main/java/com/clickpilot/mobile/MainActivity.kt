@@ -1459,7 +1459,10 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
             modifier.background(palette.surface, shape)
                 .skinBackground(artwork, shape)
                 .border(1.dp, palette.outlineVariant, shape)
-                .semantics { contentDescription = getString(R.string.pad_description) }
+                .semantics {
+                    contentDescription = getString(R.string.pad_description)
+                    if (!ready) disabled()
+                }
                 .pointerInput(ready, activeComputerId, page) {
                     if (!ready) return@pointerInput
                     awaitEachGesture {

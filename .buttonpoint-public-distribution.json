@@ -194,7 +194,7 @@
     },
     "apps/windows/rc003/CHANGELOG.md": {
       "distribution": "source_reviewed",
-      "sha256": "bd0adec3272627da761fe66389b2233142c58b6e141cf57991a10756cd678086"
+      "sha256": "a992b87f5726fa8e3147a54a903dc1edf472d8a6723fcb864a95bdd517cd78b5"
     },
     "apps/windows/rc003/ENGLISH-INTERFACE-PLAN.md": {
       "distribution": "source_reviewed",
@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "aa3d27196084a2b2d0c8d8b4d20e895285169b12473fce7f667a64b79281ca4a"
+      "sha256": "576c7f60910e62b7e1b062fdaed4cd36a90803de8facdc4b7f14a0201ae72bf6"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -3650,7 +3650,7 @@
     },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
-      "sha256": "2eeffe036453682523be8ddd36b257d362514b7bf7b2439e6fa913eae38b337f"
+      "sha256": "de8bff86863a9cf09f6669ef659ff0800a8e00ced4fe98d53d537d3c0835eaee"
     },
     "docs/development/packaging-and-release.md": {
       "distribution": "source_reviewed",
@@ -3722,7 +3722,7 @@
     },
     "mobile-controller/android/app/build.gradle.kts": {
       "distribution": "source_reviewed",
-      "sha256": "d67fdc2a465021df21b61a2ade401b86601729faf3df64939e85e161b8571ceb"
+      "sha256": "cb0c8a5b28c659ce30a9bfa57d68ed2728dfb8e525816a9a3f4657936b309486"
     },
     "mobile-controller/android/app/gradle.lockfile": {
       "distribution": "source_reviewed",
@@ -3742,7 +3742,7 @@
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/BluetoothClient.kt": {
       "distribution": "source_reviewed",
-      "sha256": "0edd7c1fba5d2e44d8bd7e986f5aba5eea520dcdc3db87e334f5bf37b1c6ae39"
+      "sha256": "285bbdb83eeabd873d0b30c88a2e5eea4d8e90e7fc279f4231aff6fa1c93e236"
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/CaptureCutoff.kt": {
       "distribution": "source_reviewed",
@@ -3770,7 +3770,7 @@
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/MainActivity.kt": {
       "distribution": "source_reviewed",
-      "sha256": "73bc92b7d723ef6b1324f82ff304767808ab87b7991eae69cacdf74b80e0f39e"
+      "sha256": "11f65d7ef8b874a1e303c054611c3266dd56b3e1647f40260ec8f837235958bd"
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/MobileLabels.kt": {
       "distribution": "source_reviewed",
@@ -3786,7 +3786,7 @@
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/RemoteControls.kt": {
       "distribution": "source_reviewed",
-      "sha256": "bed4e3db3069dd6caad0b500029973a4dd17411139d31bb616f8f13556dcc3cc"
+      "sha256": "375003c455a2d6e93a68c9daaba22ce09cf2b805a6476c1e04619fa7b0fbe8a9"
     },
     "mobile-controller/android/app/src/main/java/com/clickpilot/mobile/RemoteSessionService.kt": {
       "distribution": "source_reviewed",
@@ -4030,7 +4030,7 @@
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/ControlSwitchContinuationTest.kt": {
       "distribution": "source_reviewed",
-      "sha256": "401223ffb33d72b26d8cc8b94923dfe3457c8c45a38019838b49c03f17d41b1c"
+      "sha256": "5d7c276987f69612dd0327d5d5e59663abafc6b1b68cacf2966bb261ce1851e5"
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/DirectionRingTest.kt": {
       "distribution": "source_reviewed",
@@ -4066,7 +4066,7 @@
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/RemoteLayoutMatrixTest.kt": {
       "distribution": "source_reviewed",
-      "sha256": "bc75b427977aa7019cd7bce4c25e25be96c78ee53ec17871b410ff38d2899c1b"
+      "sha256": "2d82f2592377f9cf832c25d7ffebe814916d2fcf973eeb0c0db6322240367829"
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/RfcommRecoveryTest.kt": {
       "distribution": "source_reviewed",

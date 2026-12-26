@@ -173,7 +173,15 @@ class BluetoothClient internal constructor(
                     if (controlPhone !== phone || (current != null && current.generation != generation)) {
                         false
                     } else {
-                        if (current != null) dispatchControlSwitch(computer, current)
+                        if (current != null) {
+                            dispatchControlSwitch(computer, current)
+                        } else {
+                            // Link.close can reach the UI before awaitReady wakes up. Retire only
+                            // its own attempt so session cleanup cannot erase the denial notice later.
+                            controlAttempts[computer]?.takeIf { it.link?.generation == generation }?.let {
+                                retireControlAttemptLocked(computer, it)
+                            }
+                        }
                         val intent = pendingControlSwitch
                         if (current == null && intent?.computer == computer && intent.belongsTo(generation)) {
                             pendingControlSwitch = null
@@ -321,6 +329,13 @@ class BluetoothClient internal constructor(
         }
     }
 
+    private fun retireControlAttemptLocked(computer: String, attempt: ControlAttempt): Boolean {
+        if (controlAttempts[computer] !== attempt) return false
+        controlAttempts.remove(computer)
+        attempt.finished.countDown()
+        return true
+    }
+
     private fun finishControlAttempt(
         computer: String,
         attempt: ControlAttempt,
@@ -328,9 +343,7 @@ class BluetoothClient internal constructor(
         exc: Exception? = null,
     ) {
         synchronized(lock) {
-            if (controlAttempts[computer] !== attempt) return
-            controlAttempts.remove(computer)
-            attempt.finished.countDown()
+            if (!retireControlAttemptLocked(computer, attempt)) return
         }
         if (error == null) {
             status(attempt.epoch, "ready")

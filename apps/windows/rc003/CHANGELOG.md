@@ -2,6 +2,11 @@
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
+## ButtonPoint 0.8.117 — keep the reason for a refused phone connection
+
+- Android 0.2.26 keeps the retry instructions visible when a refused Bluetooth connection closes before the connection worker finishes. A late close cannot retire a newer attempt to the same computer.
+- The pointing stick and touchpad now report their disabled state to accessibility services when input is unavailable.
+
 ## ButtonPoint 0.8.116 — controls in short landscape windows
 
 - Android 0.2.25 puts the connection controls and the active page side by side in short landscape windows. The direction pad and touchpad stay usable when a connection notice appears at large font sizes.

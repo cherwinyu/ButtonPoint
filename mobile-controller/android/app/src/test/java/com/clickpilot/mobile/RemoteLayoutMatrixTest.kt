@@ -133,6 +133,11 @@ class RemoteLayoutMatrixTest {
                 }
                 activity.onMessage(JSONObject().put("type", "control_connect_failed").put("code", "unauthorized"))
                 reachable(R.string.stick_description)
+                fun checkDisabled(id: Int) {
+                    val node = nodes().single { activity.getString(id) in it.labels() }
+                    assertTrue(activity.getString(id), SemanticsProperties.Disabled in node.config)
+                }
+                checkDisabled(R.string.stick_description)
                 reachable(R.string.connect)
                 val clicks = listOf(R.string.left_click, R.string.right_click, R.string.enter)
                 clicks.forEach(::reachable)
@@ -146,6 +151,7 @@ class RemoteLayoutMatrixTest {
                 activity.onStatus("connecting")
                 reachable(R.string.stop)
                 val area = bounds(R.string.pad_description)
+                checkDisabled(R.string.pad_description)
                 assertTrue("$locale pad $area", area.width >= 176 && area.height >= 160)
                 assertTrue(clicks.all { bounds(it).top >= area.bottom })
             }
