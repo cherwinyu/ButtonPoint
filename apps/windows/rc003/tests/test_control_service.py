@@ -1276,6 +1276,52 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertTrue(late.down.closed)
         self.assertFalse(server.sessions)
 
+    def test_shutdown_during_denied_hello_does_not_write_to_the_closed_stream(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        service, _, backend, _ = self._service()
+        server = ServerV2(service)
+        peer = Peer(server, D)
+        accept = service.accept_hello
+
+        def shutdown_during_denial(*args):
+            link = accept(*args)
+            self.assertTrue(link.closed)
+            server.close()
+            return link
+
+        service.accept_hello = shutdown_during_denial
+        peer.up.sendall(encode({"v": 2, "type": "hello", "role": "phone",
+                                "proto": 1, "capabilities": dict(HELLO_CAPABILITIES)}))
+        peer.session.pump()
+        self.assertTrue(peer.down.closed)
+        self.assertEqual(peer.drain(), [])
+        self.assertFalse(server.sessions)
+        self.assertFalse(service.links)
+        self.assertEqual(backend.calls, [])
+
+    def test_hello_returned_by_a_read_after_shutdown_cannot_replace_an_existing_link(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        service, _, backend, _ = self._service()
+        old = ServerV2(service)
+        late = Peer(old, A)
+        current = Peer(ServerV2(service), A)
+        current.hello()
+
+        def read_during_shutdown(size):
+            old.close()
+            return encode({"v": 2, "type": "hello", "role": "phone",
+                           "proto": 1, "capabilities": dict(HELLO_CAPABILITIES)})
+
+        late.stream.recv = read_during_shutdown
+        late.session.pump()
+        self.assertTrue(late.down.closed)
+        self.assertFalse(current.down.closed)
+        self.assertFalse(current.session.link.closed)
+        self.assertEqual(backend.calls, [])
+        current.session.close()
+
     def test_session_run_expires_a_silent_lease_and_keeps_write_order(self):
         service, _grants, _backend, _voice = self._service()
         server = ServerV2(service, clock=lambda: self.now[0])

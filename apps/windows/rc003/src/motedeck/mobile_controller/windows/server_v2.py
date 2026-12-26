@@ -240,6 +240,10 @@ class Session:
             release_stream(self.stream)
 
     def _dispatch(self, message: dict) -> None:
+        # A blocking read can return buffered frames after shutdown closed the
+        # stream. In particular, a late hello must not replace a current link.
+        if self._closed or self.server._stop.is_set():
+            return
         service = self.server.service
         try:
             if self.link is None:
@@ -253,7 +257,8 @@ class Session:
                     link.writer_active = True
                     link.deliver = self.stream.sendall
                     try:
-                        service.flush_link(link)
+                        if not self._closed and not self.server._stop.is_set():
+                            service.flush_link(link)
                     finally:
                         self.link = link
                         self.close()

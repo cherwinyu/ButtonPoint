@@ -6,8 +6,17 @@ ButtonPoint keeps the phone receiver in Windows Settings. A paired Android phone
 
 1. Pair Android and Windows in their system Bluetooth settings. Install the ButtonPoint Mobile debug build on a compatible phone. Allow Bluetooth connections when the application requests Nearby devices permission. Everyday control uses Bluetooth; USB and ADB are only for development acceptance testing.
 2. In Windows, open **ButtonPoint → Settings → Phone Bluetooth → Manage** and select **Enable phone Bluetooth reception**. Wait for the Bluetooth-service-ready status, then select **Invite a system-Bluetooth-paired phone**. Invitations expire after 60 seconds.
-3. Open the **Devices** tab at the top of the phone, add the paired computer, and select it to request control. On the first attempt, Windows records the phone as awaiting authorization. Return to the computer's management window, select that row, and select **Authorize selected**. Check that the Bluetooth address in the confirmation matches the phone before confirming.
+3. Open **Devices** on the phone, add the paired computer and request control during the invitation. The first connection ends without control. In the PC management window, find the phone awaiting authorization, select **Authorize selected** and check that the Bluetooth address matches before confirming. If no row appears, start a fresh invitation and retry from the phone.
 4. Request control of the authorized computer again. Once the header identifies it as the active computer, type `TEST` in an ordinary text editor on the computer and keep it focused. Tap **Enter** on the phone's home screen; the caret should move to line 2, column 1, with exactly one newline.
+
+### If a control connection fails
+
+| Phone notice | What to do |
+|---|---|
+| Approval or resume required | Check the phone on the PC. Approve a new phone during an invitation or resume a paused phone, then reconnect. The notice alone does not confirm a pending request. |
+| Connection limit reached | Disconnect an unused phone from the PC and try again. |
+| Incompatible control versions | Update both apps and reconnect. |
+| Could not open the control session | Check Bluetooth and the receiver. A timeout or an incomplete reply can leave the phone without a specific reason. |
 
 ## Everyday operations
 

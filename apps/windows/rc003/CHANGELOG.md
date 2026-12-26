@@ -2,6 +2,13 @@
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
+## ButtonPoint 0.8.106–0.8.112 — development changes
+
+- With a live invitation, a paired phone can request access from the normal connection screen. Approve it on the PC and reconnect from the phone. Approval never activates the rejected connection.
+- Android 0.2.23 distinguishes missing authorization, full connections and incompatible control versions. A cancelled or superseded request cannot display its reason on a later attempt.
+- The PC retires closed control sessions, discards frames returned after shutdown and avoids sending a pending denial through a closed connection.
+- Improved recovery after interrupted shortcut writes and retained exit diagnostics. An installer without a reviewed predecessor list supports a clean first install only. Hardware acceptance and production signing remain separate.
+
 ## ButtonPoint 0.8.105 — source update
 
 - Added bilingual onboarding, current UI screenshots and an installation guide.

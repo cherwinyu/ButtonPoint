@@ -1,6 +1,9 @@
 name: Release build and verification
 on:
   workflow_dispatch:
+  # Opt in to disposable runner acceptance without publishing any artifacts.
+  push:
+    branches: ['dev/verify-*']
   pull_request:
     branches: [main]
 
@@ -10,7 +13,10 @@ permissions:
 jobs:
   windows-release-build:
     name: windows-release-build
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/'))
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && !github.event.deleted) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/'))
     runs-on: windows-latest
     timeout-minutes: 90
     outputs:
@@ -60,17 +66,25 @@ jobs:
         working-directory: apps/windows/rc003
         run: ./build/fetch-frida-gadget.ps1
 
+      - name: Check plugin contracts on the candidate
+        shell: pwsh
+        run: |
+          node plugins/MoteDeck2Vokie/tests/private-worker.test.mjs
+          if ($LASTEXITCODE) { throw 'Worker tests failed.' }
+          node --test plugins/WeTypeAutoContinuation/test_browser_receipt.js
+          if ($LASTEXITCODE) { throw 'Browser receipt tests failed.' }
+
       - name: Generate self-signed Windows code-signing certificate
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $cert = New-SelfSignedCertificate `
             -Type CodeSigningCert `
-            -Subject 'CN=ButtonPoint Open Source Release' `
+            -Subject 'CN=ButtonPoint CI Test Only' `
             -KeyAlgorithm RSA `
             -KeyLength 4096 `
             -HashAlgorithm SHA256 `
-            -NotAfter (Get-Date).AddYears(10) `
+            -NotAfter (Get-Date).AddDays(2) `
             -CertStoreLocation 'Cert:\CurrentUser\My'
           $cerPath = Join-Path $env:RUNNER_TEMP 'buttonpoint-release-public.cer'
           Export-Certificate -Cert $cert -FilePath $cerPath -Force | Out-Null
@@ -158,7 +172,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $qaRoot = 'C:\Temp\bp-qa'
-          if (Test-Path -LiteralPath $qaRoot) { Remove-Item -LiteralPath $qaRoot -Recurse -Force }
+          if (Test-Path -LiteralPath $qaRoot) { throw 'Expected a clean acceptance directory.' }
           New-Item -ItemType Directory -Path $qaRoot -Force | Out-Null
 
           $qaSetup = Join-Path $qaRoot "ButtonPointSetup-$env:BP_VERSION.exe"
@@ -174,7 +188,7 @@ jobs:
           $pwSecure = ConvertTo-SecureString $pwPlain -AsPlainText -Force
 
           if (Get-LocalUser -Name $userName -ErrorAction SilentlyContinue) {
-            Remove-LocalUser -Name $userName
+            throw 'Expected a clean runner without the acceptance account.'
           }
           New-LocalUser -Name $userName -Password $pwSecure -PasswordNeverExpires -UserMayNotChangePassword | Out-Null
           Add-LocalGroupMember -Group 'Users' -Member $userName -ErrorAction SilentlyContinue
@@ -392,10 +406,9 @@ jobs:
           }
 
           # Primary: run the verification as the standard user through a batch-logon scheduled task.
-          $taskName = 'ButtonPointCloudAcceptance'
+          $taskName = "ButtonPointCloudAcceptance-$([guid]::NewGuid().ToString('N'))"
           $taskRan = $false
           try {
-            Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
             $action = New-ScheduledTaskAction -Execute $pwshPath -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$verifyScriptPath`"" -WorkingDirectory $qaRoot
             $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
             $principalUser = "$env:COMPUTERNAME\$userName"
@@ -447,9 +460,11 @@ jobs:
           }
 
           try {
-            Show-AcceptanceLogs
             $passed = (Test-Path -LiteralPath $verifyLog) -and [bool](Select-String -LiteralPath $verifyLog -SimpleMatch 'ACCEPTANCE_RESULT=PASSED' -Quiet)
-            if (-not $passed) { throw 'Cloud Windows acceptance did not report ACCEPTANCE_RESULT=PASSED.' }
+            if (-not $passed) {
+              Show-AcceptanceLogs
+              throw 'Cloud Windows acceptance did not report ACCEPTANCE_RESULT=PASSED.'
+            }
             $observed = Get-Content -Raw -LiteralPath (Join-Path $qaRoot 'observed.json') | ConvertFrom-Json
             $receiptPath = Join-Path $env:BP_OUT_DIR 'buttonpoint-installer.json'
             $receipt = Get-Content -Raw -LiteralPath $receiptPath | ConvertFrom-Json
@@ -471,20 +486,21 @@ jobs:
               signing = 'self-signed-test'
               thumbprint = $env:BP_SIGN_THUMBPRINT
             } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $evidenceDir 'verification-only.json') -Encoding utf8
-            Write-Host 'Cloud Windows acceptance PASSED.'
+            Write-Host "Cloud Windows acceptance PASSED for $($receipt.version) at $($receipt.source_commit): standard user, install, five test signatures, version, dry run and uninstall."
           } finally {
             Remove-LocalUser -Name $userName -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $qaRoot -Recurse -Force -ErrorAction SilentlyContinue
           }
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'push'
         with:
           name: windows-release-installer
           path: ${{ env.BP_OUT_DIR }}/ButtonPointSetup-${{ env.BP_VERSION }}.exe
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && github.event_name != 'push'
         with:
           name: windows-acceptance-logs
           path: ${{ env.BP_OUT_DIR }}/acceptance-logs/
@@ -492,7 +508,10 @@ jobs:
 
   android-release-build:
     name: android-release-build
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/'))
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && !github.event.deleted) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release/'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -501,7 +520,7 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
-      - name: Verify Android Release APK with test signing outside manual main builds
+      - name: Verify unsigned Android release APK unless manually signing main
         shell: bash
         env:
           USE_RELEASE_KEY: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
@@ -520,26 +539,20 @@ jobs:
           if [[ "$USE_RELEASE_KEY" == true ]]; then
             test -n "$KEYSTORE_B64" || { echo "Missing Android signing configuration" >&2; exit 1; }
             printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+            chmod 600 "$KEYSTORE_FILE"
+            export BUTTONPOINT_ANDROID_KEYSTORE="$KEYSTORE_FILE"
             KIND=signed
+            APK_NAME=app-release.apk
           else
-            BUTTONPOINT_ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
-            export BUTTONPOINT_ANDROID_KEYSTORE_PASSWORD
-            export BUTTONPOINT_ANDROID_KEY_PASSWORD="$BUTTONPOINT_ANDROID_KEYSTORE_PASSWORD"
-            export BUTTONPOINT_ANDROID_KEY_ALIAS=buttonpoint-ci
-            keytool -genkeypair -keystore "$KEYSTORE_FILE" -storetype PKCS12 \
-              -storepass:env BUTTONPOINT_ANDROID_KEYSTORE_PASSWORD -keypass:env BUTTONPOINT_ANDROID_KEY_PASSWORD \
-              -alias "$BUTTONPOINT_ANDROID_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 2 \
-              -dname "CN=ButtonPoint CI Test Only" -noprompt
-            KIND=test-signed
+            KIND=unsigned
+            APK_NAME=app-release-unsigned.apk
           fi
-          chmod 600 "$KEYSTORE_FILE"
-          export BUTTONPOINT_ANDROID_KEYSTORE="$KEYSTORE_FILE"
 
           cd mobile-controller/android
           chmod +x gradlew
           ./gradlew --no-daemon :app:assembleRelease
 
-          APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          APK_SRC="app/build/outputs/apk/release/$APK_NAME"
           if [ ! -f "$APK_SRC" ]; then
             echo "ERROR: Release APK not found at $APK_SRC" >&2
             exit 1
@@ -552,15 +565,26 @@ jobs:
           APK_DST="$OUT_DIR/ButtonPoint-android-$VERSION-$KIND.apk"
           cp "$APK_SRC" "$APK_DST"
 
-          APKSIGNER=$(ls -1 "${ANDROID_HOME}/build-tools"/*/apksigner | sort -V | tail -n 1)
-          echo "Using apksigner: $APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs "$APK_DST"
+          BUILD_TOOLS="${ANDROID_HOME}/build-tools/35.0.0"
+          test -x "$BUILD_TOOLS/apksigner"
+          "$BUILD_TOOLS/aapt" dump badging "$APK_DST" > "$RUNNER_TEMP/apk-badging.txt"
+          grep -q "^package: name='com\.clickpilot\.mobile' " "$RUNNER_TEMP/apk-badging.txt"
+          if [[ "$KIND" == signed ]]; then
+            "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK_DST"
+          else
+            if "$BUILD_TOOLS/apksigner" verify "$APK_DST" > "$RUNNER_TEMP/verify-apk.txt" 2>&1; then
+              echo "Unexpected signature on verification APK" >&2
+              exit 1
+            fi
+            grep -q 'DOES NOT VERIFY' "$RUNNER_TEMP/verify-apk.txt"
+          fi
 
           BYTES=$(stat -c%s "$APK_DST")
           SHA=$(sha256sum "$APK_DST" | awk '{print $1}')
-          echo "SIGNED_APK_FILE=$(basename "$APK_DST")"
-          echo "SIGNED_APK_BYTES=$BYTES"
-          echo "SIGNED_APK_SHA256=$SHA"
+          echo "APK_SIGNING=$KIND"
+          echo "APK_FILE=$(basename "$APK_DST")"
+          echo "APK_BYTES=$BYTES"
+          echo "APK_SHA256=$SHA"
           python3 - "$APK_DST" "$SHA" "$KIND" <<'PY'
           import json, pathlib, subprocess, sys
           path, digest, signing = sys.argv[1:]
@@ -582,12 +606,14 @@ jobs:
         run: rm -f "$RUNNER_TEMP/buttonpoint-release.jks"
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'push'
         with:
           name: android-build-receipt
           path: ${{ env.BP_ANDROID_OUT_DIR }}/ButtonPoint-android-*.json
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'push'
         with:
           name: android-release-apk
           path: ${{ env.BP_ANDROID_OUT_DIR }}/ButtonPoint-android-*.apk
@@ -595,6 +621,7 @@ jobs:
 
   release-bundle:
     name: release-bundle
+    if: github.event_name != 'push'
     needs: [windows-release-build, android-release-build]
     runs-on: ubuntu-latest
     timeout-minutes: 15

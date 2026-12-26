@@ -104,6 +104,13 @@ private const val VOICE_BARRIER_UNCONFIRMED = "voice_barrier_unconfirmed"
 internal fun receiverErrorResource(code: String): Int =
     if (code in taskViewErrors) R.string.task_view_error else R.string.receiver_error
 
+internal fun controlConnectionErrorResource(code: String): Int = when (code) {
+    "unauthorized" -> R.string.control_authorization_required
+    "capacity_exceeded" -> R.string.control_capacity_full
+    "capability_insufficient" -> R.string.control_incompatible
+    else -> R.string.control_connect_failed
+}
+
 internal fun voiceErrorResource(code: String): Int = when (code) {
     "voice_busy" -> R.string.voice_busy
     "voice_route_unavailable" -> R.string.voice_route
@@ -452,7 +459,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
             "control_state" -> refreshControlState()
             "control_connect_failed" -> {
                 refreshControlState()
-                status = getString(R.string.control_connect_failed)
+                status = getString(controlConnectionErrorResource(message.optString("code")))
             }
             "ready" -> {
                 ready = foreground && client.isReady()

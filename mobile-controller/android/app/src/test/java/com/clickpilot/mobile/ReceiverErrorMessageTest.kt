@@ -23,6 +23,22 @@ class ReceiverErrorMessageTest {
         Configuration(app.resources.configuration).apply { setLocales(LocaleList.forLanguageTags(tag)) }
     )
 
+    @Test fun controlDenialsOfferLocalRecoveryWithoutDisplayingPeerText() {
+        val english = context("en")
+        val chinese = context("zh-Hans")
+        for ((code, en, zh) in listOf(
+            Triple("unauthorized", "Approve or resume", "授权或恢复"),
+            Triple("capacity_exceeded", "Disconnect another phone", "断开另一部手机"),
+            Triple("capability_insufficient", "Update both apps", "更新手机端和电脑端"),
+        )) {
+            val resource = controlConnectionErrorResource(code)
+            assertTrue(english.getString(resource).contains(en))
+            assertTrue(chinese.getString(resource).contains(zh))
+        }
+        assertEquals(R.string.control_connect_failed, controlConnectionErrorResource(""))
+        assertEquals(R.string.control_connect_failed, controlConnectionErrorResource("unknown_peer_text"))
+    }
+
     @Test fun currentAndLegacyTaskViewErrorsOfferRetryAndManualSwitching() {
         for (code in listOf("task_view_open_failed", "task_view_unavailable")) {
             val resource = receiverErrorResource(code)

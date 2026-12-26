@@ -167,7 +167,7 @@ class BluetoothClient internal constructor(
         }
         phone.onControlState = { computer, generation ->
             main.post {
-                var failed = false
+                var failed: ControlSwitch? = null
                 val relevant = synchronized(lock) {
                     val current = phone.linkFor(computer)
                     if (controlPhone !== phone || (current != null && current.generation != generation)) {
@@ -177,15 +177,12 @@ class BluetoothClient internal constructor(
                         val intent = pendingControlSwitch
                         if (current == null && intent?.computer == computer && intent.belongsTo(generation)) {
                             pendingControlSwitch = null
-                            failed = true
+                            failed = intent
                         }
                         true
                     }
                 }
-                if (relevant) {
-                    val type = if (failed) "control_connect_failed" else "control_state"
-                    listener.onMessage(JSONObject().put("type", type))
-                }
+                if (relevant) notifyControlState(failed)
             }
         }
         phone.onReady = { frame, generation ->
@@ -316,7 +313,8 @@ class BluetoothClient internal constructor(
                     if (controlAttempts[computer] !== attempt) return@thread
                     attempt.phone.open(input, output, computer, attempt::closeSocket).also { attempt.link = it }
                 }
-                finishControlAttempt(computer, attempt, if (link.awaitReady(timeoutMs)) null else "protocol_failure")
+                val error = if (link.awaitReady(timeoutMs)) null else link.denialCode ?: "protocol_failure"
+                finishControlAttempt(computer, attempt, error)
             } catch (exc: Exception) {
                 finishControlAttempt(computer, attempt, "read_or_connect_failed", exc)
             }
@@ -341,14 +339,19 @@ class BluetoothClient internal constructor(
             controlConnectFailed(error, exc)
             main.post {
                 val failed = synchronized(lock) {
-                    if (pendingControlSwitch?.attempt === attempt) {
-                        pendingControlSwitch = null
-                        true
-                    } else false
+                    pendingControlSwitch?.takeIf { it.attempt === attempt }?.also { pendingControlSwitch = null }
                 }
-                listener.onMessage(JSONObject().put("type", if (failed) "control_connect_failed" else "control_state"))
+                notifyControlState(failed)
             }
         }
+    }
+
+    // Link closure and the connect worker can finish in either order. Only
+    // the callback that consumed the matching switch can report its failure.
+    private fun notifyControlState(failed: ControlSwitch?) {
+        val message = JSONObject().put("type", if (failed == null) "control_state" else "control_connect_failed")
+        failed?.attempt?.link?.denialCode?.let { message.put("code", it) }
+        listener.onMessage(message)
     }
 
     private fun controlConnectFailed(reason: String, error: Exception? = null) {

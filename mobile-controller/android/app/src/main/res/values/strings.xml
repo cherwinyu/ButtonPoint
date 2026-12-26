@@ -194,6 +194,9 @@
     <string name="end_recording_and_switch">End recording and switch</string>
     <string name="control_connecting_to">Connecting to %1$s. Current control continues.</string>
     <string name="control_connect_failed">Could not open the control session. Check the receiver and retry.</string>
+    <string name="control_authorization_required">Approve or resume this phone on the PC, then reconnect.</string>
+    <string name="control_capacity_full">The PC is at its connection limit. Disconnect another phone and retry.</string>
+    <string name="control_incompatible">Control versions differ. Update both apps and retry.</string>
     <string name="control_committing">Switching control…</string>
     <string name="control_waiting_for">Waiting for %1$s · %2$d s. Current control continues.</string>
     <string name="cancel_control_request">Cancel request</string>
