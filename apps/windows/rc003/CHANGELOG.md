@@ -2,6 +2,12 @@
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
+## ButtonPoint 0.8.114 — phone authorization and reconnects
+
+- Pausing or revoking a phone closes its old control sessions immediately, even if the phone has stopped sending heartbeats. Other phones stay connected.
+- The receiver drops incomplete handshakes after eight seconds and waits briefly before retrying a failed Bluetooth listener.
+- A new Android and Windows loopback test covers first contact, approval, reconnect, one input, pause, resume and revocation.
+
 ## ButtonPoint 0.8.113 — receiver cleanup
 
 - The idle listener releases its last session and socket without waiting for another phone. A replacement connection discards the old pending ready message.

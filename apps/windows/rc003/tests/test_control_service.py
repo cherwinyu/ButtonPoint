@@ -190,6 +190,96 @@ class OneComputerTwoPhonesTests(unittest.TestCase):
     def _establish_forbidden(self, *args, **kwargs):
         raise AssertionError("production path called establish")
 
+    def test_invalidation_releases_only_revoked_connections_without_a_ping(self):
+        from motedeck.mobile_controller.windows.server import MobileServer
+
+        receiver = MobileServer(None, self.backend, self.grants)
+        receiver._v2 = self.server
+        self.addCleanup(self.server.close)
+        self._ready(self.phone_a)
+        self._ready(self.phone_b)
+        epoch = self._commit(self.phone_a)["controlEpoch"]
+        pending = Peer(self.server, A)
+        self.grants.revoke(A)
+        receiver.invalidate(A)
+        self.assertTrue(self.phone_a.down.closed)
+        self.assertTrue(pending.down.closed)
+        self.assertEqual(self.server.sessions, {self.phone_b.session})
+        self.assertIsNone(self.service.snapshot().active_phone)
+        self.assertFalse(self.service.book.accepts_input(A, C, epoch))
+        self._commit(self.phone_b)
+        self.assertFalse(self.backend.calls)
+
+    def test_delayed_invalidation_preserves_a_newly_approved_session(self):
+        from motedeck.mobile_controller.windows.server import MobileServer
+
+        receiver = MobileServer(None, self.backend, self.grants)
+        receiver._v2 = self.server
+        self.addCleanup(self.server.close)
+        self._ready(self.phone_a)
+        self.grants.approve(A, epoch=3)
+        receiver.invalidate(A)
+        self.assertTrue(self.phone_a.down.closed)
+        fresh = Peer(self.server, A)
+        self._ready(fresh)
+        receiver.invalidate(A)
+        self.assertEqual(fresh.send("ping")[-1]["type"], "pong")
+        self.assertFalse(self.backend.calls)
+
+    def test_a_late_hello_cannot_replace_an_existing_connection(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        self.addCleanup(self.server.close)
+        waiting = Peer(self.server, A)
+        self.now[0] += 9
+        current = Peer(self.server, A)
+        self._ready(current)
+        waiting.up.sendall(encode({
+            "v": 2, "type": "hello", "role": "phone", "proto": 1,
+            "capabilities": dict(HELLO_CAPABILITIES),
+        }))
+        waiting.session.pump()
+        self.assertTrue(waiting.down.closed)
+        self.assertFalse(waiting.drain())
+        self.assertEqual(current.send("ping")[-1]["type"], "pong")
+
+    def test_silent_or_partial_hello_releases_the_reader_and_transport(self):
+        import socket
+
+        self.addCleanup(self.server.close)
+        for prefix in (b"", b"\x00\x00"):
+            with self.subTest(prefix=prefix):
+                client, inbound = socket.socketpair()
+                with client, inbound:
+                    client.settimeout(2)
+                    stream = adapt_stream(inbound)
+                    reading = threading.Event()
+                    recv = stream.recv
+
+                    def read(size):
+                        if not prefix:
+                            reading.set()
+                        data = recv(size)
+                        reading.set()
+                        return data
+
+                    stream.recv = read
+                    session = self.server.open(stream, A)
+                    if prefix:
+                        client.sendall(prefix)
+                    thread = threading.Thread(target=session.run, daemon=True)
+                    thread.start()
+                    try:
+                        self.assertTrue(reading.wait(2))
+                        self.now[0] += 9
+                        thread.join(2)
+                        self.assertFalse(thread.is_alive())
+                        self.assertNotIn(session, self.server.sessions)
+                        self.assertEqual(client.recv(1), b"")
+                    finally:
+                        session.close()
+                        thread.join(2)
+
     def _ready(self, phone):
         frames = phone.hello()
         ready = next(frame for frame in frames if frame["type"] == "ready")
@@ -1244,6 +1334,19 @@ class ReviewBoundaryTests(unittest.TestCase):
         server.close()
         self.assertTrue(live.down.closed)
         self.assertFalse(server.sessions)
+
+    def test_listener_backs_off_on_transport_errors_but_not_normal_accept_timeouts(self):
+        from unittest.mock import Mock, patch
+
+        service, *_ = self._service()
+        server = ServerV2(service)
+        server._listener = Mock()
+        server._listener.accept.side_effect = [TimeoutError(), OSError("radio unavailable")]
+        with patch.object(server._stop, "wait") as wait:
+            server._accept_one()
+            wait.assert_not_called()
+            server._accept_one()
+            wait.assert_called_once_with(0.1)
 
     def test_idle_listener_releases_the_last_session_without_another_accept_or_sweep(self):
         import gc

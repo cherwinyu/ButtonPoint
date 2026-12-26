@@ -194,7 +194,7 @@
     },
     "apps/windows/rc003/CHANGELOG.md": {
       "distribution": "source_reviewed",
-      "sha256": "1ed40c74a63a916fbf68d9e99920c1bba89b3b168bbfe70a9ddbf55661bd0f29"
+      "sha256": "7b88d530dbfe3b84c6b4577ac93fc68a995dad08e5aeb79941c0026b8022f235"
     },
     "apps/windows/rc003/ENGLISH-INTERFACE-PLAN.md": {
       "distribution": "source_reviewed",
@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "e55b5385cb5d9d7dff2a06ba6214d57a22a68c244439b02033d9dbf8baa5344b"
+      "sha256": "da93967fe9356fa5946c87196a575e68e3f653a7c89eb54895dd17f400b4df6a"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -1282,11 +1282,11 @@
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/server.py": {
       "distribution": "source_reviewed",
-      "sha256": "6c77ab87797985ff979f327dd13cb05ae893ddfd4077dec27b003f954a739755"
+      "sha256": "5d821f52450a157dd40142b69d004bac87588ba744e85c43bc715000022a9b6a"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/server_v2.py": {
       "distribution": "source_reviewed",
-      "sha256": "a182073b96818a53b8a6e82a9d92ab0c3e8188368edfd27d275f2158d80850d0"
+      "sha256": "cc784fdf9c031218e087b1185e6f55f21d0ac577d6cde616502a3531377308ab"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/task_view.py": {
       "distribution": "source_reviewed",
@@ -2466,7 +2466,7 @@
     },
     "apps/windows/rc003/tests/handoff_pair_server.py": {
       "distribution": "source_reviewed",
-      "sha256": "528427035f7369236561e99c4ea8e203ff6f133fb9bd8840f2bc592297007e66"
+      "sha256": "46201adc2e82e6a874bf859d548d6411b1983b72f28ca56d8714d18b0ec7f4ee"
     },
     "apps/windows/rc003/tests/ptt_policy_harness.py": {
       "distribution": "source_reviewed",
@@ -2662,7 +2662,7 @@
     },
     "apps/windows/rc003/tests/test_control_service.py": {
       "distribution": "source_reviewed",
-      "sha256": "2b4de2582ef62170b7b4d89bf7e8f5e9b2af7d601048882338f71a1205ba1928"
+      "sha256": "aae7afcbd55f7cacc71a0531d8fcb9bf0c8267931989179127a9505606adc894"
     },
     "apps/windows/rc003/tests/test_cursor_ledger.py": {
       "distribution": "source_reviewed",
@@ -3586,7 +3586,7 @@
     },
     "docs/development/field-acceptance.md": {
       "distribution": "source_reviewed",
-      "sha256": "6d2ae58b47a75d1f6aa8b641066d18f99c6183571796b75992ce43035e79e2e5"
+      "sha256": "40acaa5cfc5e6e207ab93b8333472b7e6afc28c6b5279fbc125c426c00add5c4"
     },
     "docs/development/handoff.md": {
       "distribution": "source_reviewed",
@@ -3650,7 +3650,7 @@
     },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
-      "sha256": "5b39534c759a4a2231997a67908537205968efe9e6dbbe160a894188466d8b0e"
+      "sha256": "2c2a9598be5a2ef5391538fb798f421217962e3ffe3f5898b8f61f5d708390c8"
     },
     "docs/development/packaging-and-release.md": {
       "distribution": "source_reviewed",
@@ -3678,7 +3678,7 @@
     },
     "docs/guides/android-bluetooth-control.md": {
       "distribution": "source_reviewed",
-      "sha256": "6ff1c1dee8058695b72d6b6cd09a338ab0facab2b918eb0c5eb11a0774995639"
+      "sha256": "b7c87aafd75866bdca1b44036ba8dfcd0172edaa90f08765a449d8141cd72675"
     },
     "docs/guides/first-use.md": {
       "distribution": "source_reviewed",
@@ -4090,7 +4090,7 @@
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/control/HandoffPairTest.kt": {
       "distribution": "source_reviewed",
-      "sha256": "009c623ba65555af16c70a4a8c1040b356be7500e4c1ad024454b79a98936815"
+      "sha256": "67e2c73b12a408a4feba67b0a2dd3aecc2e41fde158371fa4135be98b2113566"
     },
     "mobile-controller/android/app/src/test/java/com/clickpilot/mobile/control/ProductionPathTest.kt": {
       "distribution": "source_reviewed",

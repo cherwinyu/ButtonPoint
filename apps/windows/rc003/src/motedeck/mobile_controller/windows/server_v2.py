@@ -11,6 +11,10 @@ from .control_service import ControlService
 
 __all__ = ["SERVICE_UUID", "ServerV2", "SocketStream", "adapt_stream", "release_stream"]
 
+# Match the phone's initial control connection budget. An accepted socket
+# has no session lease until its complete hello has been admitted.
+HELLO_TIMEOUT_SECONDS = 8.0
+
 
 def release_stream(stream) -> None:
     """Unblock a connection's reads and writes. Production and tests share this closer."""
@@ -95,6 +99,20 @@ class ServerV2:
         for session in live:
             session.close()
 
+    def invalidate(self, phone_id: str) -> None:
+        """Retire old grants and unfinished handshakes on pause or revocation."""
+        with self._sessions_lock:
+            matches = [session for session in self.sessions if session.phone_id == phone_id]
+        if not matches:
+            return
+        # Never hold the session registry while consulting the host or
+        # closing a socket. A later approval may already have reconnected.
+        grant = self.service.devices.lease(phone_id)
+        for session in matches:
+            link = session.link
+            if link is None or grant is None or link.grant != grant:
+                session.close()
+
     def open(self, stream, phone_id: str) -> "Session":
         session = Session(self, stream, canonical_address(phone_id))
         with self._sessions_lock:
@@ -114,7 +132,12 @@ class ServerV2:
         # idle listener keeps the last session and its transport alive.
         try:
             stream, phone = self._listener.accept()
+        except TimeoutError:
+            return
         except OSError:
+            # A disconnected radio may fail immediately on every accept.
+            # Stop must still wake the listener during the retry delay.
+            self._stop.wait(0.1)
             return
         try:
             phone_id = canonical_address(phone)
@@ -141,6 +164,13 @@ class Session:
         self._closed = False
         self._running = False
         self._local_stop = threading.Event()
+        self._hello_deadline = server.clock() + HELLO_TIMEOUT_SECONDS
+
+    def _expire_hello(self) -> bool:
+        if self.link is None and self.server.clock() >= self._hello_deadline:
+            self.close()
+            return True
+        return False
 
     def pump(self) -> None:
         while not self._closed:
@@ -205,6 +235,8 @@ class Session:
     def _apply_deadlines(self) -> None:
         while not self._closed and not self._local_stop.is_set():
             try:
+                if self._expire_hello():
+                    return
                 self.server.service.pump_deadlines()
             except Exception:
                 return
@@ -242,7 +274,7 @@ class Session:
     def _dispatch(self, message: dict) -> None:
         # A blocking read can return buffered frames after shutdown closed the
         # stream. In particular, a late hello must not replace a current link.
-        if self._closed or self.server._stop.is_set():
+        if self._closed or self.server._stop.is_set() or self._expire_hello():
             return
         service = self.server.service
         try:
