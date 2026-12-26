@@ -22,7 +22,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
 import java.io.File
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +58,52 @@ class RemoteLayoutMatrixTest {
             config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
 
     private fun SemanticsNode.visible() = boundsInRoot.width > 0 && boundsInRoot.height > 0
+
+    @Test fun connectionRecoveryStepsFitAtDoubleFontSize() {
+        for (locale in listOf("en", "zh-rCN")) {
+            checkNotices(locale, 320, 640, "port")
+            checkNotices(locale, 640, 360, "land")
+        }
+    }
+
+    private fun checkNotices(locale: String, width: Int, height: Int, orientation: String) {
+        RuntimeEnvironment.setQualifiers("$locale-w${width}dp-h${height}dp-$orientation-mdpi")
+        RuntimeEnvironment.setFontScale(2f)
+        val app = RuntimeEnvironment.getApplication()
+        val service = Robolectric.buildService(RemoteSessionService::class.java).create()
+        val intent = android.content.Intent(app, RemoteSessionService::class.java)
+        shadowOf(app).setComponentNameAndServiceForBindService(intent.component, service.get().onBind(intent))
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        try {
+            val activity = controller.get()
+            val decor = activity.window.decorView
+            compose.waitForIdle()
+            for (code in listOf("unauthorized", "capacity_exceeded", "capability_insufficient", "unknown")) {
+                activity.onMessage(JSONObject().put("type", "control_connect_failed").put("code", code))
+                compose.waitForIdle()
+                decor.forceLayout()
+                decor.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+                decor.layout(0, 0, width, height)
+                val root = requireNotNull(decor.composeRoot())
+                root.measureAndLayoutForTest()
+                val caption = "$locale $orientation $code"
+                assertEquals(caption, 2f, root.density.fontScale, .01f)
+                val expected = activity.getString(controlConnectionErrorResource(code))
+                val notice = root.semanticsOwner.unmergedRootSemanticsNode.tree().single { expected in it.labels() }
+                assertTrue(caption, notice.visible())
+                // Semantics still expose the full string when the actual label is ellipsized.
+                val layouts = mutableListOf<TextLayoutResult>()
+                assertTrue(caption, notice.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+                val text = layouts.single()
+                assertFalse(caption, text.isLineEllipsized(text.lineCount - 1))
+                assertEquals(caption, expected.length, text.getLineEnd(text.lineCount - 1, visibleEnd = true))
+            }
+        } finally {
+            controller.pause().stop().destroy()
+            service.destroy()
+        }
+    }
 
     @Test fun managingAnEighthSavedComputerKeepsTheFirstActive() {
         RuntimeEnvironment.setQualifiers("en-w320dp-h640dp-port-mdpi")

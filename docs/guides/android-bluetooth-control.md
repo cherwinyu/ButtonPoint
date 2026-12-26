@@ -13,10 +13,10 @@ ButtonPoint keeps the phone receiver in Windows Settings. A paired Android phone
 
 | Phone notice | What to do |
 |---|---|
-| Approval or resume required | Check the phone on the PC. Approve a new phone during an invitation or resume a paused phone, then reconnect. The notice alone does not confirm a pending request. |
-| Connection limit reached | Disconnect an unused phone from the PC and try again. |
-| Incompatible control versions | Update both apps and reconnect. |
-| Could not open the control session | Check Bluetooth and the receiver. A timeout or an incomplete reply can leave the phone without a specific reason. |
+| Approve or resume on the PC. Retry. | Check the phone on the PC. Approve a new phone during an invitation or resume a paused phone, then reconnect. The notice alone does not confirm a pending request. |
+| Disconnect another phone and retry. | The receiver has reached its connection limit. Disconnect an unused phone from this PC. |
+| Update both apps, then reconnect. | The apps use incompatible control versions. Update ButtonPoint on both the PC and the phone. |
+| Check the PC receiver and retry. | Check Bluetooth and the receiver. A timeout or an incomplete reply can leave the phone without a specific reason. |
 
 ## Everyday operations
 

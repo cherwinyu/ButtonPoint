@@ -2,6 +2,10 @@
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
+## ButtonPoint 0.8.115 — readable connection notices
+
+- Android 0.2.24 keeps the next step visible when a control connection fails. The English and Chinese notices are checked at double font size in portrait and landscape.
+
 ## ButtonPoint 0.8.114 — phone authorization and reconnects
 
 - Pausing or revoking a phone closes its old control sessions immediately, even if the phone has stopped sending heartbeats. Other phones stay connected.
