@@ -2,6 +2,46 @@
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
+## ButtonPoint 0.8.119 — retry instructions after screen rotation
+
+- Android 0.2.28 keeps the connection error visible when the screen rotates. Retrying or choosing another computer clears the previous instructions.
+
+## ButtonPoint 0.8.118 — retry after cancelling a phone connection
+
+- Android 0.2.27 starts a fresh handshake when you cancel an unfinished request and immediately retry on the same computer. The retry gets its own timeout. An established standby connection stays available.
+
+## ButtonPoint 0.8.117 — keep the reason for a refused phone connection
+
+- Android 0.2.26 keeps the retry instructions visible when a refused Bluetooth connection closes before the connection worker finishes. A late close cannot retire a newer attempt to the same computer.
+- The pointing stick and touchpad now report their disabled state to accessibility services when input is unavailable.
+
+## ButtonPoint 0.8.116 — controls in short landscape windows
+
+- Android 0.2.25 puts the connection controls and the active page side by side in short landscape windows. The direction pad and touchpad stay usable when a connection notice appears at large font sizes.
+- Windows tests now control the repeat timer for a simulated tap and isolate unrelated mouse status writes in the settings recovery probe. The probe still runs the worker and checks shutdown within its original deadline.
+
+## ButtonPoint 0.8.115 — readable connection notices
+
+- Android 0.2.24 keeps the next step visible when a control connection fails. The English and Chinese notices are checked at double font size in portrait and landscape.
+
+## ButtonPoint 0.8.114 — phone authorization and reconnects
+
+- Pausing or revoking a phone closes its old control sessions immediately, even if the phone has stopped sending heartbeats. Other phones stay connected.
+- The receiver drops incomplete handshakes after eight seconds and waits briefly before retrying a failed Bluetooth listener.
+- A new Android and Windows loopback test covers first contact, approval, reconnect, one input, pause, resume and revocation.
+
+## ButtonPoint 0.8.113 — receiver cleanup
+
+- The idle listener releases its last session and socket without waiting for another phone. A replacement connection discards the old pending ready message.
+- A full send queue now releases the stalled connection and its control slot. Other phones receive one updated snapshot.
+
+## ButtonPoint 0.8.106–0.8.112 — development changes
+
+- With a live invitation, a paired phone can request access from the normal connection screen. Approve it on the PC and reconnect from the phone. Approval never activates the rejected connection.
+- Android 0.2.23 distinguishes missing authorization, full connections and incompatible control versions. A cancelled or superseded request cannot display its reason on a later attempt.
+- The PC retires closed control sessions, discards frames returned after shutdown and avoids sending a pending denial through a closed connection.
+- Improved recovery after interrupted shortcut writes and retained exit diagnostics. An installer without a reviewed predecessor list supports a clean first install only. Hardware acceptance and production signing remain separate.
+
 ## ButtonPoint 0.8.105 — source update
 
 - Added bilingual onboarding, current UI screenshots and an installation guide.

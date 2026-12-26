@@ -1,17 +1,21 @@
 package com.clickpilot.mobile
 
+import android.Manifest
 import android.os.Looper
 import com.clickpilot.mobile.control.ComputerStore
 import com.clickpilot.mobile.control.ControlCoordinator
+import com.clickpilot.mobile.control.V2Phone
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
@@ -20,11 +24,208 @@ import java.io.DataOutputStream
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 @LooperMode(LooperMode.Mode.PAUSED)
 class ControlSwitchContinuationTest {
+    @Test fun denialStaysVisibleWhenLinkClosureReachesTheUiBeforeTheConnectWorker() {
+        val app: android.app.Application = RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)
+        val controller = Robolectric.buildService(RemoteSessionService::class.java).create()
+        val service = controller.get()
+        val phone = V2Phone(service.coordinator)
+        service.client.attachControl(phone)
+        val reportClosure = requireNotNull(phone.onControlState)
+        val release = CountDownLatch(1)
+        // Link.close posts the state change before waking awaitReady. Let the
+        // main thread process that callback first, as on a fast denial.
+        phone.onControlState = { computer, generation ->
+            reportClosure(computer, generation)
+            release.await(5, TimeUnit.SECONDS)
+        }
+        val notifications = mutableListOf<String>()
+        try {
+            service.attach(object : BluetoothClient.Listener {
+                override fun onStatus(status: String) { notifications.add(status) }
+                override fun onMessage(message: JSONObject) {
+                    if (message.optString("type") == "control_connect_failed") {
+                        notifications.add(message.getString("code"))
+                    }
+                }
+            })
+            notifications.clear()
+            Peer().use { peer ->
+                assertTrue(service.requestControl(SavedTarget("Desk", ADDRESS)) {
+                    service.client.connectControlTransport(ADDRESS, service.coordinator) { peer.transport }
+                })
+                assertNotNull(peer.receive("hello", 3_000))
+                peer.deny("unauthorized")
+                await { "unauthorized" in notifications }
+                release.countDown()
+                await { !service.hasControlForeground() }
+                assertEquals(listOf("disconnected", "unauthorized"), notifications)
+                assertFalse(service.client.hasControlConnections(listOf(ADDRESS)))
+                assertNull(service.client.controlSwitchOpening())
+            }
+        } finally {
+            release.countDown()
+            controller.destroy()
+        }
+    }
+
+    @Test fun onlyAValidatedDenialForThePendingSwitchExplainsHowToRetry() {
+        for (code in listOf("unauthorized", "capacity_exceeded", "capability_insufficient", "unknown_peer_text", null)) {
+            val messages = mutableListOf<JSONObject>()
+            client { messages.add(it) }.use { client ->
+                val coordinator = ControlCoordinator { 0L }
+                Peer().use { peer ->
+                    client.connectControlTransport(ADDRESS, coordinator) { peer.transport }
+                    assertTrue(client.requestControlWhenReady(coordinator, ADDRESS))
+                    assertEquals("hello", peer.receive("hello", 3_000)?.getString("type"))
+                    peer.deny(code)
+                    await { messages.any { it.optString("type") == "control_connect_failed" } }
+                    val failure = messages.single { it.optString("type") == "control_connect_failed" }
+                    if (code == "unknown_peer_text" || code == null) {
+                        assertFalse(failure.has("code"))
+                    } else {
+                        assertEquals(code, failure.optString("code"))
+                    }
+                    assertNull(client.controlSwitchOpening())
+                    assertFalse(client.controlReady(ADDRESS))
+                    assertNull(coordinator.snapshot().active)
+                    assertNull(coordinator.snapshot().requestId)
+                }
+            }
+        }
+    }
+
+    @Test fun cancellingBeforeADenialSuppressesTheFailureNotice() {
+        val messages = mutableListOf<JSONObject>()
+        client { messages.add(it) }.use { client ->
+            val coordinator = ControlCoordinator { 0L }
+            Peer().use { peer ->
+                client.connectControlTransport(ADDRESS, coordinator) { peer.transport }
+                assertTrue(client.requestControlWhenReady(coordinator, ADDRESS))
+                assertEquals("hello", peer.receive("hello", 3_000)?.getString("type"))
+                assertTrue(client.cancelOpeningControlSwitch())
+                peer.deny("unauthorized")
+                await { messages.isNotEmpty() && !client.hasControlConnections(listOf(ADDRESS)) }
+                assertTrue(messages.all { it.optString("type") == "control_state" && !it.has("code") })
+                assertNull(coordinator.snapshot().active)
+            }
+        }
+    }
+
+    @Test fun retryDuringACancelledHandshakeOpensANewSocketForTheSameComputer() {
+        val messages = mutableListOf<JSONObject>()
+        client { messages.add(it) }.use { client ->
+            val coordinator = ControlCoordinator { 0L }
+            Peer().use { old ->
+                Peer().use { fresh ->
+                    client.connectControlTransport(ADDRESS, coordinator) { old.transport }
+                    assertTrue(client.requestControlWhenReady(coordinator, ADDRESS))
+                    assertNotNull(old.receive("hello", 3_000))
+                    assertTrue(client.cancelControlRequest())
+                    assertFalse(client.requestControlWhenReady(coordinator, ADDRESS))
+
+                    var opened = false
+                    client.connectControlTransport(ID, coordinator) {
+                        opened = true
+                        fresh.transport
+                    }
+                    assertTrue("retry must not inherit the first handshake deadline", opened)
+                    assertTrue(old.closed)
+                    assertTrue(client.requestControlWhenReady(coordinator, ADDRESS))
+                    assertNotNull(fresh.receive("hello", 3_000))
+                    // Deliver the old socket's close while the new switch is still opening.
+                    shadowOf(Looper.getMainLooper()).idle()
+                    assertEquals(ID, client.controlSwitchOpening())
+                    fresh.ready()
+                    fresh.snapshot("idle")
+                    await { coordinator.snapshot().requestId != null }
+                    assertNotNull(fresh.receive("control_request", 2_000))
+                    assertNull(fresh.receive("control_request", 250))
+                    assertTrue(messages.none { it.optString("type") == "control_connect_failed" })
+                }
+            }
+        }
+    }
+
+    @Test fun queuedDenialCannotCancelANewAttemptForTheSameComputer() {
+        val messages = mutableListOf<JSONObject>()
+        client { messages.add(it) }.use { client ->
+            val coordinator = ControlCoordinator { 0L }
+            Peer().use { old ->
+                client.connectControlTransport(ADDRESS, coordinator) { old.transport }
+                assertTrue(client.requestControlWhenReady(coordinator, ADDRESS))
+                assertEquals("hello", old.receive("hello", 3_000)?.getString("type"))
+                old.deny("unauthorized")
+                // Keep the UI looper paused until a replacement owns the switch.
+                val deadline = System.nanoTime() + 3_000_000_000L
+                while (client.hasControlConnections(listOf(ADDRESS)) && System.nanoTime() < deadline) {
+                    Thread.sleep(10)
+                }
+                assertFalse(client.hasControlConnections(listOf(ADDRESS)))
+            }
+            Peer().use { fresh ->
+                client.connectControlTransport(ADDRESS, coordinator) { fresh.transport }
+                assertTrue(client.requestControlWhenReady(coordinator, ADDRESS))
+                assertEquals("hello", fresh.receive("hello", 3_000)?.getString("type"))
+                shadowOf(Looper.getMainLooper()).idle()
+                assertEquals(ID, client.controlSwitchOpening())
+                fresh.ready()
+                fresh.snapshot("idle")
+                await { coordinator.snapshot().requestId != null }
+                assertTrue(messages.none { it.optString("type") == "control_connect_failed" })
+            }
+        }
+    }
+
+    @Test fun denialEndsTheForegroundAttemptAndARetryRequiresANewHandshake() {
+        val app: android.app.Application = RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS)
+        val controller = Robolectric.buildService(RemoteSessionService::class.java).create()
+        val service = controller.get()
+        val failures = mutableListOf<String>()
+        val target = SavedTarget("Desk", ADDRESS)
+        fun open(peer: Peer) {
+            assertTrue(service.requestControl(target) {
+                service.client.connectControlTransport(ADDRESS, service.coordinator) { peer.transport }
+            })
+            assertEquals("hello", peer.receive("hello", 3_000)?.getString("type"))
+        }
+        try {
+            service.attach(object : BluetoothClient.Listener {
+                override fun onStatus(status: String) = Unit
+                override fun onMessage(message: JSONObject) {
+                    if (message.optString("type") == "control_connect_failed") failures.add(message.optString("code"))
+                }
+            })
+            Peer().use { peer ->
+                open(peer)
+                peer.deny("unauthorized")
+                await { !service.hasControlForeground() && failures.isNotEmpty() }
+                assertNull(service.coordinator.snapshot().active)
+                assertNull(service.client.controlSwitchOpening())
+            }
+            Peer().use { peer ->
+                open(peer)
+                peer.ready()
+                await { service.client.controlReady(ADDRESS) }
+                assertNull(service.coordinator.snapshot().requestId)
+                peer.snapshot("idle")
+                await { service.coordinator.snapshot().requestId != null }
+                assertTrue(peer.receive("control_request", 2_000) != null)
+                assertEquals(listOf("unauthorized"), failures)
+            }
+        } finally {
+            controller.destroy()
+        }
+    }
+
     @Test fun singleClickWaitsForTheMatchingAuthoritativeSnapshot() {
         client().use { client ->
             val coordinator = ControlCoordinator { 0L }
@@ -65,6 +266,13 @@ class ControlSwitchContinuationTest {
                 await { client.controlReceiverState(ADDRESS) == "idle" }
                 assertNull(peer.receive("control_request", 250))
                 assertNull(coordinator.snapshot().requestId)
+                var reopened = false
+                client.connectControlTransport(ADDRESS, coordinator) {
+                    reopened = true
+                    peer.transport
+                }
+                assertFalse(reopened)
+                assertFalse(peer.closed)
                 assertTrue(client.requestControlWhenReady(coordinator, ADDRESS))
                 assertTrue(peer.receive("control_request", 2_000) != null)
                 assertFalse(client.cancelOpeningControlSwitch())
@@ -119,9 +327,9 @@ class ControlSwitchContinuationTest {
         assertTrue(check())
     }
 
-    private fun client() = BluetoothClient(object : BluetoothClient.Listener {
+    private fun client(receive: (JSONObject) -> Unit = {}) = BluetoothClient(object : BluetoothClient.Listener {
         override fun onStatus(status: String) = Unit
-        override fun onMessage(message: JSONObject) = Unit
+        override fun onMessage(message: JSONObject) = receive(message)
     })
 
     private class Peer : AutoCloseable {
@@ -130,6 +338,7 @@ class ControlSwitchContinuationTest {
         private val host = server.accept()
         private val input = DataInputStream(host.getInputStream())
         private val output = DataOutputStream(host.getOutputStream())
+        val closed: Boolean get() = phone.isClosed
 
         val transport = object : BluetoothClient.ControlSocket {
             override fun connect() = Unit
@@ -140,6 +349,13 @@ class ControlSwitchContinuationTest {
 
         fun ready() = send("""{"v":2,"type":"ready","session":"$SESSION","computerId":"$ID","displayName":"Desk","controlEpoch":0,"active":false,"admission":"accepting","admissionVersion":1,"profile":{"revision":0,"bindings":{}},"capabilities":{}}""")
         fun snapshot(state: String) = send("""{"v":2,"type":"snapshot","session":"$SESSION","seq":1,"receiverState":"$state","controlEpoch":2,"active":false,"admission":"accepting","admissionVersion":4}""")
+
+        fun deny(code: String?) {
+            val frame = JSONObject().put("v", 2).put("type", "denied")
+            if (code == null) frame.put("code", "unauthorized").put("session", SESSION)
+            else frame.put("code", code)
+            send(frame.toString())
+        }
 
         private fun send(value: String) {
             val bytes = value.toByteArray()

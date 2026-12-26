@@ -36,6 +36,8 @@
     <string name="voice_cleanup">The computer is still releasing voice input. End dictation there first.</string>
     <string name="voice_playback_interrupted">Audio playback was interrupted on the computer. Check the text field for partial dictation.</string>
     <string name="voice_unavailable">Check the phone receiver and voice input settings on the computer.</string>
+    <string name="voice_previous_unconfirmed">The previous dictation is unconfirmed. Check its original text field on the computer before recording again to avoid duplicate text.</string>
+    <string name="control_voice_previous_unconfirmed">Control did not switch because the previous dictation is unconfirmed. Check its original text field on the computer to avoid duplicate text.</string>
     <string name="profile_changed">Key mappings changed. Syncing again.</string>
     <string name="action_unavailable">This action is unavailable. Check the active window on the computer (%1$s).</string>
     <string name="profile_invalid">Invalid computer key mapping. Sync again.</string>
@@ -191,7 +193,10 @@
     <string name="request_control_switch">Request control</string>
     <string name="end_recording_and_switch">End recording and switch</string>
     <string name="control_connecting_to">Connecting to %1$s. Current control continues.</string>
-    <string name="control_connect_failed">Could not open the control session. Check the receiver and retry.</string>
+    <string name="control_connect_failed">Check the PC receiver and retry.</string>
+    <string name="control_authorization_required">Approve or resume on the PC. Retry.</string>
+    <string name="control_capacity_full">Disconnect another phone and retry.</string>
+    <string name="control_incompatible">Update both apps, then reconnect.</string>
     <string name="control_committing">Switching control…</string>
     <string name="control_waiting_for">Waiting for %1$s · %2$d s. Current control continues.</string>
     <string name="cancel_control_request">Cancel request</string>

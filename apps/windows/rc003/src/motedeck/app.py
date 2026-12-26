@@ -343,7 +343,7 @@ class RC003App(
             logger=self._logger, trace=self._diagnostic_trace,
             services=voice_shortcut_session.ShortcutServices(
                 configured_backend=lambda: _VOICE_HOTKEY_BACKEND_MARKED,
-                resume_tracking=lambda: self._resume_degraded_voice_key_physicalizer_recovery(),
+                resume_tracking=self._on_voice_shortcut_released,
                 set_result=lambda *args, **kw: self._set_runtime_voice_result(*args, **kw),
                 current_state=self._current_voice_runtime_state,
                 request_cleanup=lambda: self._supervisor.request_reconnect(),
@@ -351,6 +351,7 @@ class RC003App(
             ),
         )
         self._voice_shortcut.gesture_diag = self._voice_gesture_diag
+        self._voice_cleanup_release_pending = False
         self._wetype_auto = None
         self._voice_cache_preferences, self._voice_cache_retention_minutes = voice_continuation_settings.for_service(
             self._config_root, "wetype", self._logger)

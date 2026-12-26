@@ -281,6 +281,8 @@ class PhoneHost:
     def _clear_invite(self):
         self._invitation = 0
         self._deadline = 0.
+        if self._devices is not None:
+            self._devices.clear_pending()
         self._seen.clear()
 
     def status(self) -> HostStatus:

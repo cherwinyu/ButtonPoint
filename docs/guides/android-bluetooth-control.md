@@ -6,10 +6,21 @@ ButtonPoint keeps the phone receiver in Windows Settings. A paired Android phone
 
 1. Pair Android and Windows in their system Bluetooth settings. Install the ButtonPoint Mobile debug build on a compatible phone. Allow Bluetooth connections when the application requests Nearby devices permission. Everyday control uses Bluetooth; USB and ADB are only for development acceptance testing.
 2. In Windows, open **ButtonPoint → Settings → Phone Bluetooth → Manage** and select **Enable phone Bluetooth reception**. Wait for the Bluetooth-service-ready status, then select **Invite a system-Bluetooth-paired phone**. Invitations expire after 60 seconds.
-3. Open the **Devices** tab at the top of the phone, add the paired computer, and select it to request control. On the first attempt, Windows records the phone as awaiting authorization. Return to the computer's management window, select that row, and select **Authorize selected**. Check that the Bluetooth address in the confirmation matches the phone before confirming.
+3. Open **Devices** on the phone, add the paired computer and request control during the invitation. The first connection ends without control. In the PC management window, find the phone awaiting authorization, select **Authorize selected** and check that the Bluetooth address matches before confirming. If no row appears, start a fresh invitation and retry from the phone.
 4. Request control of the authorized computer again. Once the header identifies it as the active computer, type `TEST` in an ordinary text editor on the computer and keep it focused. Tap **Enter** on the phone's home screen; the caret should move to line 2, column 1, with exactly one newline.
 
+### If a control connection fails
+
+| Phone notice | What to do |
+|---|---|
+| Approve or resume on the PC. Retry. | Check the phone on the PC. Approve a new phone during an invitation or resume a paused phone, then reconnect. The notice alone does not confirm a pending request. |
+| Disconnect another phone and retry. | The receiver has reached its connection limit. Disconnect an unused phone from this PC. |
+| Update both apps, then reconnect. | The apps use incompatible control versions. Update ButtonPoint on both the PC and the phone. |
+| Check the PC receiver and retry. | Check Bluetooth and the receiver. A timeout or an incomplete reply can leave the phone without a specific reason. |
+
 ## Everyday operations
+
+In a short landscape window, the connection status, page tabs and voice controls sit on the left. The selected page opens on the right. On the D-pad page, scroll down for the app switcher, Esc and Backspace if the shortcuts do not all fit. At large text sizes the app switcher and Backspace can appear as icons with spoken labels.
 
 | Operation | Expected behavior |
 |---|---|
@@ -38,7 +49,7 @@ External WeType output completion is still unverified. When the active recording
 ## Disconnection and recovery
 
 - The Devices page can save up to eight computers. A/B/C bookmarks from older versions are imported into the list. The header shows the computer receiving input. Opening another computer's settings keeps the current controller active.
-- If the phone reports that the computer has not permitted the connection, check authorization in the computer's management page. **Pause** temporarily blocks that phone; after **Resume**, reconnect manually. After **Revoke**, invitation, verification, and approval must be repeated.
+- If the phone reports that the computer has not permitted the connection, check authorization in the computer's management page. **Pause** and **Revoke** immediately disconnect that phone. After **Resume**, reconnect manually. After **Revoke**, repeat invitation, verification and approval before reconnecting.
 - If the phone reports that the window list could not be opened, release the Win and Tab keys on the computer keyboard and retry on a normal unlocked Windows desktop. If it still cannot open, switch windows manually on the computer.
 - Windows receivers from 0.5.4 through 0.5.10 used the taskbar button. When paired with an older APK, the phone may show the older prompt to check taskbar settings or error code `task_view_unavailable`.
 - If the phone reports a connection failure, confirm Bluetooth is on at both ends and the target is still in the system paired list, then check whether Windows reception is enabled and the service is ready. Turning off computer reception and link drops can both show `read_or_connect_failed`.

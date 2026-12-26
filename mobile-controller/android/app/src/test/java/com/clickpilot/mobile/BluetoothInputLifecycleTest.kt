@@ -424,6 +424,18 @@ class BluetoothInputLifecycleTest {
         assertNull(client.pendingVoiceRequest())
     }
 
+    @Test fun legacyVoiceRejectionPromptsCheckingOriginalFieldWithoutOpeningMicrophone() {
+        val capture = controlledCapture(AtomicLong(0)) { error("The rejected request must not open the microphone") }
+        val activity = voiceActivity(capture)
+        val request = beginActivityVoice(activity)
+        reply("voice_error", request, code = "voice_barrier_unconfirmed")
+        await("activity voice rejection") { incoming.any { it.optString("type") == "voice_error" } }
+        activity.onMessage(incoming.last { it.optString("type") == "voice_error" })
+        assertNull(client.pendingVoiceRequest())
+        assertFalse(capture.isBusy())
+        assertEquals(activity.getString(R.string.voice_previous_unconfirmed), callActivity(activity, "connectionNotice"))
+    }
+
     private fun awaitWithoutUi(condition: () -> Boolean) {
         val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
         while (!condition()) {

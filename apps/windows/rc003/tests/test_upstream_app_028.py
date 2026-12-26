@@ -149,6 +149,9 @@ class VoiceMappingProductBoundaryTests(_AppWiringTestCase):
         self.app._reload_settings_if_changed()
 
     def test_mic_normal_mapping_dispatches_once_and_rejects_unsolicited_voice(self):
+        # This is a tap. A busy runner can otherwise spend the entire repeat
+        # delay processing the two intervening control events.
+        repeats = self._use_recorded_repeat_timers()
         self.app._bindings["bindings"]["mic"] = key_mapping.ButtonAction(
             key_mapping.ActionKind.ARROW_UP
         ).to_dict()
@@ -168,6 +171,9 @@ class VoiceMappingProductBoundaryTests(_AppWiringTestCase):
             self.app._on_control_event(MicButtonPressed())
             self.app._on_control_event(AudioStarted(session_id=1))
             self.app._on_button_event("mic", False, event_source="hid_tap")
+            # A pending repeat must not produce another key after release.
+            for repeat in tuple(repeats):
+                repeat.fire()
 
         # The ordinary mapping delivers one click for the physical press and
         # never opens the voice session, so the voice hotkey is never injected -

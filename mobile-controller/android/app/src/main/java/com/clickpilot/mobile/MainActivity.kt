@@ -21,6 +21,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
@@ -65,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
 import com.clickpilot.mobile.control.ComputerStore
 import com.clickpilot.mobile.control.ControlCoordinator
 import com.clickpilot.mobile.control.ControlEntry
@@ -99,11 +102,46 @@ internal data class RemoteProfile(
 }
 
 private val taskViewErrors = setOf("task_view_open_failed", "task_view_unavailable")
+private const val VOICE_BARRIER_UNCONFIRMED = "voice_barrier_unconfirmed"
 
 internal fun receiverErrorResource(code: String): Int =
     if (code in taskViewErrors) R.string.task_view_error else R.string.receiver_error
 
+internal fun controlConnectionErrorResource(code: String): Int = when (code) {
+    "unauthorized" -> R.string.control_authorization_required
+    "capacity_exceeded" -> R.string.control_capacity_full
+    "capability_insufficient" -> R.string.control_incompatible
+    else -> R.string.control_connect_failed
+}
+
+internal fun voiceErrorResource(code: String): Int = when (code) {
+    "voice_busy" -> R.string.voice_busy
+    "voice_route_unavailable" -> R.string.voice_route
+    "voice_focus_changed" -> R.string.voice_focus
+    "voice_profile_unavailable" -> R.string.voice_profile
+    "voice_cancelled" -> R.string.voice_cancel_done
+    "voice_request_limit" -> R.string.voice_request_limit
+    "voice_limit" -> R.string.voice_limit
+    "voice_cleanup_unconfirmed" -> R.string.voice_cleanup
+    VOICE_BARRIER_UNCONFIRMED -> R.string.voice_previous_unconfirmed
+    "voice_playback_gap", "voice_playback_backlog", "voice_backpressure",
+    "voice_drain_timeout" -> R.string.voice_playback_interrupted
+    else -> R.string.voice_unavailable
+}
+
+internal fun controlSwitchErrorResource(snapshot: ControlCoordinator.Snapshot?): Int? =
+    if (snapshot?.phase == ControlCoordinator.Phase.FAILED && snapshot.code == VOICE_BARRIER_UNCONFIRMED) {
+        R.string.control_voice_previous_unconfirmed
+    } else null
+
+// A configuration change recreates the screen and replays the idle service status.
+// Keep only a local message ID for the last failed attempt, never a session or peer text.
+internal class ControlRetryNotice : ViewModel() {
+    var resource by mutableStateOf<Int?>(null)
+}
+
 class MainActivity : ComponentActivity(), BluetoothClient.Listener {
+    private val retryNotice by viewModels<ControlRetryNotice>()
     private lateinit var client: BluetoothClient
     private var service by mutableStateOf<RemoteSessionService?>(null)
     private var bound = false
@@ -284,6 +322,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
 
     private fun connectLegacy(computer: ComputerStore.Computer) {
         if (!foreground || controlView?.active != null) return
+        retryNotice.resource = null
         if (!hasBluetoothPermission()) { askBluetooth(); return }
         refreshBonded()
         val device = bonded.firstOrNull { it.address.equals(computer.address, ignoreCase = true) }
@@ -307,6 +346,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     private fun viewComputer(address: String?) {
+        if (viewedAddress != address) retryNotice.resource = null
         viewedAddress = address
         preferences.edit { putString("viewed_computer_address", address) }
         if (address != null) service?.coordinator?.view(address)
@@ -352,6 +392,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     private fun retireSavedComputer(address: String, reason: String) {
+        retryNotice.resource = null
         val connected = service ?: return
         val computer = ComputerStore.computerId(address)
         if (computer != null && computer == activeComputerId) {
@@ -398,6 +439,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         client.voiceCancel(request)
     }
     override fun onStatus(status: String) {
+        if (status != "disconnected") retryNotice.resource = null
         connectionPhase = when (status) {
             "ready" -> if (client.isReady()) ConnectionPhase.READY else ConnectionPhase.DISCONNECTED
             "connecting", "reconnecting" -> ConnectionPhase.CONNECTING
@@ -431,9 +473,12 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
             "control_state" -> refreshControlState()
             "control_connect_failed" -> {
                 refreshControlState()
-                status = getString(R.string.control_connect_failed)
+                val failure = controlConnectionErrorResource(message.optString("code"))
+                retryNotice.resource = failure.takeIf { !ready && controlView?.active == null }
+                status = if (retryNotice.resource == null) getString(failure) else ""
             }
             "ready" -> {
+                retryNotice.resource = null
                 ready = foreground && client.isReady()
                 refreshControlState()
                 status = ""
@@ -461,7 +506,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                 val release = releasedAtNanos
                 voice = if (release == null) VoiceState.STARTING else VoiceState.STOPPING
                 val fixed = fixedQaRequest == request
-                val captureTiming = fixedQaTiming.takeIf { request != null && client.isStreamingVoice(request) }
+                val captureTiming = fixedQaTiming.takeIf { client.isStreamingVoice(request) }
                 if (fixed) android.util.Log.i("ButtonPointRealtimeQA", "ready_ns=" + System.nanoTime())
                 val accepted = VoiceHostReceipts.onReady(
                     message, client, capture, request, foreground, ready, true,
@@ -517,19 +562,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                             voiceReachedLimit -> R.string.voice_limit
                             else -> R.string.voice_done
                         })
-                    } else when (message.optString("code")) {
-                        "voice_busy" -> getString(R.string.voice_busy)
-                        "voice_route_unavailable" -> getString(R.string.voice_route)
-                        "voice_focus_changed" -> getString(R.string.voice_focus)
-                        "voice_profile_unavailable" -> getString(R.string.voice_profile)
-                        "voice_cancelled" -> getString(R.string.voice_cancel_done)
-                        "voice_request_limit" -> getString(R.string.voice_request_limit)
-                        "voice_limit" -> getString(R.string.voice_limit)
-                        "voice_cleanup_unconfirmed" -> getString(R.string.voice_cleanup)
-                        "voice_playback_gap", "voice_playback_backlog", "voice_backpressure",
-                        "voice_drain_timeout" -> getString(R.string.voice_playback_interrupted)
-                        else -> getString(R.string.voice_unavailable)
-                    }
+                    } else getString(voiceErrorResource(message.optString("code")))
                 }
             }
             "error" -> {
@@ -677,22 +710,10 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
             modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         ) {
             val compact = maxHeight < 500.dp
-            Scaffold(
-                topBar = {
-                    Column {
-                        ConnectionHeader(compact)
-                        RemoteNavigation(visiblePage, ::selectPage)
-                    }
-                },
-                bottomBar = {
-                    Column {
-                        if (visiblePage == 0 || visiblePage == 1) PointerKeys()
-                        GlobalControls(compact, visiblePage)
-                    }
-                },
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding).skinBackground(pageImage), contentAlignment = Alignment.TopCenter) {
+            val split = compact && maxWidth > maxHeight && maxWidth >= 480.dp
+            val pointerPage = visiblePage == 0 || visiblePage == 1
+            val workspace: @Composable (Modifier) -> Unit = { area ->
+                Box(area.skinBackground(pageImage), contentAlignment = Alignment.TopCenter) {
                     BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxSize()) {
                         val margin = if (maxWidth < 340.dp) 12.dp else 16.dp
                         val content = Modifier.fillMaxSize().padding(horizontal = margin)
@@ -702,8 +723,9 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                                     viewportHeight = maxHeight,
                                     minimumSurface = if (visiblePage == 0 || compact) 176.dp else 216.dp,
                                     horizontalPadding = margin,
+                                    surfaceFirst = split,
                                     modifier = Modifier.fillMaxSize(),
-                                    shortcuts = if (visiblePage == 0) { { HomeShortcuts() } } else null,
+                                    shortcuts = if (visiblePage == 0) { { HomeShortcuts(split) } } else null,
                                     surface = { controlArea ->
                                         if (visiblePage == 0) {
                                             DirectionPad(ready, client, { sendKey(it) }, controlArea)
@@ -749,6 +771,41 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                         }
                     }
                 }
+            }
+            if (split) {
+                // Stacked bars can consume the entire height at large font scales.
+                // Reserve room for the pointer even when a connection notice wraps.
+                val panelWidth = (maxWidth / 2).coerceAtLeast(320.dp).coerceAtMost(maxWidth - 240.dp)
+                Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))) {
+                    Column(Modifier.width(panelWidth).fillMaxHeight()) {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                            ConnectionHeader(compact = false, sidePanel = true)
+                        }
+                        RemoteNavigation(visiblePage, ::selectPage)
+                        GlobalControls(compact, visiblePage, narrowPanel = panelWidth < 300.dp)
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        workspace(Modifier.weight(1f).fillMaxWidth())
+                        if (pointerPage) PointerKeys(sidePanel = true)
+                    }
+                }
+            } else {
+                Scaffold(
+                    topBar = {
+                        Column {
+                            ConnectionHeader(compact)
+                            RemoteNavigation(visiblePage, ::selectPage)
+                        }
+                    },
+                    bottomBar = {
+                        Column {
+                            if (pointerPage) PointerKeys()
+                            GlobalControls(compact, visiblePage)
+                        }
+                    },
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                ) { padding -> workspace(Modifier.fillMaxSize().padding(padding)) }
             }
             IncomingControlConfirmation(
                 Modifier.align(Alignment.TopCenter)
@@ -906,9 +963,10 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     @Composable
-    private fun HomeShortcuts() {
+    private fun HomeShortcuts(sidePanel: Boolean) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val switchApp = stringResource(R.string.action_window_switch_app)
+            val useIcons = sidePanel && maxWidth < 380.dp && LocalDensity.current.fontScale >= 1.3f
             val wrapSwitchApp = maxWidth < 400.dp && LocalDensity.current.fontScale >= 1.8f
             Row(
                 Modifier.fillMaxWidth().height(IntrinsicSize.Min),
@@ -918,6 +976,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                     switchApp, RemoteIcon.SwitchApp, ready,
                     { sendKey("window.switch_app", requireLiteral = true) }, Modifier.weight(1f).fillMaxHeight(),
                     displayLabel = if (wrapSwitchApp) stringResource(R.string.shortcut_switch_app_multiline) else switchApp,
+                    iconOnly = useIcons,
                 )
                 RemoteShortcut(
                     stringResource(R.string.action_keyboard_escape), null, ready,
@@ -926,18 +985,22 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                 RemoteShortcut(
                     stringResource(R.string.shortcut_backspace), RemoteIcon.Backspace, ready,
                     { sendKey("keyboard.backspace", requireLiteral = true) }, Modifier.weight(1f).fillMaxHeight(),
+                    iconOnly = useIcons,
                 )
             }
         }
     }
 
     @Composable
-    private fun PointerKeys() {
+    private fun PointerKeys(sidePanel: Boolean = false) {
         Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
             BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
                 val margin = if (maxWidth < 340.dp) 12.dp else 16.dp
+                val smallKeys = sidePanel && maxWidth < 380.dp && LocalDensity.current.fontScale >= 1.3f
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = margin).padding(bottom = 10.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = margin)
+                        .padding(bottom = if (sidePanel) 6.dp else 10.dp)
+                        .then(if (sidePanel) Modifier.height(IntrinsicSize.Min) else Modifier),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     listOf(
@@ -945,24 +1008,32 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                         "pointer.click.right" to R.string.right_click,
                         "keyboard.enter" to R.string.enter,
                     ).forEach { (id, label) ->
-                        RemoteKey(stringResource(label), ready, { sendKey(id, requireLiteral = true) }, Modifier.weight(1f))
+                        RemoteKey(
+                            stringResource(label), ready, { sendKey(id, requireLiteral = true) },
+                            Modifier.weight(1f).then(if (sidePanel) Modifier.fillMaxHeight() else Modifier),
+                            smallLabel = smallKeys,
+                        )
                     }
                 }
             }
         }
     }
 
-    private fun connectionNotice(): String = when {
-        voiceReachedLimit && (voice == VoiceState.STOPPING || voice == VoiceState.FINISHING) -> getString(R.string.voice_limit)
-        voiceRequest != null -> getString(if (voice == VoiceState.RECORDING) R.string.recording else voice.label)
-        status.isNotBlank() -> status
-        deniedPermission == Manifest.permission.RECORD_AUDIO && ready && voiceCapable -> getString(R.string.mic_permission_denied)
-        deniedPermission == Manifest.permission.BLUETOOTH_CONNECT -> getString(R.string.permission_denied)
-        else -> ""
+    private fun connectionNotice(): String {
+        val retry = retryNotice.resource
+        return when {
+            voiceReachedLimit && (voice == VoiceState.STOPPING || voice == VoiceState.FINISHING) -> getString(R.string.voice_limit)
+            voiceRequest != null -> getString(if (voice == VoiceState.RECORDING) R.string.recording else voice.label)
+            status.isNotBlank() -> status
+            retry != null -> getString(retry)
+            deniedPermission == Manifest.permission.RECORD_AUDIO && ready && voiceCapable -> getString(R.string.mic_permission_denied)
+            deniedPermission == Manifest.permission.BLUETOOTH_CONNECT -> getString(R.string.permission_denied)
+            else -> ""
+        }
     }
 
     @Composable
-    private fun ConnectionHeader(compact: Boolean) {
+    private fun ConnectionHeader(compact: Boolean, sidePanel: Boolean = false) {
         val palette = MaterialTheme.colorScheme
         val largeText = LocalDensity.current.fontScale >= 1.5f
         val connecting = connectionPhase == ConnectionPhase.CONNECTING
@@ -976,6 +1047,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
             ) {
                 BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
                     val margin = if (maxWidth < 340.dp) 12.dp else 16.dp
+                    val narrowPanel = sidePanel && maxWidth < 320.dp
                     Column(
                         Modifier.fillMaxWidth().padding(horizontal = margin, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -989,17 +1061,18 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                                 Modifier.weight(1f).readable(headerImage != null, palette.background),
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
-                                Text(
+                                if (narrowPanel) ComputerListAction(short = true)
+                                else Text(
                                     "ButtonPoint", style = MaterialTheme.typography.titleLarge,
                                     fontSize = if (largeText) 18.sp else 22.sp, fontWeight = FontWeight.Bold,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
-                                if (!largeText) ConnectionLabel(connecting)
+                                if (!largeText && !narrowPanel) ConnectionLabel(connecting)
                             }
                             ConnectionAction(connecting, largeText)
                         }
-                        if (largeText) Box(Modifier.readable(headerImage != null, palette.background)) {
-                            ConnectionLabel(connecting)
+                        if (largeText || narrowPanel) Box(Modifier.readable(headerImage != null, palette.background)) {
+                            ConnectionLabel(connecting, showList = !narrowPanel, shortAction = sidePanel)
                         }
                         if (notice.isNotBlank()) {
                             val caption: @Composable () -> Unit = {
@@ -1009,7 +1082,11 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                                         .semantics { liveRegion = LiveRegionMode.Polite },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (voice == VoiceState.RECORDING) remoteConnectedColor() else palette.onSurfaceVariant,
-                                    maxLines = if (compact) 1 else 2,
+                                    maxLines = when {
+                                        sidePanel -> Int.MAX_VALUE
+                                        compact -> 1
+                                        else -> 2
+                                    },
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -1023,7 +1100,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     @Composable
-    private fun ConnectionLabel(connecting: Boolean) {
+    private fun ConnectionLabel(connecting: Boolean, showList: Boolean = true, shortAction: Boolean = false) {
         val palette = MaterialTheme.colorScheme
         val current = savedComputer(activeComputerId)
         val connection = when {
@@ -1059,9 +1136,17 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                 color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
-            TextButton(onClick = { selectPage(3) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.computer_list))
-            }
+            if (showList) ComputerListAction(shortAction)
+        }
+    }
+
+    @Composable
+    private fun ComputerListAction(short: Boolean) {
+        TextButton(onClick = { selectPage(3) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            val label = stringResource(R.string.computer_list)
+            if (short) {
+                Text(stringResource(R.string.nav_devices), Modifier.clearAndSetSemantics { contentDescription = label })
+            } else Text(label)
         }
     }
 
@@ -1094,6 +1179,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         val connected = service
         controlView = connected?.coordinator?.snapshot()
         openingSwitch = connected?.client?.controlSwitchOpening()
+        if (controlView?.active != null || openingSwitch != null || controlSwitchInProgress()) retryNotice.resource = null
         onlineComputers = if (connected == null) emptyMap() else buildMap {
             computers.forEach { row ->
                 if (connected.client.controlReady(row.address)) {
@@ -1120,6 +1206,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         val target = savedComputer(address) ?: return
         val computer = ComputerStore.computerId(target.address) ?: return
         if (!foreground || activeComputerId == computer || controlSwitchInProgress()) return
+        retryNotice.resource = null
         if (legacyControlInUse()) {
             status = getString(R.string.stop_legacy_before_switch)
             return
@@ -1244,8 +1331,9 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
     }
 
     @Composable
-    private fun GlobalControls(compact: Boolean, visiblePage: Int) {
+    private fun GlobalControls(compact: Boolean, visiblePage: Int, narrowPanel: Boolean = false) {
         val largeText = LocalDensity.current.fontScale >= 1.5f
+        val tight = narrowPanel && largeText
         val canSpeak = ready && voiceCapable
         val recording = voice == VoiceState.RECORDING
         val label = when {
@@ -1320,8 +1408,9 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                         }
                         Text(
                             label, Modifier.readable(voiceImage != null, voiceFill),
-                            fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
+                            fontSize = if (tight) 11.sp else 18.sp, fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            style = if (tight) MaterialTheme.typography.labelSmall else MaterialTheme.typography.titleMedium,
                         )
                     }
                 }
@@ -1347,7 +1436,7 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
                         RemoteGlyph(RemoteIcon.Send, sendInk, 15.dp, dockBackground())
                         Spacer(Modifier.width(5.dp))
                     }
-                    Text(getString(R.string.send), fontSize = 16.sp, textAlign = TextAlign.Center)
+                    Text(getString(R.string.send), fontSize = if (tight) 12.sp else 16.sp, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -1392,7 +1481,10 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
             modifier.background(palette.surface, shape)
                 .skinBackground(artwork, shape)
                 .border(1.dp, palette.outlineVariant, shape)
-                .semantics { contentDescription = getString(R.string.pad_description) }
+                .semantics {
+                    contentDescription = getString(R.string.pad_description)
+                    if (!ready) disabled()
+                }
                 .pointerInput(ready, activeComputerId, page) {
                     if (!ready) return@pointerInput
                     awaitEachGesture {
@@ -1529,9 +1621,11 @@ class MainActivity : ComponentActivity(), BluetoothClient.Listener {
         val opening = savedComputer(openingSwitch)
         val snapshot = controlView
         val target = savedComputer(snapshot?.targetComputerId)
+        val error = controlSwitchErrorResource(snapshot)
         val message = when {
             opening != null -> stringResource(R.string.control_connecting_to, opening.alias)
             snapshot == null || snapshot.phase == ControlCoordinator.Phase.IDLE -> null
+            error != null -> stringResource(error)
             snapshot.phase == ControlCoordinator.Phase.COMMITTING -> stringResource(R.string.control_committing)
             snapshot.phase == ControlCoordinator.Phase.AWAITING && target != null && snapshot.deadlineAt != null -> {
                 val deadline = snapshot.deadlineAt

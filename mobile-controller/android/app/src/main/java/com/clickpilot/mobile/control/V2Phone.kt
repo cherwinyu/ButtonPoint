@@ -282,6 +282,8 @@ class V2Phone(
         private val revocations = mutableMapOf<String, PendingRevocation>()
         private val gate = GenerationGate(MotionQueue<Outgoing>(8)) { identity -> live(identity) }
         @Volatile private var running = true
+        @Volatile internal var denialCode: String? = null
+            private set
         private var inboundSeq = 0L
         @Volatile var connectionId: String = ""
             private set
@@ -388,6 +390,11 @@ class V2Phone(
                         if (token == null) {
                             if (frame.type == "denied") {
                                 frame.handshake()
+                                // Keep only known, validated reasons on this transport generation.
+                                denialCode = when (val code = frame.text("code")) {
+                                    "unauthorized", "capacity_exceeded", "capability_insufficient" -> code
+                                    else -> null
+                                }
                                 return
                             }
                             session.acceptReady(raw, frame, coordinator, hintedAddress, "phone-$generation", generation)

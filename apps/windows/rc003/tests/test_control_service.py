@@ -190,6 +190,96 @@ class OneComputerTwoPhonesTests(unittest.TestCase):
     def _establish_forbidden(self, *args, **kwargs):
         raise AssertionError("production path called establish")
 
+    def test_invalidation_releases_only_revoked_connections_without_a_ping(self):
+        from motedeck.mobile_controller.windows.server import MobileServer
+
+        receiver = MobileServer(None, self.backend, self.grants)
+        receiver._v2 = self.server
+        self.addCleanup(self.server.close)
+        self._ready(self.phone_a)
+        self._ready(self.phone_b)
+        epoch = self._commit(self.phone_a)["controlEpoch"]
+        pending = Peer(self.server, A)
+        self.grants.revoke(A)
+        receiver.invalidate(A)
+        self.assertTrue(self.phone_a.down.closed)
+        self.assertTrue(pending.down.closed)
+        self.assertEqual(self.server.sessions, {self.phone_b.session})
+        self.assertIsNone(self.service.snapshot().active_phone)
+        self.assertFalse(self.service.book.accepts_input(A, C, epoch))
+        self._commit(self.phone_b)
+        self.assertFalse(self.backend.calls)
+
+    def test_delayed_invalidation_preserves_a_newly_approved_session(self):
+        from motedeck.mobile_controller.windows.server import MobileServer
+
+        receiver = MobileServer(None, self.backend, self.grants)
+        receiver._v2 = self.server
+        self.addCleanup(self.server.close)
+        self._ready(self.phone_a)
+        self.grants.approve(A, epoch=3)
+        receiver.invalidate(A)
+        self.assertTrue(self.phone_a.down.closed)
+        fresh = Peer(self.server, A)
+        self._ready(fresh)
+        receiver.invalidate(A)
+        self.assertEqual(fresh.send("ping")[-1]["type"], "pong")
+        self.assertFalse(self.backend.calls)
+
+    def test_a_late_hello_cannot_replace_an_existing_connection(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        self.addCleanup(self.server.close)
+        waiting = Peer(self.server, A)
+        self.now[0] += 9
+        current = Peer(self.server, A)
+        self._ready(current)
+        waiting.up.sendall(encode({
+            "v": 2, "type": "hello", "role": "phone", "proto": 1,
+            "capabilities": dict(HELLO_CAPABILITIES),
+        }))
+        waiting.session.pump()
+        self.assertTrue(waiting.down.closed)
+        self.assertFalse(waiting.drain())
+        self.assertEqual(current.send("ping")[-1]["type"], "pong")
+
+    def test_silent_or_partial_hello_releases_the_reader_and_transport(self):
+        import socket
+
+        self.addCleanup(self.server.close)
+        for prefix in (b"", b"\x00\x00"):
+            with self.subTest(prefix=prefix):
+                client, inbound = socket.socketpair()
+                with client, inbound:
+                    client.settimeout(2)
+                    stream = adapt_stream(inbound)
+                    reading = threading.Event()
+                    recv = stream.recv
+
+                    def read(size):
+                        if not prefix:
+                            reading.set()
+                        data = recv(size)
+                        reading.set()
+                        return data
+
+                    stream.recv = read
+                    session = self.server.open(stream, A)
+                    if prefix:
+                        client.sendall(prefix)
+                    thread = threading.Thread(target=session.run, daemon=True)
+                    thread.start()
+                    try:
+                        self.assertTrue(reading.wait(2))
+                        self.now[0] += 9
+                        thread.join(2)
+                        self.assertFalse(thread.is_alive())
+                        self.assertNotIn(session, self.server.sessions)
+                        self.assertEqual(client.recv(1), b"")
+                    finally:
+                        session.close()
+                        thread.join(2)
+
     def _ready(self, phone):
         frames = phone.hello()
         ready = next(frame for frame in frames if frame["type"] == "ready")
@@ -1055,7 +1145,6 @@ class ReviewBoundaryTests(unittest.TestCase):
                 self.closed = threading.Event()
                 self.recording = False
                 self.capture_started = False
-                self.closed.set()
 
             def end(self, *, cancel):
                 return None
@@ -1066,7 +1155,9 @@ class ReviewBoundaryTests(unittest.TestCase):
 
         service.voice = Dictation()
         phone.send("voice_start", request="rec-3", controlEpoch=commit["controlEpoch"])
+        service.pump_deadlines()
         self.assertTrue(service.book.voice_holds)
+        service._voice_bindings[A].job.closed.set()
         service.pump_deadlines()
         self.assertEqual(service.book.voice_holds, {})
 
@@ -1172,6 +1263,317 @@ class ReviewBoundaryTests(unittest.TestCase):
         service.note_shown(True, again, shown_again.display_generation)
         self.assertEqual(service.snapshot().confirm_code, "double_window_zero")
         self.assertEqual(service.book.requests[again].state.value, "awaiting_confirm")
+
+    def test_shared_flush_cannot_claim_a_terminal_hello(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        service, _grants, _backend, _voice = self._service()
+        hello = {"v": 2, "type": "hello", "role": "phone", "proto": 1,
+                 "capabilities": dict(HELLO_CAPABILITIES)}
+        accepted = service.accept_hello(A, hello)
+        denied = service.accept_hello(D, hello)
+        shared, terminal = [], []
+        accepted.deliver = shared.append
+        denied.deliver = terminal.append
+        service.flush_all()
+        self.assertEqual(Decoder().feed(shared[0])[0]["type"], "ready")
+        self.assertEqual(terminal, [])
+        self.assertNotIn(denied.socket_id, service.links)
+        service.flush_link(denied)
+        self.assertEqual(len(terminal), 1)
+        self.assertEqual(Decoder().feed(terminal[0])[0]["code"], "unauthorized")
+
+    def test_denied_hello_is_sent_once_before_close_even_when_writer_has_not_started(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        for capabilities, reason in ((dict(HELLO_CAPABILITIES), "unauthorized"),
+                                     ({}, "capability_insufficient")):
+            with self.subTest(reason=reason):
+                service, _grants, _backend, _voice = self._service()
+                peer = Peer(ServerV2(service), D)
+                peer.up.sendall(encode({"v": 2, "type": "hello", "role": "phone",
+                                        "proto": 1, "capabilities": capabilities}))
+                # Reproduce a reader that finishes before the writer gets scheduled.
+                peer.session._write_queued = lambda: peer.session._local_stop.wait(2)
+                peer.session.run()
+                self.assertTrue(peer.down.closed)
+                self.assertEqual(peer.drain(), [{"v": 2, "type": "denied", "code": reason}])
+                self.assertIsNone(service.snapshot().active_phone)
+
+    def test_finished_connections_leave_only_live_sessions_on_the_server(self):
+        import gc
+        import weakref
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        service, _, backend, _ = self._service()
+        server = ServerV2(service)
+        live = Peer(server, B)
+        live.hello()
+        retired = []
+        for _ in range(3):
+            denied = Peer(server, D)
+            denied.up.sendall(encode({"v": 2, "type": "hello", "role": "phone",
+                                      "proto": 1, "capabilities": dict(HELLO_CAPABILITIES)}))
+            denied.session.run()
+            self.assertEqual(denied.drain(), [{"v": 2, "type": "denied", "code": "unauthorized"}])
+            eof = Peer(server, A)
+            eof.up.close()
+            eof.session.run()
+            normal = Peer(server, A)
+            normal.hello()
+            normal.session.close()
+            normal.session.close()
+            retired.extend(weakref.ref(p.session) for p in (denied, eof, normal))
+            del denied, eof, normal
+        service.pump_deadlines()
+        gc.collect()
+        self.assertEqual(sum(ref() is not None for ref in retired), 0)
+        self.assertEqual(list(server.sessions), [live.session])
+        self.assertFalse(live.down.closed)
+        self.assertEqual(backend.calls, [])
+        server.close()
+        self.assertTrue(live.down.closed)
+        self.assertFalse(server.sessions)
+
+    def test_listener_backs_off_on_transport_errors_but_not_normal_accept_timeouts(self):
+        from unittest.mock import Mock, patch
+
+        service, *_ = self._service()
+        server = ServerV2(service)
+        server._listener = Mock()
+        server._listener.accept.side_effect = [TimeoutError(), OSError("radio unavailable")]
+        with patch.object(server._stop, "wait") as wait:
+            server._accept_one()
+            wait.assert_not_called()
+            server._accept_one()
+            wait.assert_called_once_with(0.1)
+
+    def test_idle_listener_releases_the_last_session_without_another_accept_or_sweep(self):
+        import gc
+        import queue
+        import socket
+        import weakref
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        class Listener:
+            def __init__(self):
+                self.pending = queue.Queue()
+                self.accepts = 0
+
+            def listen(self):
+                pass
+
+            def accept(self):
+                self.accepts += 1
+                pair = self.pending.get()
+                if pair is None:
+                    raise OSError("listener closed")
+                return pair
+
+            def close(self):
+                self.pending.put(None)
+
+        service, _, backend, _ = self._service()
+        listener = Listener()
+        server = ServerV2(service)
+        original = server.open
+        refs = []
+
+        def track(stream, phone):
+            session = original(stream, phone)
+            refs.append((weakref.ref(session), weakref.ref(stream), weakref.ref(stream.conn)))
+            return session
+
+        server.open = track
+        server.start(listener)
+        try:
+            for phone, expected in ((D, "denied"), (A, "ready")):
+                with self.subTest(expected=expected):
+                    client, remote = socket.socketpair()
+                    listener.pending.put((remote, phone))
+                    del remote
+                    with client:
+                        client.settimeout(3)
+                        client.sendall(encode({"v": 2, "type": "hello", "role": "phone",
+                                               "proto": 1, "capabilities": dict(HELLO_CAPABILITIES)}))
+                        decoder = Decoder()
+                        frames = []
+                        while not frames:
+                            data = client.recv(8192)
+                            self.assertTrue(data)
+                            frames = decoder.feed(data)
+                        self.assertEqual(frames[0]["type"], expected)
+                    self._wait_until(lambda: listener.accepts > len(refs) and not server.sessions and not any(
+                        thread.name == f"buttonpoint-v2-{phone}" for thread in threading.enumerate()
+                    ))
+                    gc.collect()
+                    self.assertTrue(server._thread.is_alive())
+                    self.assertTrue(all(ref() is None for ref in refs[-1]))
+                    self.assertFalse(service.links)
+                    self.assertFalse(backend.calls)
+        finally:
+            server.close()
+            server._thread.join(3)
+        self.assertFalse(server._thread.is_alive())
+
+    def test_full_outbound_queue_disconnects_the_owner_and_releases_its_slot(self):
+        from motedeck.mobile_controller.windows.control_service import QUEUE_LIMIT
+
+        service, _, backend, _ = self._service()
+        server = ServerV2(service)
+        peer = Peer(server, A)
+        peer.hello()
+        request = rid()
+        frames = peer.send("control_request", requestId=request, receiverState="idle",
+                           controlEpoch=0, admissionVersion=1)
+        epoch = next(f["controlEpoch"] for f in frames if f["type"] == "control_commit")
+        peer.send("control_ready", requestId=request, controlEpoch=epoch)
+        self.assertEqual(service.snapshot().active_phone, A)
+        standby = Peer(server, B)
+        standby.hello()
+        service.flush_all()
+        peer.drain()
+        # Simulate a writer that cannot drain while the reader still gets pings.
+        peer.session.link.writer_active = True
+        for _ in range(QUEUE_LIMIT):
+            peer.send("ping")
+        self.assertEqual(len(peer.session.link.outbound), QUEUE_LIMIT)
+        self.assertEqual(service.snapshot().active_phone, A)
+        peer.send("ping")
+        self.assertTrue(peer.down.closed)
+        self.assertNotIn(peer.session, server.sessions)
+        self.assertNotIn(peer.session.link.socket_id, service.links)
+        self.assertIsNone(service.snapshot().active_phone)
+        self.assertFalse(service.book.accepts_input(A, C, epoch))
+        self.assertEqual(standby.send("ping")[-1]["type"], "pong")
+        self.assertFalse(backend.calls)
+        server.close()
+
+    def test_snapshot_overflow_does_not_fill_a_second_queue_with_duplicate_state(self):
+        from motedeck.mobile_controller.windows.control_service import QUEUE_LIMIT
+
+        service, _, backend, _ = self._service()
+        server = ServerV2(service)
+        stalled, other = Peer(server, A), Peer(server, B)
+        stalled.hello()
+        other.hello()
+        service.flush_all()
+        for peer, count in ((stalled, QUEUE_LIMIT), (other, QUEUE_LIMIT - 1)):
+            peer.drain()
+            peer.session.link.writer_active = True
+            for _ in range(count):
+                peer.send("ping")
+        service.set_admission("paused")
+        self.assertTrue(stalled.down.closed)
+        self.assertFalse(other.down.closed)
+        other.session.link.writer_active = False
+        service.flush_all()
+        updates = [frame for frame in other.drain() if frame["type"] == "snapshot"]
+        self.assertEqual([frame["admission"] for frame in updates], ["paused"])
+        self.assertFalse(backend.calls)
+        server.close()
+
+    def test_replaced_handshake_cannot_deliver_ready_to_the_retired_socket(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        service, _, backend, _ = self._service()
+        server = ServerV2(service)
+        old = Peer(server, A)
+        replacement = Peer(server, A)
+        accept = service.accept_hello
+
+        def replace_during_hello(*args):
+            link = accept(*args)
+            service.accept_hello = accept
+            replacement.hello()
+            return link
+
+        service.accept_hello = replace_during_hello
+        old.up.sendall(encode({"v": 2, "type": "hello", "role": "phone",
+                               "proto": 1, "capabilities": dict(HELLO_CAPABILITIES)}))
+        old.session.pump()
+        self.assertTrue(old.down.closed)
+        self.assertFalse(old.drain())
+        self.assertEqual(replacement.send("ping")[-1]["type"], "pong")
+        self.assertFalse(backend.calls)
+        server.close()
+
+    def test_service_close_retires_a_pumped_session_without_another_read(self):
+        service, _, _, _ = self._service()
+        server = ServerV2(service)
+        peer = Peer(server, A)
+        peer.hello()
+        service.close_link(peer.session.link)
+        self.assertTrue(peer.down.closed)
+        self.assertFalse(server.sessions)
+
+    def test_shutdown_releases_late_accept_and_inflight_handshake(self):
+        service, _, _, _ = self._service()
+        server = ServerV2(service)
+        peer = Peer(server, A)
+        accept = service.accept_hello
+
+        def shutdown_during_hello(*args):
+            link = accept(*args)
+            server.close()
+            return link
+
+        service.accept_hello = shutdown_during_hello
+        peer.up.sendall(encode({"v": 2, "type": "hello", "role": "phone", "proto": 1,
+                                "capabilities": {"multi_online": True, "control_handoff": True,
+                                                 "control_epoch": True}}))
+        peer.session.pump()
+        self.assertTrue(peer.down.closed)
+        self.assertTrue(peer.session.link.closed)
+        late = Peer(server, B)
+        self.assertTrue(late.down.closed)
+        self.assertFalse(server.sessions)
+
+    def test_shutdown_during_denied_hello_does_not_write_to_the_closed_stream(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        service, _, backend, _ = self._service()
+        server = ServerV2(service)
+        peer = Peer(server, D)
+        accept = service.accept_hello
+
+        def shutdown_during_denial(*args):
+            link = accept(*args)
+            self.assertTrue(link.closed)
+            server.close()
+            return link
+
+        service.accept_hello = shutdown_during_denial
+        peer.up.sendall(encode({"v": 2, "type": "hello", "role": "phone",
+                                "proto": 1, "capabilities": dict(HELLO_CAPABILITIES)}))
+        peer.session.pump()
+        self.assertTrue(peer.down.closed)
+        self.assertEqual(peer.drain(), [])
+        self.assertFalse(server.sessions)
+        self.assertFalse(service.links)
+        self.assertEqual(backend.calls, [])
+
+    def test_hello_returned_by_a_read_after_shutdown_cannot_replace_an_existing_link(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        service, _, backend, _ = self._service()
+        old = ServerV2(service)
+        late = Peer(old, A)
+        current = Peer(ServerV2(service), A)
+        current.hello()
+
+        def read_during_shutdown(size):
+            old.close()
+            return encode({"v": 2, "type": "hello", "role": "phone",
+                           "proto": 1, "capabilities": dict(HELLO_CAPABILITIES)})
+
+        late.stream.recv = read_during_shutdown
+        late.session.pump()
+        self.assertTrue(late.down.closed)
+        self.assertFalse(current.down.closed)
+        self.assertFalse(current.session.link.closed)
+        self.assertEqual(backend.calls, [])
+        current.session.close()
 
     def test_session_run_expires_a_silent_lease_and_keeps_write_order(self):
         service, _grants, _backend, _voice = self._service()
@@ -1406,18 +1808,83 @@ class ReviewBoundaryTests(unittest.TestCase):
         service.local_decision(request, "accept")
         self.assertFalse(job.cancelled)
 
+    def test_v1_prepare_failure_allows_retry_but_started_capture_survives_cleanup_retry(self):
+        from motedeck.mobile_controller.windows.voice import VoiceError
+
+        class Session:
+            def __init__(self, fail_prepare):
+                self.fail_prepare = fail_prepare
+                self.retried = False
+
+            def prepare(self):
+                if self.fail_prepare:
+                    raise VoiceError("voice_route_unavailable")
+
+            def check(self):
+                pass
+
+            def close(self):
+                if not self.fail_prepare and not self.retried:
+                    self.retried = True
+                    raise OSError("retry cleanup")
+
+        grants = Grants()
+        grants.approve(A)
+        routes = iter([Session(True), Session(False)])
+        root = self.enterContext(tempfile.TemporaryDirectory())
+        voice = PhoneDictation(root, session_factory=lambda *_: next(routes))
+        service = ControlService(grants, Backend(), C, voice=voice)
+        service.attach_v1(A)
+        failed = voice.begin(f"{A}:control", "current", lambda: True)
+        self.assertIsNone(service.note_v1_capture(A, failed))
+        self.assertTrue(failed.closed.wait(2))
+        self.assertEqual(failed.events.get(timeout=2), ("voice_error", "voice_route_unavailable"))
+        self._wait_until(lambda: not service.book._open_holds(A))
+        self.assertIsNone(service.allow_v1_execute(A, "voice_start"))
+
+        job = voice.begin(f"{A}:control", "current", lambda: True)
+        self.addCleanup(job.end, cancel=True)
+        self.assertIsNone(service.note_v1_capture(A, job))
+        self.assertEqual(job.events.get(timeout=2), ("voice_ready", None))
+        self._arm_ime(service)
+        binding = service._voice_bindings[A]
+        hold = service.book.voice_holds[binding.recording_id]
+        job.end(cancel=True)
+        self.assertEqual(job.events.get(timeout=2), ("voice_error", "voice_cleanup_unconfirmed"))
+        job.retry.set()
+        self.assertTrue(job.closed.wait(2))
+        self.assertFalse(job.cleanup_pending)
+        self.assertTrue(job.events.empty())
+        self._wait_until(lambda: hold.local_settled)
+        self.assertFalse(hold.ime_settled)
+        self.assertEqual(service.allow_v1_execute(A, "voice_start"), "voice_barrier_unconfirmed")
+        self.assertTrue(service.confirm_external_ime(
+            A, binding.recording_id, binding.epoch, binding.connection_id, observed_editor=HOST_EDITOR,
+        ))
+        self.assertIsNone(service.allow_v1_execute(A, "voice_start"))
+
     def test_v1_cleanup_lets_the_new_phone_commit(self):
+        for started in (False, True):
+            with self.subTest(started=started):
+                self._check_v1_cleanup_handoff(started)
+
+    def _check_v1_cleanup_handoff(self, started):
         now = [3_000.0]
         grants = Grants()
         grants.approve(A)
         grants.approve(B)
         backend = Backend()
         hold = threading.Event()
+        preparing = threading.Event()
+        self.addCleanup(hold.set)
         seen = []
 
         class SessionDouble:
             def prepare(self):
                 seen.append("prepare")
+                preparing.set()
+                if not started:
+                    hold.wait(2)
 
             def check(self):
                 return None
@@ -1435,8 +1902,10 @@ class ReviewBoundaryTests(unittest.TestCase):
         service.attach_v1(A)
         job = voice.begin(f"{A}:control", "general", lambda: True)
         self.assertIsNone(service.note_v1_capture(A, job))
-        self._wait_until(lambda: getattr(job, "capture_started", False))
-        self._arm_ime(service)
+        self.assertTrue(preparing.wait(2))
+        if started:
+            self._wait_until(lambda: job.capture_started)
+            self._arm_ime(service)
         server = ServerV2(service, clock=lambda: now[0])
         phone_b = Peer(server, B)
         phone_b.hello()
@@ -1452,12 +1921,16 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertNotEqual(service.book.requests[request].state.value, "committed")
         hold.set()
         self.assertTrue(job.closed.wait(2))
-        self._wait_until(lambda: service.book.voice_holds and next(iter(service.book.voice_holds.values())).local_settled)
-        self.assertNotEqual(service.book.requests[request].state.value, "committed")
-        recording_id, item = next(iter(service.book.voice_holds.items()))
-        self.assertTrue(service.confirm_external_ime(
-            A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
-        ))
+        self.assertEqual(job.capture_started, started)
+        if started:
+            recording_id, item = next(iter(service.book.voice_holds.items()))
+            self._wait_until(lambda: item.local_settled)
+            self.assertEqual(service.book.requests[request].state.value, "awaiting_barrier")
+            self.assertTrue(service.confirm_external_ime(
+                A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+            ))
+        else:
+            self._wait_until(lambda: not service.book._open_holds(A))
         self._wait_until(lambda: service.book.requests[request].state.value in {"committing", "committed"})
         commit = phone_b.send("ping")
         ready = next(frame for frame in commit if frame["type"] == "control_commit")
@@ -1588,6 +2061,58 @@ class ReviewBoundaryTests(unittest.TestCase):
         ))
         self.assertEqual(service.book.computers[C].active_peer, B)
 
+    def test_streaming_prepare_failure_can_retry_but_an_attempted_start_needs_confirmation(self):
+        import os
+        from unittest.mock import patch
+        from motedeck.mobile_controller.windows.voice import VoiceError
+
+        self.enterContext(patch.dict(os.environ, CLICKPILOT_REALTIME_DICTATION_QA="1"))
+
+        class ReadyVoice(PhoneDictation):
+            @property
+            def available(self):
+                return True
+
+        routes = []
+
+        class Route:
+            def prepare(self):
+                if len(routes) == 1:
+                    raise VoiceError("voice_route_unavailable")
+
+            def start_stream(self):
+                # The provider may have seen the key press before it failed.
+                raise VoiceError("voice_route_unavailable")
+
+            def close(self):
+                pass
+
+        def factory(*_args):
+            routes.append(Route())
+            return routes[-1]
+
+        grants = Grants()
+        grants.approve(A)
+        voice = ReadyVoice(self.enterContext(tempfile.TemporaryDirectory()), session_factory=factory)
+        service = ControlService(grants, Backend(), C, clock=lambda: 8400., voice=voice)
+        phone = Peer(ServerV2(service, clock=lambda: 8400.), A)
+        phone.hello()
+        opened = phone.send("control_request", requestId=rid(), receiverState="idle",
+                            controlEpoch=0, admissionVersion=1)
+        commit = next(frame for frame in opened if frame["type"] == "control_commit")
+        epoch = commit["controlEpoch"]
+        phone.send("control_ready", requestId=commit["requestId"], controlEpoch=epoch)
+        for request, attempted in (("rec-prepare", False), ("rec-start", True)):
+            frames = phone.send("voice_start", request=request, mode="streaming_v2", controlEpoch=epoch)
+            self.assertTrue(voice._job.closed.wait(2))
+            service.pump_deadlines()
+            frames += phone.drain()
+            self.assertEqual([(f["type"], f.get("request"), f.get("code")) for f in frames
+                              if f["type"].startswith("voice")],
+                             [("voice_error", request, "voice_route_unavailable")])
+            self.assertEqual(bool(service.book._open_holds(A)), attempted)
+        self.assertEqual(len(routes), 2)
+
     def test_streaming_v2_ready_writes_one_frame_and_cancel_cleans_up(self):
         import base64
         import os
@@ -1689,11 +2214,24 @@ class ReviewBoundaryTests(unittest.TestCase):
                 controlEpoch=commit["controlEpoch"],
             )
             self._pump(service, phone, "voice_ready")
+            self._arm_ime(service)
+            cancelled = service._voice_bindings[A]
             phone.send("voice_cancel", request="rec-cancel", controlEpoch=commit["controlEpoch"])
             self._pump(service, phone, "voice_done")
             self.assertTrue(voice._job.closed.wait(2))
             self.assertGreaterEqual(routes[1].closes, 1)
             self.assertTrue(voice._job.cancelled.is_set())
+            cancelled_hold = service.book.voice_holds[cancelled.recording_id]
+            self._wait_until(lambda: cancelled_hold.local_settled)
+            self.assertFalse(service.confirm_external_ime(
+                A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
+            ))
+            self.assertFalse(cancelled_hold.ime_settled)
+            blocked = phone.send("voice_start", request="rec-after-cancel", controlEpoch=item.epoch)
+            self.assertEqual(blocked[-1]["code"], "voice_barrier_unconfirmed")
+            self.assertTrue(service.confirm_external_ime(
+                A, cancelled.recording_id, cancelled.epoch, cancelled.connection_id, observed_editor=HOST_EDITOR,
+            ))
         finally:
             if previous is None:
                 os.environ.pop("CLICKPILOT_REALTIME_DICTATION_QA", None)
@@ -1804,6 +2342,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         grants.approve(A)
         prepare_entered = threading.Event()
         release_prepare = threading.Event()
+        self.addCleanup(release_prepare.set)
         routes = []
 
         class Route:
@@ -1845,8 +2384,9 @@ class ReviewBoundaryTests(unittest.TestCase):
         epoch = commit["controlEpoch"]
         phone.send("control_ready", requestId=commit["requestId"], controlEpoch=epoch)
         started = phone.send("voice_start", request="rec-prepare", controlEpoch=epoch)
-        self.assertEqual([frame["type"] for frame in started if frame["type"] == "voice_ready"], ["voice_ready"])
         self.assertTrue(prepare_entered.wait(2))
+        service.pump_deadlines()
+        self.assertNotIn("voice_ready", [frame["type"] for frame in started + phone.drain()])
         release_prepare.set()
         job = voice._job
         self.assertTrue(job.closed.wait(2))
@@ -1861,6 +2401,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertIsNone(service._link_for(A).voice_job)
         self.assertEqual(service.book.voice_holds, {})
         phone.send("voice_start", request="rec-after", controlEpoch=epoch)
+        self.assertEqual(self._pump(service, phone, "voice_ready")["request"], "rec-after")
         phone.send("voice_data", request="rec-after", pcm="AQA=", controlEpoch=epoch)
         phone.send("voice_end", request="rec-after", controlEpoch=epoch)
         self.assertEqual(self._collect_voice(service, phone), ["voice_done"])
@@ -1909,8 +2450,8 @@ class ReviewBoundaryTests(unittest.TestCase):
         commit = next(frame for frame in opened if frame["type"] == "control_commit")
         epoch = commit["controlEpoch"]
         phone.send("control_ready", requestId=commit["requestId"], controlEpoch=epoch)
-        started = phone.send("voice_start", request="rec-batch", controlEpoch=epoch)
-        self.assertEqual([frame["type"] for frame in started if frame["type"] == "voice_ready"], ["voice_ready"])
+        phone.send("voice_start", request="rec-batch", controlEpoch=epoch)
+        self.assertEqual(self._pump(service, phone, "voice_ready")["request"], "rec-batch")
         self._arm_ime(service)
         phone.send("voice_data", request="rec-batch", pcm="AQA=", controlEpoch=epoch)
         phone.send("voice_end", request="rec-batch", controlEpoch=epoch)
@@ -1940,6 +2481,7 @@ class ReviewBoundaryTests(unittest.TestCase):
             A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
         ))
         phone.send("voice_start", request="rec-next", controlEpoch=epoch)
+        self.assertEqual(self._pump(service, phone, "voice_ready")["request"], "rec-next")
         self._arm_ime(service)
         next_job = voice._job
         next_recording = service._link_for(A).recording_id
@@ -1972,6 +2514,7 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertEqual(reused[-1]["code"], "voice_request_reused")
         fail["on"] = True
         phone.send("voice_start", request="rec-fail", controlEpoch=epoch)
+        self.assertEqual(self._pump(service, phone, "voice_ready")["request"], "rec-fail")
         self._arm_ime(service)
         phone.send("voice_end", request="rec-fail", controlEpoch=epoch)
         self.assertEqual(self._collect_voice(service, phone), ["voice_error"])
@@ -1982,9 +2525,21 @@ class ReviewBoundaryTests(unittest.TestCase):
                     A, recording_id, item.epoch, item.connection_id, observed_editor=HOST_EDITOR,
                 ))
         phone.send("voice_start", request="rec-cancel", controlEpoch=epoch)
+        self.assertEqual(self._pump(service, phone, "voice_ready")["request"], "rec-cancel")
+        self._arm_ime(service)
         phone.send("voice_cancel", request="rec-cancel", controlEpoch=epoch)
         self.assertEqual(self._collect_voice(service, phone), ["voice_done"])
         self.assertGreaterEqual(sessions[-1].closes, 1)
+        cancelled = service._voice_bindings[A]
+        identity = (A, cancelled.recording_id, epoch, cancelled.connection_id)
+        hold = service.book.voice_holds[cancelled.recording_id]
+        self._wait_until(lambda: hold.local_settled)
+        self.assertFalse(hold.ime_settled)
+        blocked = phone.send("voice_start", request="rec-after-cancel", controlEpoch=epoch)
+        self.assertEqual(blocked[-1]["code"], "voice_barrier_unconfirmed")
+        self.assertFalse(service.confirm_external_ime(*identity, observed_editor="other-editor"))
+        self.assertTrue(service.confirm_external_ime(*identity, observed_editor=HOST_EDITOR))
+        self.assertFalse(service.confirm_external_ime(*identity, observed_editor=HOST_EDITOR))
 
     def test_connection_eof_before_capture_starts_releases_only_the_disconnected_grant(self):
         for retry_cleanup in (False, True):

@@ -276,4 +276,7 @@ class _DictationJob:
                     self.events.put(("voice_error", error))
                 else:
                     self.events.put(("voice_done", None))
+            # A cleanup error was already reported once. A successful retry
+            # releases the local owner without emitting a second terminal.
+            self.cleanup_pending = False
             self.closed.set()
