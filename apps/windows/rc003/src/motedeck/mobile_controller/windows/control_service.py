@@ -460,10 +460,15 @@ class ControlService:
             self._project(view, self._captured.get(view.get("requestId"), ()))
         self._prune_retired()
 
+    def _retire_link_if_ready(self, link: Link) -> None:
+        # An unstarted capture still needs its cleanup callback. Ordinary
+        # disconnects may have no subsequent timer tick to release the link.
+        if link.closed and getattr(link.voice_job, "capture_started", None) is not False:
+            self.links.pop(link.socket_id, None)
+
     def _prune_retired(self) -> None:
-        for socket_id, link in list(self.links.items()):
-            if link.closed and getattr(link.voice_job, "capture_started", None) is not False:
-                self.links.pop(socket_id)
+        for link in list(self.links.values()):
+            self._retire_link_if_ready(link)
         for request in self._captured.keys() - self.book.requests.keys():
             self._captured.pop(request)
             self._socket_for.pop(request, None)
@@ -551,6 +556,9 @@ class ControlService:
             if link.closed:
                 return
             link.closed = True
+            # A replacement can arrive before the reader has attached its
+            # writer. Never let the old socket announce a retired session.
+            link.outbound.clear()
             self._cancel_voice(link)
             if (
                 link.recording_id
@@ -575,6 +583,7 @@ class ControlService:
                     computer.online.pop(link.phone_id, None)
             callback = link.on_close
             link.on_close = None
+            self._retire_link_if_ready(link)
             self._publish_current()
         if callback is not None:
             callback()
@@ -1021,11 +1030,16 @@ class ControlService:
             body.pop("code")
         self._emit(link, encode(body))
 
+    def _disconnect_if_full(self, link: Link) -> bool:
+        if len(link.outbound) < QUEUE_LIMIT:
+            return False
+        # A stalled writer must give up the control slot as well as the
+        # socket. Setting closed directly bypasses disconnect bookkeeping.
+        self.close_link(link)
+        return True
+
     def _emit(self, link: Link, frame: bytes) -> None:
-        if link.closed and link.outbound:
-            return
-        if len(link.outbound) >= QUEUE_LIMIT:
-            link.closed = True
+        if link.closed or self._disconnect_if_full(link):
             return
         link.outbound.append(frame)
         link.wake.set()
@@ -1585,9 +1599,14 @@ class ControlService:
         )
 
     def _send_snapshots(self) -> None:
-        for link in self.links.values():
-            if not link.closed and link.session:
-                self._send_snapshot(link)
+        targets = [link for link in self.links.values() if not link.closed and link.session]
+        # Closing a saturated link republishes current ownership. Check all
+        # recipients before queuing anything so the others get one snapshot.
+        for link in targets:
+            if self._disconnect_if_full(link):
+                return
+        for link in targets:
+            self._send_snapshot(link)
 
     def _try_arm(self) -> None:
         if (self._picker.blocks_confirmation or self.surface.phase != "awaiting_confirm"
@@ -1749,7 +1768,7 @@ class ControlService:
         self._publish_current()
 
     def _drop_unstarted_voice(self) -> None:
-        for link in self.links.values():
+        for link in list(self.links.values()):
             job = link.voice_job
             recording_id = link.recording_id
             if job is None or not recording_id:

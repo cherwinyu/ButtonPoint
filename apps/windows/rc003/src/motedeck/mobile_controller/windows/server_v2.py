@@ -107,25 +107,25 @@ class ServerV2:
 
     def _accept(self) -> None:
         while not self._stop.is_set():
+            self._accept_one()
+
+    def _accept_one(self) -> None:
+        # End this frame before blocking on the next accept. Otherwise the
+        # idle listener keeps the last session and its transport alive.
+        try:
+            stream, phone = self._listener.accept()
+        except OSError:
+            return
+        try:
+            phone_id = canonical_address(phone)
+        except ProtocolError:
             try:
-                stream, phone = self._listener.accept()
-            except TimeoutError:
-                continue
+                stream.close()
             except OSError:
-                if self._stop.is_set():
-                    return
-                continue
-            try:
-                phone_id = canonical_address(phone)
-            except ProtocolError:
-                try:
-                    stream.close()
-                except OSError:
-                    pass
-                continue
-            session = self.open(adapt_stream(stream), phone_id)
-            if session._closed:
-                return
+                pass
+            return
+        session = self.open(adapt_stream(stream), phone_id)
+        if not session._closed:
             threading.Thread(
                 target=session.run, name=f"buttonpoint-v2-{phone_id}", daemon=True
             ).start()

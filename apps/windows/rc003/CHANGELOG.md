@@ -2,6 +2,11 @@
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
+## ButtonPoint 0.8.113 — receiver cleanup
+
+- The idle listener releases its last session and socket without waiting for another phone. A replacement connection discards the old pending ready message.
+- A full send queue now releases the stalled connection and its control slot. Other phones receive one updated snapshot.
+
 ## ButtonPoint 0.8.106–0.8.112 — development changes
 
 - With a live invitation, a paired phone can request access from the normal connection screen. Approve it on the PC and reconnect from the phone. Approval never activates the rejected connection.

@@ -1245,6 +1245,156 @@ class ReviewBoundaryTests(unittest.TestCase):
         self.assertTrue(live.down.closed)
         self.assertFalse(server.sessions)
 
+    def test_idle_listener_releases_the_last_session_without_another_accept_or_sweep(self):
+        import gc
+        import queue
+        import socket
+        import weakref
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        class Listener:
+            def __init__(self):
+                self.pending = queue.Queue()
+                self.accepts = 0
+
+            def listen(self):
+                pass
+
+            def accept(self):
+                self.accepts += 1
+                pair = self.pending.get()
+                if pair is None:
+                    raise OSError("listener closed")
+                return pair
+
+            def close(self):
+                self.pending.put(None)
+
+        service, _, backend, _ = self._service()
+        listener = Listener()
+        server = ServerV2(service)
+        original = server.open
+        refs = []
+
+        def track(stream, phone):
+            session = original(stream, phone)
+            refs.append((weakref.ref(session), weakref.ref(stream), weakref.ref(stream.conn)))
+            return session
+
+        server.open = track
+        server.start(listener)
+        try:
+            for phone, expected in ((D, "denied"), (A, "ready")):
+                with self.subTest(expected=expected):
+                    client, remote = socket.socketpair()
+                    listener.pending.put((remote, phone))
+                    del remote
+                    with client:
+                        client.settimeout(3)
+                        client.sendall(encode({"v": 2, "type": "hello", "role": "phone",
+                                               "proto": 1, "capabilities": dict(HELLO_CAPABILITIES)}))
+                        decoder = Decoder()
+                        frames = []
+                        while not frames:
+                            data = client.recv(8192)
+                            self.assertTrue(data)
+                            frames = decoder.feed(data)
+                        self.assertEqual(frames[0]["type"], expected)
+                    self._wait_until(lambda: listener.accepts > len(refs) and not server.sessions and not any(
+                        thread.name == f"buttonpoint-v2-{phone}" for thread in threading.enumerate()
+                    ))
+                    gc.collect()
+                    self.assertTrue(server._thread.is_alive())
+                    self.assertTrue(all(ref() is None for ref in refs[-1]))
+                    self.assertFalse(service.links)
+                    self.assertFalse(backend.calls)
+        finally:
+            server.close()
+            server._thread.join(3)
+        self.assertFalse(server._thread.is_alive())
+
+    def test_full_outbound_queue_disconnects_the_owner_and_releases_its_slot(self):
+        from motedeck.mobile_controller.windows.control_service import QUEUE_LIMIT
+
+        service, _, backend, _ = self._service()
+        server = ServerV2(service)
+        peer = Peer(server, A)
+        peer.hello()
+        request = rid()
+        frames = peer.send("control_request", requestId=request, receiverState="idle",
+                           controlEpoch=0, admissionVersion=1)
+        epoch = next(f["controlEpoch"] for f in frames if f["type"] == "control_commit")
+        peer.send("control_ready", requestId=request, controlEpoch=epoch)
+        self.assertEqual(service.snapshot().active_phone, A)
+        standby = Peer(server, B)
+        standby.hello()
+        service.flush_all()
+        peer.drain()
+        # Simulate a writer that cannot drain while the reader still gets pings.
+        peer.session.link.writer_active = True
+        for _ in range(QUEUE_LIMIT):
+            peer.send("ping")
+        self.assertEqual(len(peer.session.link.outbound), QUEUE_LIMIT)
+        self.assertEqual(service.snapshot().active_phone, A)
+        peer.send("ping")
+        self.assertTrue(peer.down.closed)
+        self.assertNotIn(peer.session, server.sessions)
+        self.assertNotIn(peer.session.link.socket_id, service.links)
+        self.assertIsNone(service.snapshot().active_phone)
+        self.assertFalse(service.book.accepts_input(A, C, epoch))
+        self.assertEqual(standby.send("ping")[-1]["type"], "pong")
+        self.assertFalse(backend.calls)
+        server.close()
+
+    def test_snapshot_overflow_does_not_fill_a_second_queue_with_duplicate_state(self):
+        from motedeck.mobile_controller.windows.control_service import QUEUE_LIMIT
+
+        service, _, backend, _ = self._service()
+        server = ServerV2(service)
+        stalled, other = Peer(server, A), Peer(server, B)
+        stalled.hello()
+        other.hello()
+        service.flush_all()
+        for peer, count in ((stalled, QUEUE_LIMIT), (other, QUEUE_LIMIT - 1)):
+            peer.drain()
+            peer.session.link.writer_active = True
+            for _ in range(count):
+                peer.send("ping")
+        service.set_admission("paused")
+        self.assertTrue(stalled.down.closed)
+        self.assertFalse(other.down.closed)
+        other.session.link.writer_active = False
+        service.flush_all()
+        updates = [frame for frame in other.drain() if frame["type"] == "snapshot"]
+        self.assertEqual([frame["admission"] for frame in updates], ["paused"])
+        self.assertFalse(backend.calls)
+        server.close()
+
+    def test_replaced_handshake_cannot_deliver_ready_to_the_retired_socket(self):
+        from motedeck.mobile_controller.control.protocol_v2 import HELLO_CAPABILITIES
+
+        service, _, backend, _ = self._service()
+        server = ServerV2(service)
+        old = Peer(server, A)
+        replacement = Peer(server, A)
+        accept = service.accept_hello
+
+        def replace_during_hello(*args):
+            link = accept(*args)
+            service.accept_hello = accept
+            replacement.hello()
+            return link
+
+        service.accept_hello = replace_during_hello
+        old.up.sendall(encode({"v": 2, "type": "hello", "role": "phone",
+                               "proto": 1, "capabilities": dict(HELLO_CAPABILITIES)}))
+        old.session.pump()
+        self.assertTrue(old.down.closed)
+        self.assertFalse(old.drain())
+        self.assertEqual(replacement.send("ping")[-1]["type"], "pong")
+        self.assertFalse(backend.calls)
+        server.close()
+
     def test_service_close_retires_a_pumped_session_without_another_read(self):
         service, _, _, _ = self._service()
         server = ServerV2(service)
