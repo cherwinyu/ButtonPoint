@@ -194,7 +194,7 @@
     },
     "apps/windows/rc003/CHANGELOG.md": {
       "distribution": "source_reviewed",
-      "sha256": "6766fda53adfe4ff20b53380ee60c0667f7f6561f6edff310338e3e3ded3d916"
+      "sha256": "a71d98ab5cc3245ddedcd636c9193e939539a92bdd16392e3f3d5ee91c6c5073"
     },
     "apps/windows/rc003/ENGLISH-INTERFACE-PLAN.md": {
       "distribution": "source_reviewed",
@@ -310,7 +310,7 @@
     },
     "apps/windows/rc003/build/install-dev-shortcut.ps1": {
       "distribution": "source_reviewed",
-      "sha256": "d973561de50e250fdb0cbfa5d1bad60354810de076f947ea3fe144398d4f3896"
+      "sha256": "91cf26b6f18c1a757bb797487e1da9887ddb0f0966a639fd43cabd243e48f01a"
     },
     "apps/windows/rc003/build/native_inventory.py": {
       "distribution": "source_reviewed",
@@ -354,7 +354,7 @@
     },
     "apps/windows/rc003/build/run-dev.ps1": {
       "distribution": "source_reviewed",
-      "sha256": "0c7232c1aa473a90e8a88e7a014b182284f78a07e09a01dff49209a0be0aa2d3"
+      "sha256": "7fa5979f61543f36a94a86b747937e55b1fb3961b65edb8cfaa24aa85c91d999"
     },
     "apps/windows/rc003/build/stop-dev.ps1": {
       "distribution": "source_reviewed",
@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "d40692ec1e8b757f3153260b81148608d2a070f47d337b104c012f54836b8ffc"
+      "sha256": "0671a37c2789679823834d146092b44abaeff1d76b015405a4893259b8e4e7de"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -2574,7 +2574,7 @@
     },
     "apps/windows/rc003/tests/test_build_artifacts.py": {
       "distribution": "source_reviewed",
-      "sha256": "bff9c957e571e19743850c6d32b94281b033988e833e79e9c3d1ec7e7e4218a8"
+      "sha256": "176dabe08ec589bee0d4e83ff5f64b1970ff2fd9bc98aa3aba259ba94bdcc508"
     },
     "apps/windows/rc003/tests/test_button_combo.py": {
       "distribution": "source_reviewed",
@@ -3094,7 +3094,7 @@
     },
     "apps/windows/rc003/tests/test_product_identity.py": {
       "distribution": "source_reviewed",
-      "sha256": "028bfeaa53a3c0f7ed7b2ba9f755918b98a888ca7387613166c39aff6bb68b3f"
+      "sha256": "57f6114f3a9bcf0877f7c971aba701f5396c2f2eafc509eda956f68814570dc6"
     },
     "apps/windows/rc003/tests/test_program_diagnostics.py": {
       "distribution": "source_reviewed",
@@ -3650,7 +3650,7 @@
     },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
-      "sha256": "7d4a35be358df10eff9986c885ecb2c859c67ce415fd2097577f0b648e1257f3"
+      "sha256": "c10ab626e7532be4823247e1a5d4ebf5a25192486fd6deed79d912fa7ffeafec"
     },
     "docs/development/packaging-and-release.md": {
       "distribution": "source_reviewed",
@@ -3698,7 +3698,7 @@
     },
     "docs/guides/run-from-source.md": {
       "distribution": "source_reviewed",
-      "sha256": "c10a52a4f7a2673c2b400fac46a6802d0fa7a3ddb96f8de89fa42477b8d75ecc"
+      "sha256": "07389cb55090eee6a8a0aeb04f1aaf12f2dbbaadbe21a3879fbf61cb4f1e239b"
     },
     "docs/guides/wetype-wecom-audio-troubleshooting.md": {
       "distribution": "source_reviewed",

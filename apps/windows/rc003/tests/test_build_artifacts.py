@@ -2282,21 +2282,60 @@ class DeveloperEntryScriptTests(unittest.TestCase):
         self.assertIn("ParentProcessId", self.stop_text)
         self.assertNotIn("Stop-Process", self.stop_text)
 
-    def test_shortcut_targets_the_source_launcher(self):
-        self.assertIn('GetFolderPath("Desktop")', self.install_text)
-        self.assertIn("[char]0x5F00", self.install_text)
-        self.assertIn("[char]0x53D1", self.install_text)
-        self.assertIn("[char]0x7248", self.install_text)
-        self.assertIn("run-dev.ps1", self.install_text)
-        self.assertIn("-WindowStyle Hidden", self.install_text)
+    def test_shortcut_uses_the_checkout_and_current_user_folders(self):
+        self.assertIn('GetFolderPath("DesktopDirectory")', self.install_text)
+        self.assertIn('GetFolderPath("Programs")', self.install_text)
+        self.assertIn(r".venv\Scripts\pythonw.exe", self.install_text)
+        self.assertIn(r"src\launcher.py", self.install_text)
+        self.assertIn("--settings --remote-mic-dev-session", self.install_text)
+        self.assertNotIn("CommonPrograms", self.install_text)
+        self.assertIn("$Shortcut.TargetPath = $Pythonw", self.install_text)
+        self.assertIn('$ProductName = "ButtonPoint"', self.run_text)
 
-    def test_shortcut_uses_a_stable_powershell_executable(self):
-        self.assertIn(
-            r"System32\WindowsPowerShell\v1.0\powershell.exe",
-            self.install_text,
-        )
-        self.assertIn("GetCurrentProcess().MainModule.FileName", self.install_text)
-        self.assertNotIn('Join-Path $PSHOME "powershell.exe"', self.install_text)
+    @unittest.skipUnless(sys.platform == "win32", "Windows Shell shortcuts")
+    def test_shortcut_roundtrip_and_collision_in_temporary_checkout(self):
+        with tempfile.TemporaryDirectory(prefix="ButtonPoint source ") as name:
+            root = Path(name)
+            script = root / "build" / _INSTALL_DEV_SHORTCUT_PATH.name
+            script.parent.mkdir()
+            shutil.copyfile(_INSTALL_DEV_SHORTCUT_PATH, script)
+            pythonw = root / ".venv" / "Scripts" / "pythonw.exe"
+            pythonw.parent.mkdir(parents=True)
+            shutil.copyfile(sys.executable, pythonw)
+            launcher = root / "src" / "launcher.py"
+            launcher.parent.mkdir()
+            launcher.touch()
+            icon = root / "src" / "motedeck" / "assets" / "icons" / "remote-mic.ico"
+            icon.parent.mkdir(parents=True)
+            shutil.copyfile(_RC003_ROOT / icon.relative_to(root), icon)
+            target = root / "ButtonPoint.lnk"
+            test = root / "verify.ps1"
+            test.write_text(
+                r"""
+$ErrorActionPreference = 'Stop'
+$script = Join-Path $PSScriptRoot 'build\install-dev-shortcut.ps1'
+$target = Join-Path $PSScriptRoot 'ButtonPoint.lnk'
+$shell = New-Object -ComObject WScript.Shell
+& $script -ShortcutPath $target
+& $script -ShortcutPath $target
+$link = $shell.CreateShortcut($target)
+if ($link.TargetPath -ne (Join-Path $PSScriptRoot '.venv\Scripts\pythonw.exe')) { throw 'target' }
+if ($link.WorkingDirectory -ne $PSScriptRoot) { throw 'working directory' }
+if ($link.Arguments -cne ('"' + $PSScriptRoot + '\src\launcher.py" --settings --remote-mic-dev-session')) { throw 'arguments' }
+if ($link.IconLocation -notmatch 'remote-mic[.]ico,\s*0$') { throw 'icon' }
+$link.Arguments = '--unrelated'
+$link.Save()
+$before = [Convert]::ToBase64String([IO.File]::ReadAllBytes($target))
+$refused = $false
+try { & $script -ShortcutPath $target } catch { $refused = $true }
+if (!$refused -or [Convert]::ToBase64String([IO.File]::ReadAllBytes($target)) -cne $before) { throw 'overwritten' }
+""", encoding="utf-8",
+            )
+            subprocess.run(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy",
+                 "RemoteSigned", "-File", str(test)], check=True, timeout=45,
+            )
+            self.assertTrue(target.is_file())
 
 
 class PublicBoundaryScriptTests(unittest.TestCase):

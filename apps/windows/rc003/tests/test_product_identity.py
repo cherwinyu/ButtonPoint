@@ -251,7 +251,7 @@ class ProductIdentityTests(unittest.TestCase):
         script = (
             _RC003_ROOT / "build" / "install-dev-shortcut.ps1"
         ).read_text(encoding="utf-8")
-        self.assertIn('$ProductName = "MoteDeck"', script)
+        self.assertIn('$ProductName = "ButtonPoint"', script)
         self.assertIn("LegacyMatchesThisCheckout", script)
         self.assertIn("WorkingDirectory", script)
         self.assertIn("$LegacyShortcut.Arguments -eq $ShortcutArguments", script)

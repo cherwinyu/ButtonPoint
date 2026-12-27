@@ -2,6 +2,10 @@
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
+## ButtonPoint 0.8.122 — Windows source shortcuts
+
+- Create a ButtonPoint desktop or Start menu shortcut from a Windows source checkout. Both open Settings directly with the checkout's Python environment. The script refuses to overwrite a shortcut that points elsewhere.
+
 ## ButtonPoint 0.8.121 — Bluetooth connection guidance
 
 - Android 0.2.30 directs you to Quick Settings if the app cannot use Bluetooth. On some phones the Bluetooth switch in Settings stays on while connections are restricted. The app leaves the phone’s Bluetooth settings and pairing unchanged.
