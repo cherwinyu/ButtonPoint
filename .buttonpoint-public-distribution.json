@@ -34,7 +34,7 @@
     },
     ".github/workflows/ios-ci.yml": {
       "distribution": "source_reviewed",
-      "sha256": "12e82aca90de8264b51f3534157f800a2633a384d82b8c35efa1016dbd05c245"
+      "sha256": "58a04cad6dd4440681723f56a00d06e9a9b988a06c57a20d24e7d65f926af041"
     },
     ".github/workflows/linux-compatibility.yml": {
       "distribution": "source_reviewed",
@@ -198,7 +198,7 @@
     },
     "apps/macos/build/generate_apple_snapshots.py": {
       "distribution": "source_reviewed",
-      "sha256": "cbc6199c83022647f1edab3d1ba17724ba099872b05f038bca87da8d9e1e7d5a"
+      "sha256": "b58fa67c8921d1e14aa7840cdeeadd0e500b8d2937ef29ed5baf04aa1ba530b9"
     },
     "apps/macos/build/package_macos_adhoc.py": {
       "distribution": "source_reviewed",
@@ -238,7 +238,7 @@
     },
     "apps/macos/tests/test_apple_snapshot_gate.py": {
       "distribution": "source_reviewed",
-      "sha256": "94950b21061da66a42cca97cec08ed67bd2eea4b3f371a8b827b80615ff2ace9"
+      "sha256": "7af724b603398cb9809551105028e210843ab7b83d3f2d7780f92dcaf42dfc7f"
     },
     "apps/macos/tests/test_macos_phase1_backends.py": {
       "distribution": "source_reviewed",

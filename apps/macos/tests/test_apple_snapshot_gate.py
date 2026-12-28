@@ -1,4 +1,4 @@
-"""Verify cloud snapshot generator satisfies verify_apple_snapshots.py for macOS and iOS."""
+"""Verify cloud snapshot generator satisfies verify_apple_snapshots.py for macOS, iOS, and IOS-P2-01..14."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ VERIFY_SCRIPT = REPO_ROOT / "skin-spec/verify_apple_snapshots.py"
 
 
 class AppleSnapshotGateTest(unittest.TestCase):
-    def test_generated_macos_and_ios_snapshots_pass_verifier(self) -> None:
+    def test_generated_macos_ios_and_phase2_snapshots_pass_verifier(self) -> None:
         if importlib.util.find_spec("PIL") is None:
             self.skipTest("Pillow not installed in this environment")
         with tempfile.TemporaryDirectory() as tmp:
@@ -30,6 +30,15 @@ class AppleSnapshotGateTest(unittest.TestCase):
                     [sys.executable, str(VERIFY_SCRIPT), "--check-dir", str(out_dir), "--platform", platform],
                     check=True,
                 )
+            p2_dir = tmp_path / "ios-phase2"
+            subprocess.run(
+                [sys.executable, str(GEN_SCRIPT), "--platform", "ios-phase2", "--output-dir", str(p2_dir)],
+                check=True,
+            )
+            subprocess.run(
+                [sys.executable, str(VERIFY_SCRIPT), "--check-ios-phase2-dir", str(p2_dir)],
+                check=True,
+            )
 
 
 if __name__ == "__main__":

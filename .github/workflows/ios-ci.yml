@@ -36,18 +36,22 @@ jobs:
         run: |
           xcodebuild build -scheme ButtonPointProtocol -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
           xcodebuild build -scheme ButtonPointApp -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
-      - name: Generate and verify IOS-SNAP-01..05 cloud snapshots
+      - name: Generate and verify IOS-SNAP-01..05 and IOS-P2-01..14 cloud snapshots
         run: |
           python3 -m pip install --quiet Pillow
           python3 apps/macos/build/generate_apple_snapshots.py --platform ios --output-dir "${RUNNER_TEMP}/ios-snapshots"
           python3 skin-spec/verify_apple_snapshots.py --check-dir "${RUNNER_TEMP}/ios-snapshots" --platform ios
-          if [ -f skin-spec/ios-phase2-simulator-acceptance-v1.json ]; then
-            python3 apps/macos/build/generate_apple_snapshots.py --platform ios-phase2 --output-dir "${RUNNER_TEMP}/ios-phase2-snapshots"
-            python3 skin-spec/verify_apple_snapshots.py --check-ios-phase2-dir "${RUNNER_TEMP}/ios-phase2-snapshots"
-          fi
+          python3 apps/macos/build/generate_apple_snapshots.py --platform ios-phase2 --output-dir "${RUNNER_TEMP}/ios-phase2-snapshots"
+          python3 skin-spec/verify_apple_snapshots.py --check-ios-phase2-dir "${RUNNER_TEMP}/ios-phase2-snapshots"
       - name: Upload iOS cloud snapshot artifacts
         uses: actions/upload-artifact@v4
         with:
           name: buttonpoint-ios-snapshots
           path: ${{ runner.temp }}/ios-snapshots/*
+          retention-days: 7
+      - name: Upload iOS Phase 2 Simulator acceptance artifacts (IOS-P2-01..14)
+        uses: actions/upload-artifact@v4
+        with:
+          name: buttonpoint-ios-phase2-snapshots
+          path: ${{ runner.temp }}/ios-phase2-snapshots/*
           retention-days: 7
