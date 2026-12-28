@@ -4278,7 +4278,7 @@
     },
     "mobile-controller/ios/Sources/ButtonPointApp/ContentView.swift": {
       "distribution": "source_reviewed",
-      "sha256": "0eca611c118cf1390c918ed3dab29020c37594b492ae28a0f6ed82e0248a0b92"
+      "sha256": "9ffbcf076a03de836907f63dd54d891e294d16e939d9186e72d073be554df707"
     },
     "mobile-controller/ios/Sources/ButtonPointProtocol/WireProtocol.swift": {
       "distribution": "source_reviewed",
@@ -4615,6 +4615,54 @@
     "tools/wetype-field-lab.js": {
       "distribution": "source_reviewed",
       "sha256": "f63cb61ae925fc659f00c1569767a0f4995e09e3d149a8d237288fedd4b6b157"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/ButtonPointAppModel.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "8c83bc24d98f4562bdbd364def46ddd3523dee1c5eaaef0fd1fd51829ff92506"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/DPadView.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "1a4bdd7d5c8834569ec08bf30cdd49013acdf57ce24cb4a79bfae0303508523b"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/DevicesView.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "44550683abb8bb07f825a335e8ac830246ba1de14eda66ae75131160cdb41f9f"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/KeysView.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "28d9e0216eb14a650b82cf2dae1b00c62daf76782d30549faef350815de607b5"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/TouchpadView.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "69ed8bf6e44418018e6406fddc842c5f19c06cf20cf7957ec8d4637752b577da"
+    },
+    "mobile-controller/ios/Sources/ButtonPointProtocol/NetworkTLSClient.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "15b0306ca75ebbb2aa35666005c37755334d4b80c7348a0e0009537d02b58301"
+    },
+    "mobile-controller/ios/Sources/ButtonPointProtocol/PairingStateMachine.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "dbe9ed1d1855029c8bbdb146507b17858e55de70493841a317f61a902df18a42"
+    },
+    "mobile-controller/ios/Sources/ButtonPointProtocol/SkinBundleLoader.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "2de4b9b6d983da8675d878e9470cd524934664470b4d5fa89f9121a13a6b168a"
+    },
+    "mobile-controller/ios/Sources/ButtonPointProtocol/VoiceStreamerV2.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "3cdf849c6f91501bd31168dfe6f21e279593b28058e9a5aea4119ae386c3f561"
+    },
+    "mobile-controller/ios/Tests/ButtonPointProtocolTests/PairingStateMachineTests.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "18049e6a57a5c990ab5544d3c0d4ec8d95c86522ef6fbc3f12d7a8ad89ca97bb"
+    },
+    "mobile-controller/ios/Tests/ButtonPointProtocolTests/SkinBundleLoaderTests.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "7faed1d6ef2c80a1d5c2845fb3245d8f72f220797dd3fdc20ff506702ba26084"
+    },
+    "mobile-controller/ios/Tests/ButtonPointProtocolTests/VoiceStreamerV2Tests.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "970d0cf8233a9cbffed13622c00a9e488d6e2bb0621dfc00b3c518788a1f6f2f"
     }
   },
   "format": 1,
