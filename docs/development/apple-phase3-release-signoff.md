@@ -35,7 +35,7 @@
 - **English**: Introducing ButtonPoint for macOS (menu bar status host, progressive permission onboarding, RC003 BLE & BlackHole voice routing) and iOS (LAN TLS 1.3 + Bonjour discovery with QR/manual fallback, 4-page one-handed controls, always-reachable Emergency Stop, and `.clickpilotskin` / EVA 08 light & dark skin support).
 ## 5. 集成枝 `bb44f6a` 三方一致性核对结论（设计 × 程序 × QA）
 
-> 核对基线：`feat/apple-clients` @ `bb44f6a`（设计分支 `bb44f6a` 五项全绿并已快进合入；合入后集成枝首次 CI 结论为 Windows / Android / Linux 成功，macOS `52304324586` 与 iOS `52304324672` 于 21:39 UTC+8 因 hosted runner 未分配被取消、非用例失败，已单独重跑该两项）。
+> 核对基线：`feat/apple-clients` @ `bb44f6a`（设计分支 `bb44f6a` 五项全绿并已快进合入；合入后集成枝首次 CI 结论为 Windows / Android / Linux 成功，macOS `52304324586` 与 iOS `52304324672` 于 21:39 UTC+8 因 hosted runner 未分配被取消、非用例失败；随后 macOS 第 2 次尝试于 21:46 UTC+8 成功，iOS 第 2 次尝试于 21:48 UTC+8 成功，集成枝 `bb44f6a` 五项全绿）。
 > 前序集成实证：`9bcf109` 五项全绿（macOS 20:42、iOS 20:43、Android 20:46、Linux 20:48、Windows 20:54 UTC+8）；`f30c1a5` QA 分支五项全绿并合入，合入后集成枝 Windows / Android / Linux 成功，macOS `52300440093` 与 iOS `52300440185` 于 21:17 UTC+8 因 hosted runner 未分配被取消（非用例失败）。
 
 | 核对维度 | 涉及文件 | 核对结果 | 后续动作 |
