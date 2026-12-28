@@ -4174,7 +4174,7 @@
     },
     "mobile-controller/docs/protocol.md": {
       "distribution": "source_reviewed",
-      "sha256": "d9c4c831ddc8e42755b5dd0c92687e86f9d633df8d17eaeca6f45ccd10bf3509"
+      "sha256": "ada6460426942611450345d1344462ffdfce82b08fc3093626bc2e5f598c1a6d"
     },
     "plugins/MoteDeck2Vokie/PRIVATE-INTEGRATION.md": {
       "distribution": "source_reviewed",
@@ -4467,6 +4467,62 @@
     ".github/workflows/release-build.yml": {
       "distribution": "source_reviewed",
       "sha256": "0770f660fce3d7c147e587ebbfca62445400f2edb9fecfa560234ed53ae617b3"
+    },
+    ".github/workflows/ios-ci.yml": {
+      "distribution": "source_reviewed",
+      "sha256": "353f9a1d6bea9de831fb100e8d0717d57aa5248eb62407d792c41dc62db1c49a"
+    },
+    ".github/workflows/macos-ci.yml": {
+      "distribution": "source_reviewed",
+      "sha256": "72472f64bcb815731f6809ea550f33528351623fb6bfb8d77882cc232e5d9f2c"
+    },
+    "apps/macos/Info.plist.template": {
+      "distribution": "source_reviewed",
+      "sha256": "f0e2172c0812e12f26e717bc39f93cbbbf4c8dd4c25b1e26d3c3a9697707eccd"
+    },
+    "apps/macos/README.md": {
+      "distribution": "source_reviewed",
+      "sha256": "037c5d48257b6d3ed5dfa12a452dbaa07a27cf9278a9b1231eea818b0381c8c1"
+    },
+    "apps/macos/entitlements.plist": {
+      "distribution": "source_reviewed",
+      "sha256": "f3ded7ceea68168586200062e5493942b4242aa098f900f355c619aeff386e33"
+    },
+    "apps/macos/runtime_check.py": {
+      "distribution": "source_reviewed",
+      "sha256": "72639e0f2c4e9e3de41f46d71ca10b75b1e211b0809229f4427ba3b1e24a9f15"
+    },
+    "apps/macos/tests/test_macos_skeleton.py": {
+      "distribution": "source_reviewed",
+      "sha256": "ee0c1e8a8a1add6f6d129cc72dcc9b85ba78cdcb99f8e5af228fb4b93ad16516"
+    },
+    "apps/windows/rc003/src/motedeck/platform_contracts.py": {
+      "distribution": "source_reviewed",
+      "sha256": "efe1d2af56f7e7349dc0604f47a69f2af84ea1c0edb216992575d237bec6016f"
+    },
+    "apps/windows/rc003/tests/test_platform_contracts.py": {
+      "distribution": "source_reviewed",
+      "sha256": "892e0c9d44fc234a0f42e57cfa357a68cafd9d781b7553ab3b6f8f892d68b507"
+    },
+    "mobile-controller/ios/Package.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "fb1a8cbff79f20baefa86ad82534eaf153944be29496e4886a16793041974043"
+    },
+    "mobile-controller/ios/README.md": {
+      "distribution": "source_reviewed",
+      "sha256": "f45aa910dda6ceb345efe030ee5858c2deaf6b3e70bbfddc84ed896e43bfb431"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/ContentView.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "0eca611c118cf1390c918ed3dab29020c37594b492ae28a0f6ed82e0248a0b92"
+    },
+    "mobile-controller/ios/Sources/ButtonPointProtocol/WireProtocol.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "80bd13705d5e5f914d238d4dad7a38e4491469b6fe614f0101bd8ebae227f3de"
+    },
+    "mobile-controller/ios/Tests/ButtonPointProtocolTests/WireProtocolTests.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "8c0018a1cfb5d22870b41745af6854babd6977c4063c206d78bce56a149041a0"
     }
   },
   "format": 1,
