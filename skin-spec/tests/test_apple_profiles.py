@@ -320,5 +320,41 @@ class AppleSkinProfilesTest(unittest.TestCase):
             self.assertTrue(any("touchpadBottomClearancePt" in f for f in bad["failures"]))
 
 
+
+    def test_phase3_ios_appicons_macos_dmg_assets_and_troubleshooting_guide(self):
+        from PIL import Image
+
+        a11y_spec = json.loads((SKIN_SPEC / "ios-appicon-and-a11y-spec-v1.json").read_text(encoding="utf-8"))
+        icon_dir = SKIN_SPEC / "apple-assets/ios-appicon"
+        contents = json.loads((icon_dir / "Contents.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(contents["images"]), 3)
+        for variant in a11y_spec["appIcon"]["variants"]:
+            png = icon_dir / variant["filename"]
+            self.assertTrue(png.is_file(), f"Missing iOS AppIcon: {png}")
+            with Image.open(png) as img:
+                self.assertEqual(img.format, "PNG")
+                self.assertEqual(img.size, (1024, 1024))
+                self.assertEqual(img.mode, "RGB", f"AppIcon must have no alpha channel: {png.name}")
+
+        dmg_dir = SKIN_SPEC / "apple-assets/macos-dmg"
+        dmg_layout = json.loads((dmg_dir / "dmg-layout-v1.json").read_text(encoding="utf-8"))
+        self.assertEqual(dmg_layout["format"], "buttonpoint-macos-dmg-layout")
+        bg_path = REPO_ROOT / dmg_layout["window"]["backgroundImage"]
+        self.assertTrue(bg_path.is_file())
+        with Image.open(bg_path) as img:
+            self.assertEqual(img.format, "PNG")
+            self.assertEqual(list(img.size), dmg_layout["window"]["backgroundPixelSize"])
+            self.assertEqual(img.mode, "RGB")
+        win_w, win_h = dmg_layout["window"]["sizePt"]
+        for name, (x, y) in dmg_layout["iconView"]["positionsPt"].items():
+            self.assertTrue(0 < x < win_w and 0 < y < win_h, f"DMG icon out of bounds: {name}")
+
+        guide = REPO_ROOT / "docs/guides/apple-phase3-device-troubleshooting.md"
+        self.assertTrue(guide.is_file())
+        gtext = guide.read_text(encoding="utf-8")
+        for keyword in ("BlackHole", "RC003", "Local Network", "dirty_shutdown", "tls-sha256:"):
+            self.assertIn(keyword, gtext)
+
+
 if __name__ == "__main__":
     unittest.main()
