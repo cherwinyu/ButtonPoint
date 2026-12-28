@@ -52,3 +52,13 @@ jobs:
         run: |
           plutil -lint apps/macos/entitlements.plist
           plutil -lint apps/macos/Info.plist.template
+      - name: Build ad-hoc signed ButtonPoint.app and .dmg (cloud verification)
+        run: |
+          python3 apps/macos/build/package_macos_adhoc.py --output-dir "${RUNNER_TEMP}/macos-dist"
+          ls -lh "${RUNNER_TEMP}/macos-dist"
+      - name: Upload ad-hoc macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: buttonpoint-macos-adhoc-dmg
+          path: ${{ runner.temp }}/macos-dist/*.dmg
+          retention-days: 7

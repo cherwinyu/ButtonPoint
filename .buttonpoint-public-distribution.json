@@ -4474,7 +4474,7 @@
     },
     ".github/workflows/macos-ci.yml": {
       "distribution": "source_reviewed",
-      "sha256": "94e972526676aaba0f2fb27b436940b6c2dc8236bfbe8717f342e3d045acac7c"
+      "sha256": "ab9edb75e7486c0198054380f150df9732589ed095b9e88b3b80bf5c5a99d08f"
     },
     "apps/macos/Info.plist.template": {
       "distribution": "source_reviewed",
@@ -4526,7 +4526,7 @@
     },
     "apps/macos/src/buttonpoint_macos/__init__.py": {
       "distribution": "source_reviewed",
-      "sha256": "4bf6b06b0684db639ed470d913857181672f89ca33c8c1ea4c23e7a4368f28d0"
+      "sha256": "49e08a09813abd470ce7e0d25c9000d7141dd0f6b684d04f6884021d283dc37b"
     },
     "apps/macos/src/buttonpoint_macos/audio_route.py": {
       "distribution": "source_reviewed",
@@ -4543,6 +4543,22 @@
     "apps/macos/tests/test_macos_phase1_backends.py": {
       "distribution": "source_reviewed",
       "sha256": "f24029e458273a7a29b4ccf36f3612c6289332f8bb6703557fb9b5411ef29f1f"
+    },
+    "apps/macos/build/package_macos_adhoc.py": {
+      "distribution": "source_reviewed",
+      "sha256": "60d51f4698221dbcb2424f09bd78a58a99d634b97cb2d9cb80120518ee48d845"
+    },
+    "apps/macos/src/buttonpoint_macos/menubar_controller.py": {
+      "distribution": "source_reviewed",
+      "sha256": "17457d18adaf95b1d53c9e5c2e1bad9248fbd37cf433716e9828e71958a4e24b"
+    },
+    "apps/macos/src/buttonpoint_macos/rc003_ble_bridge.py": {
+      "distribution": "source_reviewed",
+      "sha256": "f144e51f8a538c202d181c4d75079b8cf5f04a3048cee9c13bbc7569bf14875a"
+    },
+    "apps/macos/tests/test_macos_phase1_host_and_packaging.py": {
+      "distribution": "source_reviewed",
+      "sha256": "e235f9cb1c3cb787620ec9a34eb65137a46ec5aa4ffe1a0a466eafec31e789a5"
     }
   },
   "format": 1,

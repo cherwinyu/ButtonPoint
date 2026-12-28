@@ -11,16 +11,34 @@ from .lan_tls_receiver import (
     compute_sas_code,
     generate_self_signed_cert,
 )
+from .menubar_controller import (
+    MacOSHostCoordinator,
+    MenubarState,
+    PermissionCardSnapshot,
+    build_permission_card,
+)
+from .rc003_ble_bridge import (
+    DiscoveredRemote,
+    MacOSRC003Bridge,
+    hash_device_identity,
+)
 
 __all__ = [
     "BlackHoleAudioRouteBackend",
     "BonjourAdvertiser",
+    "DiscoveredRemote",
     "InvitationState",
     "LanTlsPeer",
     "LanTlsReceiver",
+    "MacOSHostCoordinator",
     "MacOSInputBackend",
+    "MacOSRC003Bridge",
+    "MenubarState",
+    "PermissionCardSnapshot",
     "QuartzBridge",
+    "build_permission_card",
     "compute_cert_pin",
     "compute_sas_code",
     "generate_self_signed_cert",
+    "hash_device_identity",
 ]
