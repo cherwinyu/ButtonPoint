@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>ButtonPoint</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.cherwinyu.buttonpoint.macos</string>
+    <key>CFBundleName</key>
+    <string>ButtonPoint</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>${BUTTONPOINT_VERSION}</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>ButtonPoint uses Bluetooth to connect to compatible remote controllers such as Xiaomi RC003.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>ButtonPoint advertises a local encrypted service so your authorized iPhone or Android controller can connect over Wi-Fi.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_buttonpoint._tcp</string>
+    </array>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>ButtonPoint routes remote voice input audio when dictation is explicitly started.</string>
+</dict>
+</plist>
