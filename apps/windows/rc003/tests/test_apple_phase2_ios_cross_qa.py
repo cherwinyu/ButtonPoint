@@ -246,11 +246,25 @@ class Phase2IOSCrossPlatformQATest(unittest.TestCase):
                         self.assertGreater(w, 0)
                         self.assertGreater(h, 0)
 
-        # Verify SkinBundleLoader.swift exists and defines IOSSkinBundle with skinId & visualFingerprint
+        # Verify SkinBundleLoader.swift decodes nested themes.{light,dark}.{palette,fallbackCount} (fixed in 2ed4a25)
         loader_src = (IOS_PROTO_DIR / "SkinBundleLoader.swift").read_text(encoding="utf-8")
-        self.assertIn("struct IOSSkinBundle", loader_src)
-        self.assertIn("public let skinId: String", loader_src)
-        self.assertIn("public let visualFingerprint: String", loader_src)
+        for token in (
+            "struct IOSSkinTheme",
+            "struct IOSSkinThemes",
+            "struct IOSSkinBundle",
+            "public let skinId: String",
+            "public let visualFingerprint: String",
+            "public let themes: IOSSkinThemes",
+            "public let light: IOSSkinTheme",
+            "public let dark: IOSSkinTheme",
+            "public let palette: [String: String]",
+            "public let fallbackCount: Int",
+        ):
+            self.assertIn(token, loader_src, f"SkinBundleLoader.swift missing nested export-ios token: {token}")
+        loader_tests = (
+            REPO_ROOT / "mobile-controller" / "ios" / "Tests" / "ButtonPointProtocolTests" / "SkinBundleLoaderTests.swift"
+        ).read_text(encoding="utf-8")
+        self.assertIn("testLoadRealSkinBuilderExportIOSNestedThemesJSON", loader_tests)
 
 
 if __name__ == "__main__":
