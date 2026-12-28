@@ -1,0 +1,130 @@
+{
+  "format": "buttonpoint-apple-layout-tokens",
+  "formatVersion": 1,
+  "uxSpec": "docs/development/apple-clients-ux-spec.md",
+  "profilesSpec": "skin-spec/apple-profiles-v1.json",
+  "macos": {
+    "window": {
+      "minSizePt": [920, 620],
+      "defaultSizePt": [1080, 720],
+      "titlebarHeightPt": 40,
+      "trafficLightSafeLeadingPt": 78,
+      "hideWindowsCaptionButtons": true,
+      "contentPaddingPt": 20,
+      "cardCornerRadiusPt": 12,
+      "cardGapPt": 12
+    },
+    "menuBar": {
+      "iconPointSize": [18, 18],
+      "monochromeTemplate": true,
+      "states": {
+        "idle": "skin-spec/apple-assets/menubar/buttonpoint-menubar-idle.svg",
+        "active": "skin-spec/apple-assets/menubar/buttonpoint-menubar-active.svg",
+        "attention": "skin-spec/apple-assets/menubar/buttonpoint-menubar-attention.svg",
+        "stopped": "skin-spec/apple-assets/menubar/buttonpoint-menubar-stopped.svg"
+      },
+      "emergencyStopShortcut": "⌘⇧.",
+      "quitShortcut": "⌘Q",
+      "maxSubmenuDepth": 1
+    },
+    "permissionStatusCard": {
+      "nonBlockingOnColdLaunch": true,
+      "rowHeightPt": 44,
+      "statusDotDiameterPt": 10,
+      "statusSemantics": {
+        "ready": "green",
+        "readOnlyOrPartial": "yellow",
+        "missingRequired": "red",
+        "optionalUnused": "gray"
+      },
+      "prePromptSheet": {
+        "maxBulletCount": 3,
+        "settingsDeepLink": "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+        "pollIntervalMs": 1000,
+        "pollTimeoutSec": 60
+      }
+    },
+    "lanInviteCard": {
+      "windowSec": 60,
+      "pairingCodeDigits": 6,
+      "pairingCodeFont": "monospace-bold",
+      "pairingCodeSizePt": 28,
+      "qrMinSizePt": 180,
+      "fingerprintGroups": 8
+    },
+    "dirtyShutdownBanner": {
+      "minHeightPt": 44,
+      "minContrastRatio": 7.0,
+      "requiresManualReenable": true
+    },
+    "shortcutGlyphs": {
+      "Ctrl": "⌃",
+      "Alt": "⌥",
+      "Win": "⌘",
+      "Shift": "⇧",
+      "Enter": "↩"
+    },
+    "skins": {
+      "inheritsContract": "windows",
+      "supportedBuiltins": ["default", "eva08"],
+      "themes": ["light", "dark"]
+    }
+  },
+  "ios": {
+    "globalHeader": {
+      "heightPt": 48,
+      "horizontalPaddingPt": 16,
+      "stopButtonMinWidthPt": 76,
+      "stopButtonMinHeightPt": 36,
+      "stopButtonAlwaysVisible": true
+    },
+    "dock": {
+      "pages": ["dpad", "touchpad", "keys", "devices"],
+      "heightPt": 56,
+      "extraBottomPaddingAboveSafeAreaPt": 8,
+      "minTapTargetPt": [44, 44]
+    },
+    "touchpad": {
+      "horizontalMarginPt": 16,
+      "edgeGestureGuardPt": 20,
+      "topToolbarGapPt": 12,
+      "bottomGapAboveDockPt": 12,
+      "minBottomClearanceFromPhysicalEdgePt": 110,
+      "cornerRadiusPt": 16,
+      "deferSystemGestures": ["bottom", "left", "right"],
+      "maxMotionDelta": 128,
+      "maxScrollDelta": 8
+    },
+    "dpad": {
+      "horizontalInsetPt": 32,
+      "maxDiameterPt": 280,
+      "voiceHoldMinHeightPt": 52,
+      "voiceReadyGateBeforeMicOpen": true,
+      "voiceMaxDurationSec": 60
+    },
+    "keys": {
+      "allowedActionCount": 31,
+      "groups": ["mouse", "navigation", "editing", "media"],
+      "minRowHeightPt": 44,
+      "sendsExpectedActionId": true
+    },
+    "devices": {
+      "maxSavedSlots": 3,
+      "singleActiveTarget": true,
+      "bonjourServiceType": "_buttonpoint._tcp",
+      "scanEmptyFallbackDelaySec": 5,
+      "fallbackPaths": ["open-settings", "qr-scan", "manual-host-port"]
+    },
+    "haptics": {
+      "keyTap": "light",
+      "voiceReady": "medium",
+      "emergencyStop": "heavy"
+    },
+    "skins": {
+      "inheritsContract": "android",
+      "supportedBuiltins": ["default", "eva08"],
+      "themes": ["light", "dark"],
+      "previewShowsFallbackCounts": true
+    }
+  }
+}

@@ -1,13 +1,5 @@
 {
   "files": {
-    "apps/windows/rc003/build/sign-buttonpoint-release.ps1": {
-      "distribution": "source_reviewed",
-      "sha256": "fcf9f0ef3a264cd774d6b1ed72cc6499f340e98a3afcdbf54882cf07a0a77393"
-    },
-    "docs/development/nb4-release-runbook.md": {
-      "distribution": "source_reviewed",
-      "sha256": "2c2637e5688ae1c30aa7fc9d224bd32f846be27d87427790df7515e30e422f20"
-    },
     ".buttonpoint-public-source": {
       "distribution": "source_reviewed",
       "sha256": "63eee106df9b8f30f88be80a84fac8107c89f52307847bfa4a9000e4cd447477"
@@ -40,9 +32,21 @@
       "distribution": "source_reviewed",
       "sha256": "76c91dd1c2d6999e4b0839cea9e037a4cb2611b9bcb503b2a4d62fcb752e73e4"
     },
+    ".github/workflows/ios-ci.yml": {
+      "distribution": "source_reviewed",
+      "sha256": "353f9a1d6bea9de831fb100e8d0717d57aa5248eb62407d792c41dc62db1c49a"
+    },
     ".github/workflows/linux-compatibility.yml": {
       "distribution": "source_reviewed",
       "sha256": "bb93fd38379d5b9de67e5a85d85a59065a4d522c4b9e135edb29242846c268f5"
+    },
+    ".github/workflows/macos-ci.yml": {
+      "distribution": "source_reviewed",
+      "sha256": "ab9edb75e7486c0198054380f150df9732589ed095b9e88b3b80bf5c5a99d08f"
+    },
+    ".github/workflows/release-build.yml": {
+      "distribution": "source_reviewed",
+      "sha256": "0770f660fce3d7c147e587ebbfca62445400f2edb9fecfa560234ed53ae617b3"
     },
     ".github/workflows/windows-rc003-ci.yml": {
       "distribution": "source_reviewed",
@@ -183,6 +187,62 @@
     "THIRD_PARTY_SOURCE.md": {
       "distribution": "source_reviewed",
       "sha256": "1d5147aecdb1fcabb8891a18d833f6d7f7ea706be37c0056f184f3087a85c621"
+    },
+    "apps/macos/Info.plist.template": {
+      "distribution": "source_reviewed",
+      "sha256": "f0e2172c0812e12f26e717bc39f93cbbbf4c8dd4c25b1e26d3c3a9697707eccd"
+    },
+    "apps/macos/README.md": {
+      "distribution": "source_reviewed",
+      "sha256": "037c5d48257b6d3ed5dfa12a452dbaa07a27cf9278a9b1231eea818b0381c8c1"
+    },
+    "apps/macos/build/package_macos_adhoc.py": {
+      "distribution": "source_reviewed",
+      "sha256": "60d51f4698221dbcb2424f09bd78a58a99d634b97cb2d9cb80120518ee48d845"
+    },
+    "apps/macos/entitlements.plist": {
+      "distribution": "source_reviewed",
+      "sha256": "f3ded7ceea68168586200062e5493942b4242aa098f900f355c619aeff386e33"
+    },
+    "apps/macos/runtime_check.py": {
+      "distribution": "source_reviewed",
+      "sha256": "72639e0f2c4e9e3de41f46d71ca10b75b1e211b0809229f4427ba3b1e24a9f15"
+    },
+    "apps/macos/src/buttonpoint_macos/__init__.py": {
+      "distribution": "source_reviewed",
+      "sha256": "49e08a09813abd470ce7e0d25c9000d7141dd0f6b684d04f6884021d283dc37b"
+    },
+    "apps/macos/src/buttonpoint_macos/audio_route.py": {
+      "distribution": "source_reviewed",
+      "sha256": "cc1e6aaab8a0f2e7087137b4c697c9a892ce0e7f4c814c080644f639c707b35a"
+    },
+    "apps/macos/src/buttonpoint_macos/input_backend.py": {
+      "distribution": "source_reviewed",
+      "sha256": "c3ed8d9315ffa3c801081fce98b2c1984255432869dffe494d4f7b05e2c61e75"
+    },
+    "apps/macos/src/buttonpoint_macos/lan_tls_receiver.py": {
+      "distribution": "source_reviewed",
+      "sha256": "9f6d74ef46b95a6162cbf868c96cf452e1afeb90b20f02c3ee82abd5259f490d"
+    },
+    "apps/macos/src/buttonpoint_macos/menubar_controller.py": {
+      "distribution": "source_reviewed",
+      "sha256": "17457d18adaf95b1d53c9e5c2e1bad9248fbd37cf433716e9828e71958a4e24b"
+    },
+    "apps/macos/src/buttonpoint_macos/rc003_ble_bridge.py": {
+      "distribution": "source_reviewed",
+      "sha256": "f144e51f8a538c202d181c4d75079b8cf5f04a3048cee9c13bbc7569bf14875a"
+    },
+    "apps/macos/tests/test_macos_phase1_backends.py": {
+      "distribution": "source_reviewed",
+      "sha256": "f24029e458273a7a29b4ccf36f3612c6289332f8bb6703557fb9b5411ef29f1f"
+    },
+    "apps/macos/tests/test_macos_phase1_host_and_packaging.py": {
+      "distribution": "source_reviewed",
+      "sha256": "e235f9cb1c3cb787620ec9a34eb65137a46ec5aa4ffe1a0a466eafec31e789a5"
+    },
+    "apps/macos/tests/test_macos_skeleton.py": {
+      "distribution": "source_reviewed",
+      "sha256": "ee0c1e8a8a1add6f6d129cc72dcc9b85ba78cdcb99f8e5af228fb4b93ad16516"
     },
     "apps/windows/rc003/.gitignore": {
       "distribution": "source_reviewed",
@@ -355,6 +415,10 @@
     "apps/windows/rc003/build/run-dev.ps1": {
       "distribution": "source_reviewed",
       "sha256": "7fa5979f61543f36a94a86b747937e55b1fb3961b65edb8cfaa24aa85c91d999"
+    },
+    "apps/windows/rc003/build/sign-buttonpoint-release.ps1": {
+      "distribution": "source_reviewed",
+      "sha256": "fcf9f0ef3a264cd774d6b1ed72cc6499f340e98a3afcdbf54882cf07a0a77393"
     },
     "apps/windows/rc003/build/stop-dev.ps1": {
       "distribution": "source_reviewed",
@@ -1335,6 +1399,10 @@
     "apps/windows/rc003/src/motedeck/pipe_windows.py": {
       "distribution": "source_reviewed",
       "sha256": "e3c2f510871749927471d800fe6af257652424e72dd3dcdbfafa897dddc9a7cf"
+    },
+    "apps/windows/rc003/src/motedeck/platform_contracts.py": {
+      "distribution": "source_reviewed",
+      "sha256": "efe1d2af56f7e7349dc0604f47a69f2af84ea1c0edb216992575d237bec6016f"
     },
     "apps/windows/rc003/src/motedeck/playback_unmute_apps.py": {
       "distribution": "source_reviewed",
@@ -3024,6 +3092,10 @@
       "distribution": "source_reviewed",
       "sha256": "63c235a634c45682d5f261858eca7df7d5ee70bbad3869de17bce0ca2bc0b23b"
     },
+    "apps/windows/rc003/tests/test_platform_contracts.py": {
+      "distribution": "source_reviewed",
+      "sha256": "892e0c9d44fc234a0f42e57cfa357a68cafd9d781b7553ab3b6f8f892d68b507"
+    },
     "apps/windows/rc003/tests/test_playback_unmute_apps.py": {
       "distribution": "source_reviewed",
       "sha256": "46e6ef313b8504cf6875fd1f0136fbf402426343076a04229fa4bf9c9e69ca67"
@@ -3572,6 +3644,10 @@
       "distribution": "source_reviewed",
       "sha256": "f6e640c45411f195db791eec2eea36ee4506a3174e6ec6a0f5bed9f420ec17d4"
     },
+    "docs/development/apple-clients-ux-spec.md": {
+      "distribution": "source_reviewed",
+      "sha256": "f623786d03ccecd294a991f89ad2193e262192e41cede0a6b912fff183868d9f"
+    },
     "docs/development/architecture.md": {
       "distribution": "source_reviewed",
       "sha256": "89253d2c904c05063ebe074800a241741dc33391dba53d5389a91f671104b80b"
@@ -3591,6 +3667,10 @@
     "docs/development/handoff.md": {
       "distribution": "source_reviewed",
       "sha256": "8b4914ecb227b9a1c3c9d934feffb515254368a3251c2d9ffa570227508ce445"
+    },
+    "docs/development/ios-swiftui-implementation-spec.md": {
+      "distribution": "source_reviewed",
+      "sha256": "5e56f06445ef4bebff09ec49870a470c80427a2dc932128261a4830f059e0edd"
     },
     "docs/development/modules/README.md": {
       "distribution": "source_reviewed",
@@ -3648,6 +3728,10 @@
       "distribution": "source_reviewed",
       "sha256": "a5038ef68a4497d4996308893b52086282f90b78dddaf598618839c761986988"
     },
+    "docs/development/nb4-release-runbook.md": {
+      "distribution": "source_reviewed",
+      "sha256": "2c2637e5688ae1c30aa7fc9d224bd32f846be27d87427790df7515e30e422f20"
+    },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
       "sha256": "c10ab626e7532be4823247e1a5d4ebf5a25192486fd6deed79d912fa7ffeafec"
@@ -3687,6 +3771,14 @@
     "docs/guides/install-and-faq.md": {
       "distribution": "source_reviewed",
       "sha256": "d3a6833b92aa5e8f4582f7871d8d0a6b0e01668e3576e7015c81c15675b8db0c"
+    },
+    "docs/guides/ios-lan-control.md": {
+      "distribution": "source_reviewed",
+      "sha256": "60a7a1bbbf744542361965f030832887a24548972e8528822cf225b267f78108"
+    },
+    "docs/guides/macos-setup.md": {
+      "distribution": "source_reviewed",
+      "sha256": "a5e8c8695f0cff21fe2e24cf63fb89118985d153359722ff3a28c7dbfaa917e2"
     },
     "docs/guides/playback-unmute-on-voice.md": {
       "distribution": "source_reviewed",
@@ -4176,6 +4268,26 @@
       "distribution": "source_reviewed",
       "sha256": "ada6460426942611450345d1344462ffdfce82b08fc3093626bc2e5f598c1a6d"
     },
+    "mobile-controller/ios/Package.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "fb1a8cbff79f20baefa86ad82534eaf153944be29496e4886a16793041974043"
+    },
+    "mobile-controller/ios/README.md": {
+      "distribution": "source_reviewed",
+      "sha256": "f45aa910dda6ceb345efe030ee5858c2deaf6b3e70bbfddc84ed896e43bfb431"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/ContentView.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "0eca611c118cf1390c918ed3dab29020c37594b492ae28a0f6ed82e0248a0b92"
+    },
+    "mobile-controller/ios/Sources/ButtonPointProtocol/WireProtocol.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "80bd13705d5e5f914d238d4dad7a38e4491469b6fe614f0101bd8ebae227f3de"
+    },
+    "mobile-controller/ios/Tests/ButtonPointProtocolTests/WireProtocolTests.swift": {
+      "distribution": "source_reviewed",
+      "sha256": "8c0018a1cfb5d22870b41745af6854babd6977c4063c206d78bce56a149041a0"
+    },
     "plugins/MoteDeck2Vokie/PRIVATE-INTEGRATION.md": {
       "distribution": "source_reviewed",
       "sha256": "7a0bd1f2264ef898bb08171cdad3aa35754c94feb068b94964ec77c9a0cc4a26"
@@ -4250,7 +4362,35 @@
     },
     "skin-spec/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "1a458ef80e59b7f6e983cf5a3c9d30931b184810eab35f51d92f5da74b5fd258"
+      "sha256": "0ef4e12137501aec6701c52507f1bc9f0f103bed7475d2390728637d12ade111"
+    },
+    "skin-spec/apple-assets/menubar/buttonpoint-menubar-active.svg": {
+      "distribution": "basis_recorded",
+      "sha256": "affdd3146f0d03cd61b4b3fb101ec97b687ce0819e3c68765327d37f0127fad0"
+    },
+    "skin-spec/apple-assets/menubar/buttonpoint-menubar-attention.svg": {
+      "distribution": "basis_recorded",
+      "sha256": "06f741267cf71319f2ba60edc45807a43d058fc26f54d70d048d191fea7b0534"
+    },
+    "skin-spec/apple-assets/menubar/buttonpoint-menubar-idle.svg": {
+      "distribution": "basis_recorded",
+      "sha256": "a5678c9d1d8f7e53ea2c1e29922b620a041e9a04ad024e1ee8f6134ab8740352"
+    },
+    "skin-spec/apple-assets/menubar/buttonpoint-menubar-stopped.svg": {
+      "distribution": "basis_recorded",
+      "sha256": "a57f2978ea6fe8150f11031a66f749ea026341ff8d24636e4d4a212d41ddb0d6"
+    },
+    "skin-spec/apple-layout-tokens-v1.json": {
+      "distribution": "source_reviewed",
+      "sha256": "da8db9f8b934eb1436160759ded7ea14e196cda163540c613bb982b397204538"
+    },
+    "skin-spec/apple-profiles-v1.json": {
+      "distribution": "source_reviewed",
+      "sha256": "1ed4333877d7a66b241fd4daf9fa92300efc2a113651da29f31d8b64aab8c669"
+    },
+    "skin-spec/apple-snapshot-acceptance-v1.json": {
+      "distribution": "source_reviewed",
+      "sha256": "db9104f00003c63a6fa767a074a84382134d7274c7610eaeee3de0694e6bdbe9"
     },
     "skin-spec/author-guide.txt": {
       "distribution": "source_reviewed",
@@ -4436,9 +4576,21 @@
       "distribution": "source_reviewed",
       "sha256": "730c872feae1ff3b672987612ecaa56e741e170917b0ca12eaad1ab71e162c16"
     },
+    "skin-spec/ios-appicon-and-a11y-spec-v1.json": {
+      "distribution": "source_reviewed",
+      "sha256": "f364a0191c5189079584afa26f1508dd1c945a2ca2d97e674732be0fa1b64dc8"
+    },
     "skin-spec/skin-builder.py": {
       "distribution": "source_reviewed",
-      "sha256": "83d13eab077a71b001de14d9d0e927561a67f7d52588f196c60426171ff54c8a"
+      "sha256": "b025d18a9063d508d068ef0df89da0f56ec90909c5b971ceeb82e899dd1bebca"
+    },
+    "skin-spec/tests/test_apple_profiles.py": {
+      "distribution": "source_reviewed",
+      "sha256": "a9db9d5a855baad47287cf3c4980ef85d4f3da676c54105c167a6d8f06e445c1"
+    },
+    "skin-spec/verify_apple_snapshots.py": {
+      "distribution": "source_reviewed",
+      "sha256": "0eb6cd3c75e1a4d9e9a50ecd28c36b2d6875c0dcf69d44fe697fdb753a48860c"
     },
     "tools/check_doc_links.py": {
       "distribution": "source_reviewed",
@@ -4463,102 +4615,6 @@
     "tools/wetype-field-lab.js": {
       "distribution": "source_reviewed",
       "sha256": "f63cb61ae925fc659f00c1569767a0f4995e09e3d149a8d237288fedd4b6b157"
-    },
-    ".github/workflows/release-build.yml": {
-      "distribution": "source_reviewed",
-      "sha256": "0770f660fce3d7c147e587ebbfca62445400f2edb9fecfa560234ed53ae617b3"
-    },
-    ".github/workflows/ios-ci.yml": {
-      "distribution": "source_reviewed",
-      "sha256": "353f9a1d6bea9de831fb100e8d0717d57aa5248eb62407d792c41dc62db1c49a"
-    },
-    ".github/workflows/macos-ci.yml": {
-      "distribution": "source_reviewed",
-      "sha256": "ab9edb75e7486c0198054380f150df9732589ed095b9e88b3b80bf5c5a99d08f"
-    },
-    "apps/macos/Info.plist.template": {
-      "distribution": "source_reviewed",
-      "sha256": "f0e2172c0812e12f26e717bc39f93cbbbf4c8dd4c25b1e26d3c3a9697707eccd"
-    },
-    "apps/macos/README.md": {
-      "distribution": "source_reviewed",
-      "sha256": "037c5d48257b6d3ed5dfa12a452dbaa07a27cf9278a9b1231eea818b0381c8c1"
-    },
-    "apps/macos/entitlements.plist": {
-      "distribution": "source_reviewed",
-      "sha256": "f3ded7ceea68168586200062e5493942b4242aa098f900f355c619aeff386e33"
-    },
-    "apps/macos/runtime_check.py": {
-      "distribution": "source_reviewed",
-      "sha256": "72639e0f2c4e9e3de41f46d71ca10b75b1e211b0809229f4427ba3b1e24a9f15"
-    },
-    "apps/macos/tests/test_macos_skeleton.py": {
-      "distribution": "source_reviewed",
-      "sha256": "ee0c1e8a8a1add6f6d129cc72dcc9b85ba78cdcb99f8e5af228fb4b93ad16516"
-    },
-    "apps/windows/rc003/src/motedeck/platform_contracts.py": {
-      "distribution": "source_reviewed",
-      "sha256": "efe1d2af56f7e7349dc0604f47a69f2af84ea1c0edb216992575d237bec6016f"
-    },
-    "apps/windows/rc003/tests/test_platform_contracts.py": {
-      "distribution": "source_reviewed",
-      "sha256": "892e0c9d44fc234a0f42e57cfa357a68cafd9d781b7553ab3b6f8f892d68b507"
-    },
-    "mobile-controller/ios/Package.swift": {
-      "distribution": "source_reviewed",
-      "sha256": "fb1a8cbff79f20baefa86ad82534eaf153944be29496e4886a16793041974043"
-    },
-    "mobile-controller/ios/README.md": {
-      "distribution": "source_reviewed",
-      "sha256": "f45aa910dda6ceb345efe030ee5858c2deaf6b3e70bbfddc84ed896e43bfb431"
-    },
-    "mobile-controller/ios/Sources/ButtonPointApp/ContentView.swift": {
-      "distribution": "source_reviewed",
-      "sha256": "0eca611c118cf1390c918ed3dab29020c37594b492ae28a0f6ed82e0248a0b92"
-    },
-    "mobile-controller/ios/Sources/ButtonPointProtocol/WireProtocol.swift": {
-      "distribution": "source_reviewed",
-      "sha256": "80bd13705d5e5f914d238d4dad7a38e4491469b6fe614f0101bd8ebae227f3de"
-    },
-    "mobile-controller/ios/Tests/ButtonPointProtocolTests/WireProtocolTests.swift": {
-      "distribution": "source_reviewed",
-      "sha256": "8c0018a1cfb5d22870b41745af6854babd6977c4063c206d78bce56a149041a0"
-    },
-    "apps/macos/src/buttonpoint_macos/__init__.py": {
-      "distribution": "source_reviewed",
-      "sha256": "49e08a09813abd470ce7e0d25c9000d7141dd0f6b684d04f6884021d283dc37b"
-    },
-    "apps/macos/src/buttonpoint_macos/audio_route.py": {
-      "distribution": "source_reviewed",
-      "sha256": "cc1e6aaab8a0f2e7087137b4c697c9a892ce0e7f4c814c080644f639c707b35a"
-    },
-    "apps/macos/src/buttonpoint_macos/input_backend.py": {
-      "distribution": "source_reviewed",
-      "sha256": "c3ed8d9315ffa3c801081fce98b2c1984255432869dffe494d4f7b05e2c61e75"
-    },
-    "apps/macos/src/buttonpoint_macos/lan_tls_receiver.py": {
-      "distribution": "source_reviewed",
-      "sha256": "9f6d74ef46b95a6162cbf868c96cf452e1afeb90b20f02c3ee82abd5259f490d"
-    },
-    "apps/macos/tests/test_macos_phase1_backends.py": {
-      "distribution": "source_reviewed",
-      "sha256": "f24029e458273a7a29b4ccf36f3612c6289332f8bb6703557fb9b5411ef29f1f"
-    },
-    "apps/macos/build/package_macos_adhoc.py": {
-      "distribution": "source_reviewed",
-      "sha256": "60d51f4698221dbcb2424f09bd78a58a99d634b97cb2d9cb80120518ee48d845"
-    },
-    "apps/macos/src/buttonpoint_macos/menubar_controller.py": {
-      "distribution": "source_reviewed",
-      "sha256": "17457d18adaf95b1d53c9e5c2e1bad9248fbd37cf433716e9828e71958a4e24b"
-    },
-    "apps/macos/src/buttonpoint_macos/rc003_ble_bridge.py": {
-      "distribution": "source_reviewed",
-      "sha256": "f144e51f8a538c202d181c4d75079b8cf5f04a3048cee9c13bbc7569bf14875a"
-    },
-    "apps/macos/tests/test_macos_phase1_host_and_packaging.py": {
-      "distribution": "source_reviewed",
-      "sha256": "e235f9cb1c3cb787620ec9a34eb65137a46ec5aa4ffe1a0a466eafec31e789a5"
     }
   },
   "format": 1,
