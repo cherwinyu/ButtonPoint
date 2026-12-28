@@ -3674,7 +3674,7 @@
     },
     "docs/development/apple-clients-cloud-qa-evidence.md": {
       "distribution": "source_reviewed",
-      "sha256": "dd1ecc8fd8e5dc8621f64043dde4671ed42ebcb4e991b9ebafbab19c4b488d91"
+      "sha256": "09b604793892c650493418ab4e002735546a081b52b42932c00b3d747c814a00"
     },
     "docs/development/apple-clients-cloud-qa-plan.md": {
       "distribution": "source_reviewed",
@@ -3686,7 +3686,7 @@
     },
     "docs/development/apple-phase3-release-signoff.md": {
       "distribution": "source_reviewed",
-      "sha256": "23dfc4a87a6eb8daa56c4952ac0481aea80b0839e9d955a9fdf3b97ae054ff5f"
+      "sha256": "d38dfc726773d173d1ba94d2e3612620454d8c2d616681673361055d1b7661c0"
     },
     "docs/development/architecture.md": {
       "distribution": "source_reviewed",
