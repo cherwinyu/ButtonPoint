@@ -1,13 +1,5 @@
 {
   "files": {
-    "apps/windows/rc003/build/sign-buttonpoint-release.ps1": {
-      "distribution": "source_reviewed",
-      "sha256": "fcf9f0ef3a264cd774d6b1ed72cc6499f340e98a3afcdbf54882cf07a0a77393"
-    },
-    "docs/development/nb4-release-runbook.md": {
-      "distribution": "source_reviewed",
-      "sha256": "2c2637e5688ae1c30aa7fc9d224bd32f846be27d87427790df7515e30e422f20"
-    },
     ".buttonpoint-public-source": {
       "distribution": "source_reviewed",
       "sha256": "63eee106df9b8f30f88be80a84fac8107c89f52307847bfa4a9000e4cd447477"
@@ -43,6 +35,10 @@
     ".github/workflows/linux-compatibility.yml": {
       "distribution": "source_reviewed",
       "sha256": "bb93fd38379d5b9de67e5a85d85a59065a4d522c4b9e135edb29242846c268f5"
+    },
+    ".github/workflows/release-build.yml": {
+      "distribution": "source_reviewed",
+      "sha256": "0770f660fce3d7c147e587ebbfca62445400f2edb9fecfa560234ed53ae617b3"
     },
     ".github/workflows/windows-rc003-ci.yml": {
       "distribution": "source_reviewed",
@@ -355,6 +351,10 @@
     "apps/windows/rc003/build/run-dev.ps1": {
       "distribution": "source_reviewed",
       "sha256": "7fa5979f61543f36a94a86b747937e55b1fb3961b65edb8cfaa24aa85c91d999"
+    },
+    "apps/windows/rc003/build/sign-buttonpoint-release.ps1": {
+      "distribution": "source_reviewed",
+      "sha256": "fcf9f0ef3a264cd774d6b1ed72cc6499f340e98a3afcdbf54882cf07a0a77393"
     },
     "apps/windows/rc003/build/stop-dev.ps1": {
       "distribution": "source_reviewed",
@@ -2500,6 +2500,18 @@
       "distribution": "source_reviewed",
       "sha256": "18b629bc9a5e227c1436021a37dd190fbf6df163a7b616b57527a98fe709e0c4"
     },
+    "apps/windows/rc003/tests/test_apple_cloud_qa_gates.py": {
+      "distribution": "source_reviewed",
+      "sha256": "f270cda01722321947bce761e8a4a9860e428853b22d06ba4fbdfa657c5532f6"
+    },
+    "apps/windows/rc003/tests/test_apple_fail_closed_loopback.py": {
+      "distribution": "source_reviewed",
+      "sha256": "3e57319e1c78eebed25a6489d82c5bf069272d7d30867213df002beef8fdf0df"
+    },
+    "apps/windows/rc003/tests/test_apple_phase1_macos_qa.py": {
+      "distribution": "source_reviewed",
+      "sha256": "72e2f03acf9204fd77f51cdcde2906048e930c1034c5bebdc5102f0a9fd94e47"
+    },
     "apps/windows/rc003/tests/test_application_icon.py": {
       "distribution": "source_reviewed",
       "sha256": "1c71f45efae6ef87b09a02b83ec56c3cf6161280c4d965db6e10c0b299536450"
@@ -3572,6 +3584,10 @@
       "distribution": "source_reviewed",
       "sha256": "f6e640c45411f195db791eec2eea36ee4506a3174e6ec6a0f5bed9f420ec17d4"
     },
+    "docs/development/apple-clients-cloud-qa-plan.md": {
+      "distribution": "source_reviewed",
+      "sha256": "f4377188b70dc45dcca4c4bf80792b96467b0ff2747a58b6f92319e55d068da6"
+    },
     "docs/development/architecture.md": {
       "distribution": "source_reviewed",
       "sha256": "89253d2c904c05063ebe074800a241741dc33391dba53d5389a91f671104b80b"
@@ -3647,6 +3663,10 @@
     "docs/development/modules/voice-hosts.md": {
       "distribution": "source_reviewed",
       "sha256": "a5038ef68a4497d4996308893b52086282f90b78dddaf598618839c761986988"
+    },
+    "docs/development/nb4-release-runbook.md": {
+      "distribution": "source_reviewed",
+      "sha256": "2c2637e5688ae1c30aa7fc9d224bd32f846be27d87427790df7515e30e422f20"
     },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
@@ -4463,22 +4483,6 @@
     "tools/wetype-field-lab.js": {
       "distribution": "source_reviewed",
       "sha256": "f63cb61ae925fc659f00c1569767a0f4995e09e3d149a8d237288fedd4b6b157"
-    },
-    ".github/workflows/release-build.yml": {
-      "distribution": "source_reviewed",
-      "sha256": "0770f660fce3d7c147e587ebbfca62445400f2edb9fecfa560234ed53ae617b3"
-    },
-    "docs/development/apple-clients-cloud-qa-plan.md": {
-      "distribution": "source_reviewed",
-      "sha256": "f4377188b70dc45dcca4c4bf80792b96467b0ff2747a58b6f92319e55d068da6"
-    },
-    "apps/windows/rc003/tests/test_apple_cloud_qa_gates.py": {
-      "distribution": "source_reviewed",
-      "sha256": "f270cda01722321947bce761e8a4a9860e428853b22d06ba4fbdfa657c5532f6"
-    },
-    "apps/windows/rc003/tests/test_apple_fail_closed_loopback.py": {
-      "distribution": "source_reviewed",
-      "sha256": "3e57319e1c78eebed25a6489d82c5bf069272d7d30867213df002beef8fdf0df"
     }
   },
   "format": 1,
