@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>ButtonPoint</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.cherwinyu.buttonpoint.ios</string>
+    <key>CFBundleName</key>
+    <string>ButtonPoint</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>${BUTTONPOINT_VERSION}</string>
+    <key>CFBundleVersion</key>
+    <string>${BUTTONPOINT_VERSION}</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>ButtonPoint discovers and connects to your authorized computer on the same local Wi-Fi network over TLS 1.3.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_buttonpoint._tcp</string>
+    </array>
+    <key>NSCameraUsageDescription</key>
+    <string>ButtonPoint uses the camera only to scan the 60-second pairing QR code displayed on your computer.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>ButtonPoint streams 16 kHz voice audio to your authorized computer only while you press and hold the Voice button.</string>
+</dict>
+</plist>
