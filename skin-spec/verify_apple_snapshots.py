@@ -104,7 +104,9 @@ def expected_ios_phase2_artifacts(spec: dict | None = None) -> list[dict]:
             for skin in case["skins"]:
                 stem = f"{case['id']}__{case['device']}__{theme}__{case['dynamicType']}__{skin}"
                 items.append({
+                    "platform": "ios",
                     "caseId": case["id"],
+                    "screen": f"{case['page']}:{case['state']}",
                     "category": case["category"],
                     "page": case["page"],
                     "state": case["state"],

@@ -4658,11 +4658,11 @@
     },
     "skin-spec/tests/test_apple_profiles.py": {
       "distribution": "source_reviewed",
-      "sha256": "7a687546fdd0f80d7ccf6309248a3f7e7e5749a29f846063a564b1a421bf80c6"
+      "sha256": "68e2cb904579898b5b39e3617a2251a45843773c0f70ea3109038c9abe94762a"
     },
     "skin-spec/verify_apple_snapshots.py": {
       "distribution": "source_reviewed",
-      "sha256": "3ae95980836ce3ad9c0091425f607cb55f9239d42e013d820bfa252a7c95e033"
+      "sha256": "bb8af6211bd2b5023c4738590aa6a3ac8fa5ec1980f5998703cfe07329f9028a"
     },
     "tools/check_doc_links.py": {
       "distribution": "source_reviewed",
@@ -4723,6 +4723,10 @@
     "skin-spec/apple-assets/macos-dmg/dmg-layout-v1.json": {
       "distribution": "source_reviewed",
       "sha256": "7be4beeb749b45c929185ce18b14b2366a61c04d3dc12a2800cdc7501c6f34ff"
+    },
+    "docs/development/apple-phase3-release-signoff.md": {
+      "distribution": "source_reviewed",
+      "sha256": "c67ea832389fbea102b24e3fe357cabee41683769cd04aa78c6c83218bc2a281"
     }
   },
   "format": 1,
