@@ -167,5 +167,43 @@ class MacOSAdhocPackagingTest(unittest.TestCase):
             self.assertEqual((dst_dir / name).read_bytes(), (src_dir / name).read_bytes())
 
 
+    def test_app_bundle_embeds_all_four_menubar_template_svgs(self) -> None:
+        import importlib.util, tempfile
+
+        repo_root = Path(__file__).resolve().parents[3]
+        spec = importlib.util.spec_from_file_location(
+            "package_macos_adhoc_menubar",
+            repo_root / "apps/macos/build/package_macos_adhoc.py",
+        )
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        src_dir = repo_root / "skin-spec/apple-assets/menubar"
+        with tempfile.TemporaryDirectory() as tmp:
+            app = mod.build_app_bundle(Path(tmp) / "out")
+            menubar_dir = app / "Contents/Resources/menubar"
+            for state in ("idle", "active", "attention", "stopped"):
+                fname = f"buttonpoint-menubar-{state}.svg"
+                self.assertTrue((menubar_dir / fname).is_file(), f"Missing packaged {fname}")
+                self.assertEqual((menubar_dir / fname).read_bytes(), (src_dir / fname).read_bytes())
+
+    def test_ios_and_macos_info_plist_templates_have_phase3_signoff_permissions(self) -> None:
+        import plistlib
+
+        repo_root = Path(__file__).resolve().parents[3]
+        mac_data = plistlib.loads((repo_root / "apps/macos/Info.plist.template").read_bytes())
+        self.assertEqual(mac_data["CFBundleExecutable"], "ButtonPoint")
+        self.assertIn("CFBundleVersion", mac_data)
+        self.assertIn("_buttonpoint._tcp", mac_data["NSBonjourServices"])
+        for key in ("NSBluetoothAlwaysUsageDescription", "NSLocalNetworkUsageDescription", "NSMicrophoneUsageDescription"):
+            self.assertTrue(mac_data.get(key), f"macOS Info.plist missing {key}")
+
+        ios_data = plistlib.loads((repo_root / "mobile-controller/ios/Info.plist.template").read_bytes())
+        self.assertEqual(ios_data["CFBundleIdentifier"], "io.github.cherwinyu.buttonpoint.ios")
+        self.assertIn("_buttonpoint._tcp", ios_data["NSBonjourServices"])
+        for key in ("NSLocalNetworkUsageDescription", "NSCameraUsageDescription", "NSMicrophoneUsageDescription"):
+            self.assertTrue(ios_data.get(key), f"iOS Info.plist missing {key}")
+
+
 if __name__ == "__main__":
     unittest.main()

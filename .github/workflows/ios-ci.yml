@@ -28,6 +28,8 @@ jobs:
           xcodebuild -version
           swift --version
           xcodebuild -list
+      - name: Validate iOS Info.plist template with plutil
+        run: plutil -lint mobile-controller/ios/Info.plist.template
       - name: Run Swift Package tests (no developer account required)
         working-directory: mobile-controller/ios
         run: swift test --verbose

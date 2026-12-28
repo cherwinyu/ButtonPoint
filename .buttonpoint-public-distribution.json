@@ -34,7 +34,7 @@
     },
     ".github/workflows/ios-ci.yml": {
       "distribution": "source_reviewed",
-      "sha256": "58a04cad6dd4440681723f56a00d06e9a9b988a06c57a20d24e7d65f926af041"
+      "sha256": "6f18c33f18feac4213402604b24e2171528b32198d68ac022e0e2d378649d42b"
     },
     ".github/workflows/linux-compatibility.yml": {
       "distribution": "source_reviewed",
@@ -190,7 +190,7 @@
     },
     "apps/macos/Info.plist.template": {
       "distribution": "source_reviewed",
-      "sha256": "82315d65a1ca5a4c7bdcf1ab77501b2a90014ea2579e9042cb87fc23ff0dbd64"
+      "sha256": "5c96ead4e617afd8280a8aa4fa6099650828aaa896daff4c0207de9050b99579"
     },
     "apps/macos/README.md": {
       "distribution": "source_reviewed",
@@ -202,7 +202,7 @@
     },
     "apps/macos/build/package_macos_adhoc.py": {
       "distribution": "source_reviewed",
-      "sha256": "41d23e5ecba3e6debc9334fb9515ae263d4d91b73a2c223ff23e275a7bc9ca07"
+      "sha256": "1d4a311c0c97e928fb9a3e52699a7dc5986f58c9a7622a2d6df3451607ac3498"
     },
     "apps/macos/entitlements.plist": {
       "distribution": "source_reviewed",
@@ -246,7 +246,7 @@
     },
     "apps/macos/tests/test_macos_phase1_host_and_packaging.py": {
       "distribution": "source_reviewed",
-      "sha256": "7b3ebbe65b6adaf56f3a12d995af2cd731fda94072b291d7961bc95a03895053"
+      "sha256": "ffb4eabc1ae7cfffc119e797c3f36c650bda9d9579cc3c2e085942f816c09da8"
     },
     "apps/macos/tests/test_macos_skeleton.py": {
       "distribution": "source_reviewed",
@@ -2588,6 +2588,10 @@
       "distribution": "source_reviewed",
       "sha256": "70afded908e7311c42aae938bd2bdd1ad9055376e0596b2e5cb24512c2beafcf"
     },
+    "apps/windows/rc003/tests/test_apple_phase2_ios_cross_qa.py": {
+      "distribution": "source_reviewed",
+      "sha256": "5645164994538560d63ab9e16603507fa39da822b56d3895099045af55bbd13d"
+    },
     "apps/windows/rc003/tests/test_application_icon.py": {
       "distribution": "source_reviewed",
       "sha256": "1c71f45efae6ef87b09a02b83ec56c3cf6161280c4d965db6e10c0b299536450"
@@ -3672,6 +3676,10 @@
       "distribution": "source_reviewed",
       "sha256": "f623786d03ccecd294a991f89ad2193e262192e41cede0a6b912fff183868d9f"
     },
+    "docs/development/apple-phase3-release-signoff.md": {
+      "distribution": "source_reviewed",
+      "sha256": "0611810a84688bfadbeaefd83b606cadbfe506d4e5fd966a5e4a84826283392b"
+    },
     "docs/development/architecture.md": {
       "distribution": "source_reviewed",
       "sha256": "89253d2c904c05063ebe074800a241741dc33391dba53d5389a91f671104b80b"
@@ -4300,6 +4308,10 @@
       "distribution": "source_reviewed",
       "sha256": "ada6460426942611450345d1344462ffdfce82b08fc3093626bc2e5f598c1a6d"
     },
+    "mobile-controller/ios/Info.plist.template": {
+      "distribution": "source_reviewed",
+      "sha256": "c97e95302e535a9a7a1eed928732c624740c2d34a0f3a42fc5e8ea1d5898b01e"
+    },
     "mobile-controller/ios/Package.swift": {
       "distribution": "source_reviewed",
       "sha256": "43c8476bf9dfbf706324e6dea3ba63c399bbaa59d30fda795e4dff044de44652"
@@ -4743,10 +4755,6 @@
     "tools/wetype-field-lab.js": {
       "distribution": "source_reviewed",
       "sha256": "f63cb61ae925fc659f00c1569767a0f4995e09e3d149a8d237288fedd4b6b157"
-    },
-    "docs/development/apple-phase3-release-signoff.md": {
-      "distribution": "source_reviewed",
-      "sha256": "fbaac3c78be9a1ad13013927b71157f7b171e5e5ffd9d92fa1d6c97cfee7012e"
     }
   },
   "format": 1,

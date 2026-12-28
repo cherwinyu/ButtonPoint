@@ -26,6 +26,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MACOS_DIR = REPO_ROOT / "apps/macos"
 DMG_ASSETS_DIR = REPO_ROOT / "skin-spec/apple-assets/macos-dmg"
+MENUBAR_ASSETS_DIR = REPO_ROOT / "skin-spec/apple-assets/menubar"
+MENUBAR_STATES = ("idle", "active", "attention", "stopped")
 VERSION_FILE = REPO_ROOT / "apps/windows/rc003/src/motedeck/VERSION"
 
 
@@ -73,6 +75,13 @@ def build_app_bundle(output_dir: Path) -> Path:
         python_pkg / "platform_contracts.py",
     )
     shutil.copy2(MACOS_DIR / "runtime_check.py", resources / "runtime_check.py")
+    menubar_out = resources / "menubar"
+    menubar_out.mkdir(parents=True, exist_ok=True)
+    for state in MENUBAR_STATES:
+        svg_src = MENUBAR_ASSETS_DIR / f"buttonpoint-menubar-{state}.svg"
+        if not svg_src.is_file():
+            raise FileNotFoundError(f"Missing menubar icon asset: {svg_src}")
+        shutil.copy2(svg_src, menubar_out / svg_src.name)
 
     launcher = macos_bin / "ButtonPoint"
     launcher.write_text(
