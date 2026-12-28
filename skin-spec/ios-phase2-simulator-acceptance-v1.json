@@ -1,0 +1,249 @@
+{
+  "format": "buttonpoint-ios-phase2-simulator-acceptance",
+  "formatVersion": 1,
+  "baseSpecs": {
+    "uxSpec": "docs/development/apple-clients-ux-spec.md",
+    "implSpec": "docs/development/ios-swiftui-implementation-spec.md",
+    "layoutTokens": "skin-spec/apple-layout-tokens-v1.json",
+    "appIconAndA11y": "skin-spec/ios-appicon-and-a11y-spec-v1.json"
+  },
+  "metaSchema": {
+    "requiredFields": [
+      "caseId",
+      "page",
+      "device",
+      "theme",
+      "dynamicType",
+      "skinId",
+      "stopButtonVisible",
+      "presentAccessibilityIdentifiers",
+      "metrics"
+    ]
+  },
+  "cases": [
+    {
+      "id": "IOS-P2-01",
+      "category": "4-pages",
+      "page": "dpad",
+      "state": "ConnectedReady",
+      "device": "iphone-16-pro",
+      "minViewportPx": [393, 852],
+      "themes": ["light", "dark"],
+      "dynamicType": "default",
+      "skins": ["default", "eva08"],
+      "requiredIdentifiers": ["bp.header.status", "bp.header.stop", "bp.dock.dpad", "bp.dock.touchpad", "bp.dock.keys", "bp.dock.devices", "bp.dpad.ring", "bp.dpad.stick", "bp.dpad.voice_hold"],
+      "metricBounds": {
+        "dockAboveSafeAreaPt": { "min": 8 },
+        "voiceHoldHeightPt": { "min": 52 },
+        "dpadDiameterPt": { "max": 280 }
+      }
+    },
+    {
+      "id": "IOS-P2-02",
+      "category": "4-pages",
+      "page": "touchpad",
+      "state": "ConnectedReady",
+      "device": "iphone-16-pro-max",
+      "minViewportPx": [430, 932],
+      "themes": ["light", "dark"],
+      "dynamicType": "default",
+      "skins": ["default", "eva08"],
+      "requiredIdentifiers": ["bp.header.status", "bp.header.stop", "bp.dock.touchpad", "bp.touchpad.surface"],
+      "metricBounds": {
+        "touchpadBottomClearancePt": { "min": 110 },
+        "touchpadHorizontalMarginPt": { "min": 16 },
+        "edgeGestureGuardPt": { "min": 20 }
+      }
+    },
+    {
+      "id": "IOS-P2-03",
+      "category": "4-pages",
+      "page": "keys",
+      "state": "ConnectedReady",
+      "device": "iphone-16-pro",
+      "minViewportPx": [393, 852],
+      "themes": ["light", "dark"],
+      "dynamicType": "default",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.status", "bp.header.stop", "bp.dock.keys"],
+      "metricBounds": {
+        "keysGroupCount": { "eq": 4 },
+        "keysColumns": { "eq": 2 },
+        "minTapTargetPt": { "min": 44 }
+      }
+    },
+    {
+      "id": "IOS-P2-04",
+      "category": "4-pages",
+      "page": "devices",
+      "state": "BonjourListReady",
+      "device": "iphone-16-pro",
+      "minViewportPx": [393, 852],
+      "themes": ["light", "dark"],
+      "dynamicType": "default",
+      "skins": ["default", "eva08"],
+      "requiredIdentifiers": ["bp.header.status", "bp.header.stop", "bp.dock.devices", "bp.devices.scan", "bp.devices.skin_preview"],
+      "metricBounds": {
+        "skinFallbackCountVisible": { "eq": true }
+      }
+    },
+    {
+      "id": "IOS-P2-05",
+      "category": "pairing-3-path",
+      "page": "devices",
+      "state": "LocalNetworkPrePrompt",
+      "device": "iphone-16-pro",
+      "minViewportPx": [393, 852],
+      "themes": ["light"],
+      "dynamicType": "default",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.stop", "bp.devices.scan"],
+      "metricBounds": {
+        "prePromptVisible": { "eq": true }
+      }
+    },
+    {
+      "id": "IOS-P2-06",
+      "category": "pairing-3-path",
+      "page": "devices",
+      "state": "LocalNetworkDenied",
+      "device": "iphone-se-3",
+      "minViewportPx": [375, 667],
+      "themes": ["light", "dark"],
+      "dynamicType": "large",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.stop", "bp.devices.qr", "bp.devices.manual"],
+      "metricBounds": {
+        "openSettingsButtonVisible": { "eq": true },
+        "qrFallbackVisible": { "eq": true },
+        "manualFallbackVisible": { "eq": true }
+      }
+    },
+    {
+      "id": "IOS-P2-07",
+      "category": "pairing-3-path",
+      "page": "devices",
+      "state": "ScanEmptyFallback",
+      "device": "iphone-16-pro",
+      "minViewportPx": [393, 852],
+      "themes": ["dark"],
+      "dynamicType": "default",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.stop", "bp.devices.scan", "bp.devices.qr", "bp.devices.manual"],
+      "metricBounds": {
+        "qrFallbackVisible": { "eq": true },
+        "manualFallbackVisible": { "eq": true }
+      }
+    },
+    {
+      "id": "IOS-P2-08",
+      "category": "pairing-3-path",
+      "page": "devices",
+      "state": "QrScanning",
+      "device": "iphone-16-pro",
+      "minViewportPx": [393, 852],
+      "themes": ["dark"],
+      "dynamicType": "default",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.stop", "bp.devices.manual"],
+      "metricBounds": {
+        "manualFallbackVisible": { "eq": true }
+      }
+    },
+    {
+      "id": "IOS-P2-09",
+      "category": "pairing-3-path",
+      "page": "devices",
+      "state": "ManualInput",
+      "device": "iphone-se-3",
+      "minViewportPx": [375, 667],
+      "themes": ["light"],
+      "dynamicType": "large",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.stop", "bp.devices.manual"],
+      "metricBounds": {
+        "manualHostPortFormVisible": { "eq": true }
+      }
+    },
+    {
+      "id": "IOS-P2-10",
+      "category": "pairing-3-path",
+      "page": "devices",
+      "state": "VerifyingFingerprint",
+      "device": "iphone-16-pro",
+      "minViewportPx": [393, 852],
+      "themes": ["light", "dark"],
+      "dynamicType": "default",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.stop"],
+      "metricBounds": {
+        "pairingCodeDigits": { "eq": 6 },
+        "fingerprintVisible": { "eq": true }
+      }
+    },
+    {
+      "id": "IOS-P2-11",
+      "category": "pairing-3-path",
+      "page": "devices",
+      "state": "AwaitingHostApproval",
+      "device": "iphone-16-pro",
+      "minViewportPx": [393, 852],
+      "themes": ["light"],
+      "dynamicType": "default",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.stop"],
+      "metricBounds": {
+        "countdownMaxSec": { "max": 60 }
+      }
+    },
+    {
+      "id": "IOS-P2-12",
+      "category": "pairing-3-path",
+      "page": "devices",
+      "state": "PairingFailed",
+      "device": "iphone-16-pro",
+      "minViewportPx": [393, 852],
+      "themes": ["dark"],
+      "dynamicType": "default",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.stop", "bp.devices.scan", "bp.devices.qr"],
+      "metricBounds": {
+        "retryActionVisible": { "eq": true }
+      }
+    },
+    {
+      "id": "IOS-P2-13",
+      "category": "a11y-dynamic-type",
+      "page": "keys",
+      "state": "ConnectedReady",
+      "device": "iphone-16-pro",
+      "minViewportPx": [393, 852],
+      "themes": ["light"],
+      "dynamicType": "accessibility2",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.status", "bp.header.stop", "bp.dock.keys"],
+      "metricBounds": {
+        "keysColumns": { "eq": 1 },
+        "minTapTargetPt": { "min": 52 },
+        "stopButtonClipped": { "eq": false }
+      }
+    },
+    {
+      "id": "IOS-P2-14",
+      "category": "a11y-dynamic-type",
+      "page": "touchpad",
+      "state": "ConnectedReady",
+      "device": "iphone-se-3",
+      "minViewportPx": [375, 667],
+      "themes": ["dark"],
+      "dynamicType": "accessibility5",
+      "skins": ["default"],
+      "requiredIdentifiers": ["bp.header.stop", "bp.dock.touchpad", "bp.touchpad.surface"],
+      "metricBounds": {
+        "touchpadBottomClearancePt": { "min": 110 },
+        "dockShowsLabels": { "eq": false },
+        "stopButtonClipped": { "eq": false }
+      }
+    }
+  ]
+}

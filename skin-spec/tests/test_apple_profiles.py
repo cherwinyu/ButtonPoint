@@ -248,5 +248,77 @@ class AppleSkinProfilesTest(unittest.TestCase):
             self.assertIn(tr["to"], states)
 
 
+
+    def test_ios_phase2_simulator_acceptance_matrix_and_meta_verifier(self):
+        import importlib.util
+        from PIL import Image, ImageDraw
+
+        p2_spec = json.loads((SKIN_SPEC / "ios-phase2-simulator-acceptance-v1.json").read_text(encoding="utf-8"))
+        a11y_spec = json.loads((SKIN_SPEC / "ios-appicon-and-a11y-spec-v1.json").read_text(encoding="utf-8"))
+        self.assertTrue((REPO_ROOT / "docs/development/ios-phase2-simulator-checklist.md").is_file())
+
+        # Cover all 4 pages, all 14 required VoiceOver IDs, and AX1-AX5 degradation cases
+        pages_covered = {c["page"] for c in p2_spec["cases"]}
+        self.assertEqual(pages_covered, {"dpad", "touchpad", "keys", "devices"})
+        ids_covered = {aid for c in p2_spec["cases"] for aid in c["requiredIdentifiers"]}
+        self.assertTrue(set(a11y_spec["voiceOver"]["requiredIdentifiers"]).issubset(ids_covered))
+        dts_covered = {c["dynamicType"] for c in p2_spec["cases"]}
+        self.assertIn("accessibility2", dts_covered)
+        self.assertIn("accessibility5", dts_covered)
+
+        mod_spec = importlib.util.spec_from_file_location("verify_apple_snapshots", SKIN_SPEC / "verify_apple_snapshots.py")
+        verifier = importlib.util.module_from_spec(mod_spec)
+        mod_spec.loader.exec_module(verifier)
+
+        items = verifier.expected_ios_phase2_artifacts(p2_spec)
+        self.assertGreaterEqual(len(items), 20)
+
+        with TemporaryDirectory(prefix="bp-ios-p2-acc-") as tmp:
+            out_dir = Path(tmp)
+            for item in items:
+                w, h = item["minViewportPx"]
+                img = Image.new("RGB", (w, h), (242, 242, 247))
+                draw = ImageDraw.Draw(img)
+                draw.rectangle([16, 16, 110, 52], fill=(255, 59, 48))
+                draw.rectangle([130, 16, 260, 52], fill=(0, 122, 255))
+                draw.rectangle([16, 80, w - 16, h - 120], fill=(28, 28, 30))
+                img.save(out_dir / item["filename"], format="PNG")
+
+                metrics = {}
+                for k, rule in item["metricBounds"].items():
+                    if "eq" in rule:
+                        metrics[k] = rule["eq"]
+                    elif "min" in rule:
+                        metrics[k] = rule["min"] + 4
+                    elif "max" in rule:
+                        metrics[k] = rule["max"] - 4
+                meta = {
+                    "caseId": item["caseId"],
+                    "page": item["page"],
+                    "device": item["device"],
+                    "theme": item["theme"],
+                    "dynamicType": item["dynamicType"],
+                    "skinId": item["skin"],
+                    "stopButtonVisible": True,
+                    "presentAccessibilityIdentifiers": item["requiredIdentifiers"],
+                    "metrics": metrics,
+                }
+                (out_dir / item["metaFilename"]).write_text(json.dumps(meta), encoding="utf-8")
+
+            ok = verifier.verify_ios_phase2_directory(out_dir, p2_spec)
+            self.assertTrue(ok["passed"], ok)
+            self.assertEqual(ok["verifiedCount"], len(items))
+
+            # Regression check: touchpad bottom clearance < 110pt must fail
+            tp_item = next(it for it in items if it["caseId"] == "IOS-P2-14")
+            tp_meta_path = out_dir / tp_item["metaFilename"]
+            bad_meta = json.loads(tp_meta_path.read_text(encoding="utf-8"))
+            bad_meta["metrics"]["touchpadBottomClearancePt"] = 88
+            tp_meta_path.write_text(json.dumps(bad_meta), encoding="utf-8")
+            bad = verifier.verify_ios_phase2_directory(out_dir, p2_spec)
+            self.assertFalse(bad["passed"])
+            self.assertTrue(any("touchpadBottomClearancePt" in f for f in bad["failures"]))
+
+
 if __name__ == "__main__":
     unittest.main()
