@@ -2588,6 +2588,10 @@
       "distribution": "source_reviewed",
       "sha256": "70afded908e7311c42aae938bd2bdd1ad9055376e0596b2e5cb24512c2beafcf"
     },
+    "apps/windows/rc003/tests/test_apple_phase2_ios_cross_qa.py": {
+      "distribution": "source_reviewed",
+      "sha256": "a125f1aa3f653908f66d6fd77a928368ed0d67c2d3fcc677a8745a4a7374cbfc"
+    },
     "apps/windows/rc003/tests/test_application_icon.py": {
       "distribution": "source_reviewed",
       "sha256": "1c71f45efae6ef87b09a02b83ec56c3cf6161280c4d965db6e10c0b299536450"
@@ -3692,6 +3696,10 @@
       "distribution": "source_reviewed",
       "sha256": "8b4914ecb227b9a1c3c9d934feffb515254368a3251c2d9ffa570227508ce445"
     },
+    "docs/development/ios-phase2-simulator-checklist.md": {
+      "distribution": "source_reviewed",
+      "sha256": "8508f4321c23fdc6f80e344697792143dcf16eaf380fc5b6d7844f85ecf9aa30"
+    },
     "docs/development/ios-swiftui-implementation-spec.md": {
       "distribution": "source_reviewed",
       "sha256": "5e56f06445ef4bebff09ec49870a470c80427a2dc932128261a4830f059e0edd"
@@ -3787,6 +3795,10 @@
     "docs/guides/android-bluetooth-control.md": {
       "distribution": "source_reviewed",
       "sha256": "281858af01cd8139b3327a7721b2aa629d00cc96ac94a658037f7b9a2dae0a1e"
+    },
+    "docs/guides/apple-phase3-device-troubleshooting.md": {
+      "distribution": "source_reviewed",
+      "sha256": "f2c46001d3db3b901ada33bd9b6ccc2e2f0996494a418de7aa99a781b42e0b88"
     },
     "docs/guides/first-use.md": {
       "distribution": "source_reviewed",
@@ -4436,6 +4448,30 @@
       "distribution": "source_reviewed",
       "sha256": "0ef4e12137501aec6701c52507f1bc9f0f103bed7475d2390728637d12ade111"
     },
+    "skin-spec/apple-assets/ios-appicon/AppIcon-Dark-1024.png": {
+      "distribution": "basis_recorded",
+      "sha256": "d6f3d0eda2a2724d2e3e6caf79f24144efc8bf2898a1750bef8e30b249a3868f"
+    },
+    "skin-spec/apple-assets/ios-appicon/AppIcon-Light-1024.png": {
+      "distribution": "basis_recorded",
+      "sha256": "5d934745e2a3e64ed79e6f10ec809f04f089eaec219b63cb8c820a8b72b880a7"
+    },
+    "skin-spec/apple-assets/ios-appicon/AppIcon-Tinted-1024.png": {
+      "distribution": "basis_recorded",
+      "sha256": "7d25959b58926e5b1380966d73b0b4766013ed8d7d81535ddbeaa2ffe00e3a62"
+    },
+    "skin-spec/apple-assets/ios-appicon/Contents.json": {
+      "distribution": "source_reviewed",
+      "sha256": "6759a655d3b9dcc2f3b7614dee912cbf32ebc6c585bedae7d845fb246a2ca552"
+    },
+    "skin-spec/apple-assets/macos-dmg/dmg-background@2x.png": {
+      "distribution": "basis_recorded",
+      "sha256": "f77c1c0cff1d30840cf7283e2a6d10b4be03d71973f0b1971116d13facbce0b1"
+    },
+    "skin-spec/apple-assets/macos-dmg/dmg-layout-v1.json": {
+      "distribution": "source_reviewed",
+      "sha256": "7be4beeb749b45c929185ce18b14b2366a61c04d3dc12a2800cdc7501c6f34ff"
+    },
     "skin-spec/apple-assets/menubar/buttonpoint-menubar-active.svg": {
       "distribution": "basis_recorded",
       "sha256": "affdd3146f0d03cd61b4b3fb101ec97b687ce0819e3c68765327d37f0127fad0"
@@ -4652,6 +4688,10 @@
       "distribution": "source_reviewed",
       "sha256": "f364a0191c5189079584afa26f1508dd1c945a2ca2d97e674732be0fa1b64dc8"
     },
+    "skin-spec/ios-phase2-simulator-acceptance-v1.json": {
+      "distribution": "source_reviewed",
+      "sha256": "4a3d702b10790ab07bc78d4f384f07dbf355c9f659b64dfe88688a31c4a9a62b"
+    },
     "skin-spec/skin-builder.py": {
       "distribution": "source_reviewed",
       "sha256": "b025d18a9063d508d068ef0df89da0f56ec90909c5b971ceeb82e899dd1bebca"
@@ -4687,42 +4727,6 @@
     "tools/wetype-field-lab.js": {
       "distribution": "source_reviewed",
       "sha256": "f63cb61ae925fc659f00c1569767a0f4995e09e3d149a8d237288fedd4b6b157"
-    },
-    "docs/development/ios-phase2-simulator-checklist.md": {
-      "distribution": "source_reviewed",
-      "sha256": "8508f4321c23fdc6f80e344697792143dcf16eaf380fc5b6d7844f85ecf9aa30"
-    },
-    "skin-spec/ios-phase2-simulator-acceptance-v1.json": {
-      "distribution": "source_reviewed",
-      "sha256": "4a3d702b10790ab07bc78d4f384f07dbf355c9f659b64dfe88688a31c4a9a62b"
-    },
-    "docs/guides/apple-phase3-device-troubleshooting.md": {
-      "distribution": "source_reviewed",
-      "sha256": "f2c46001d3db3b901ada33bd9b6ccc2e2f0996494a418de7aa99a781b42e0b88"
-    },
-    "skin-spec/apple-assets/ios-appicon/AppIcon-Dark-1024.png": {
-      "distribution": "basis_recorded",
-      "sha256": "d6f3d0eda2a2724d2e3e6caf79f24144efc8bf2898a1750bef8e30b249a3868f"
-    },
-    "skin-spec/apple-assets/ios-appicon/AppIcon-Light-1024.png": {
-      "distribution": "basis_recorded",
-      "sha256": "5d934745e2a3e64ed79e6f10ec809f04f089eaec219b63cb8c820a8b72b880a7"
-    },
-    "skin-spec/apple-assets/ios-appicon/AppIcon-Tinted-1024.png": {
-      "distribution": "basis_recorded",
-      "sha256": "7d25959b58926e5b1380966d73b0b4766013ed8d7d81535ddbeaa2ffe00e3a62"
-    },
-    "skin-spec/apple-assets/ios-appicon/Contents.json": {
-      "distribution": "source_reviewed",
-      "sha256": "6759a655d3b9dcc2f3b7614dee912cbf32ebc6c585bedae7d845fb246a2ca552"
-    },
-    "skin-spec/apple-assets/macos-dmg/dmg-background@2x.png": {
-      "distribution": "basis_recorded",
-      "sha256": "f77c1c0cff1d30840cf7283e2a6d10b4be03d71973f0b1971116d13facbce0b1"
-    },
-    "skin-spec/apple-assets/macos-dmg/dmg-layout-v1.json": {
-      "distribution": "source_reviewed",
-      "sha256": "7be4beeb749b45c929185ce18b14b2366a61c04d3dc12a2800cdc7501c6f34ff"
     }
   },
   "format": 1,
