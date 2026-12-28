@@ -134,5 +134,38 @@ class MacOSAdhocPackagingTest(unittest.TestCase):
             self.assertTrue((app_path / "Contents/Resources/entitlements.plist").is_file())
 
 
+    def test_dmg_staging_embeds_background_layout_and_applications_symlink(self) -> None:
+        import importlib.util, json, os, tempfile
+
+        repo_root = Path(__file__).resolve().parents[3]
+        spec = importlib.util.spec_from_file_location(
+            "package_macos_adhoc_dmg",
+            repo_root / "apps/macos/build/package_macos_adhoc.py",
+        )
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            app = mod.build_app_bundle(tmp_path / "out")
+            stage, layout = mod.stage_dmg_folder(app, tmp_path / "stage")
+            self.assertEqual(layout["volumeName"], "ButtonPoint")
+            self.assertTrue((stage / "ButtonPoint.app/Contents/Info.plist").is_file())
+            self.assertTrue((stage / "Applications").is_symlink())
+            self.assertEqual(os.readlink(stage / "Applications"), "/Applications")
+            self.assertTrue((stage / ".background/dmg-background@2x.png").is_file())
+            embedded = json.loads((stage / ".background/dmg-layout-v1.json").read_text(encoding="utf-8"))
+            self.assertEqual(embedded["iconView"]["iconSizePt"], 128)
+
+    def test_ios_appicon_xcassets_matches_skin_spec_assets(self) -> None:
+        repo_root = Path(__file__).resolve().parents[3]
+        src_dir = repo_root / "skin-spec/apple-assets/ios-appicon"
+        dst_dir = repo_root / "mobile-controller/ios/Sources/ButtonPointApp/Resources/Assets.xcassets/AppIcon.appiconset"
+        self.assertTrue((dst_dir.parent / "Contents.json").is_file())
+        for name in ("AppIcon-Light-1024.png", "AppIcon-Dark-1024.png", "AppIcon-Tinted-1024.png", "Contents.json"):
+            self.assertTrue((dst_dir / name).is_file(), f"Missing {name} in AppIcon.appiconset")
+            self.assertEqual((dst_dir / name).read_bytes(), (src_dir / name).read_bytes())
+
+
 if __name__ == "__main__":
     unittest.main()
