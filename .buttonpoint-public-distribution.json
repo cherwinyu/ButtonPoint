@@ -34,7 +34,7 @@
     },
     ".github/workflows/ios-ci.yml": {
       "distribution": "source_reviewed",
-      "sha256": "12e82aca90de8264b51f3534157f800a2633a384d82b8c35efa1016dbd05c245"
+      "sha256": "58a04cad6dd4440681723f56a00d06e9a9b988a06c57a20d24e7d65f926af041"
     },
     ".github/workflows/linux-compatibility.yml": {
       "distribution": "source_reviewed",
@@ -198,11 +198,11 @@
     },
     "apps/macos/build/generate_apple_snapshots.py": {
       "distribution": "source_reviewed",
-      "sha256": "cbc6199c83022647f1edab3d1ba17724ba099872b05f038bca87da8d9e1e7d5a"
+      "sha256": "b58fa67c8921d1e14aa7840cdeeadd0e500b8d2937ef29ed5baf04aa1ba530b9"
     },
     "apps/macos/build/package_macos_adhoc.py": {
       "distribution": "source_reviewed",
-      "sha256": "60d51f4698221dbcb2424f09bd78a58a99d634b97cb2d9cb80120518ee48d845"
+      "sha256": "41d23e5ecba3e6debc9334fb9515ae263d4d91b73a2c223ff23e275a7bc9ca07"
     },
     "apps/macos/entitlements.plist": {
       "distribution": "source_reviewed",
@@ -238,7 +238,7 @@
     },
     "apps/macos/tests/test_apple_snapshot_gate.py": {
       "distribution": "source_reviewed",
-      "sha256": "94950b21061da66a42cca97cec08ed67bd2eea4b3f371a8b827b80615ff2ace9"
+      "sha256": "7af724b603398cb9809551105028e210843ab7b83d3f2d7780f92dcaf42dfc7f"
     },
     "apps/macos/tests/test_macos_phase1_backends.py": {
       "distribution": "source_reviewed",
@@ -246,7 +246,7 @@
     },
     "apps/macos/tests/test_macos_phase1_host_and_packaging.py": {
       "distribution": "source_reviewed",
-      "sha256": "e235f9cb1c3cb787620ec9a34eb65137a46ec5aa4ffe1a0a466eafec31e789a5"
+      "sha256": "7b3ebbe65b6adaf56f3a12d995af2cd731fda94072b291d7961bc95a03895053"
     },
     "apps/macos/tests/test_macos_skeleton.py": {
       "distribution": "source_reviewed",
@@ -3676,6 +3676,10 @@
       "distribution": "source_reviewed",
       "sha256": "f623786d03ccecd294a991f89ad2193e262192e41cede0a6b912fff183868d9f"
     },
+    "docs/development/apple-phase3-release-signoff.md": {
+      "distribution": "source_reviewed",
+      "sha256": "c67ea832389fbea102b24e3fe357cabee41683769cd04aa78c6c83218bc2a281"
+    },
     "docs/development/architecture.md": {
       "distribution": "source_reviewed",
       "sha256": "89253d2c904c05063ebe074800a241741dc33391dba53d5389a91f671104b80b"
@@ -4306,7 +4310,7 @@
     },
     "mobile-controller/ios/Package.swift": {
       "distribution": "source_reviewed",
-      "sha256": "fb1a8cbff79f20baefa86ad82534eaf153944be29496e4886a16793041974043"
+      "sha256": "43c8476bf9dfbf706324e6dea3ba63c399bbaa59d30fda795e4dff044de44652"
     },
     "mobile-controller/ios/README.md": {
       "distribution": "source_reviewed",
@@ -4331,6 +4335,26 @@
     "mobile-controller/ios/Sources/ButtonPointApp/KeysView.swift": {
       "distribution": "source_reviewed",
       "sha256": "28d9e0216eb14a650b82cf2dae1b00c62daf76782d30549faef350815de607b5"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Dark-1024.png": {
+      "distribution": "basis_recorded",
+      "sha256": "d6f3d0eda2a2724d2e3e6caf79f24144efc8bf2898a1750bef8e30b249a3868f"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Light-1024.png": {
+      "distribution": "basis_recorded",
+      "sha256": "5d934745e2a3e64ed79e6f10ec809f04f089eaec219b63cb8c820a8b72b880a7"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Tinted-1024.png": {
+      "distribution": "basis_recorded",
+      "sha256": "7d25959b58926e5b1380966d73b0b4766013ed8d7d81535ddbeaa2ffe00e3a62"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/Resources/Assets.xcassets/AppIcon.appiconset/Contents.json": {
+      "distribution": "source_reviewed",
+      "sha256": "6759a655d3b9dcc2f3b7614dee912cbf32ebc6c585bedae7d845fb246a2ca552"
+    },
+    "mobile-controller/ios/Sources/ButtonPointApp/Resources/Assets.xcassets/Contents.json": {
+      "distribution": "source_reviewed",
+      "sha256": "f5fb0e1f3a8142892ed092efb5955c1c2cc537003a89ad7bbdb9dade7fe8985f"
     },
     "mobile-controller/ios/Sources/ButtonPointApp/TouchpadView.swift": {
       "distribution": "source_reviewed",
@@ -4698,11 +4722,11 @@
     },
     "skin-spec/tests/test_apple_profiles.py": {
       "distribution": "source_reviewed",
-      "sha256": "7a687546fdd0f80d7ccf6309248a3f7e7e5749a29f846063a564b1a421bf80c6"
+      "sha256": "68e2cb904579898b5b39e3617a2251a45843773c0f70ea3109038c9abe94762a"
     },
     "skin-spec/verify_apple_snapshots.py": {
       "distribution": "source_reviewed",
-      "sha256": "3ae95980836ce3ad9c0091425f607cb55f9239d42e013d820bfa252a7c95e033"
+      "sha256": "bb8af6211bd2b5023c4738590aa6a3ac8fa5ec1980f5998703cfe07329f9028a"
     },
     "tools/check_doc_links.py": {
       "distribution": "source_reviewed",

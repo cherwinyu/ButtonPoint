@@ -5,6 +5,7 @@ from __future__ import annotations
 import collections
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -354,6 +355,34 @@ class AppleSkinProfilesTest(unittest.TestCase):
         gtext = guide.read_text(encoding="utf-8")
         for keyword in ("BlackHole", "RC003", "Local Network", "dirty_shutdown", "tls-sha256:"):
             self.assertIn(keyword, gtext)
+
+
+
+    def test_generate_and_verify_ios_phase2_snapshots_end_to_end_and_p3_signoff(self):
+        generator = REPO_ROOT / "apps/macos/build/generate_apple_snapshots.py"
+        verifier_cli = SKIN_SPEC / "verify_apple_snapshots.py"
+        self.assertTrue(generator.is_file())
+        with TemporaryDirectory(prefix="bp-p2-e2e-") as tmp:
+            gen = subprocess.run(
+                [sys.executable, str(generator), "--platform", "ios-phase2", "--output-dir", tmp],
+                cwd=REPO_ROOT, capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(gen.returncode, 0, gen.stderr or gen.stdout)
+            ver = subprocess.run(
+                [sys.executable, str(verifier_cli), "--check-ios-phase2-dir", tmp],
+                cwd=REPO_ROOT, capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(ver.returncode, 0, ver.stderr or ver.stdout)
+            report = json.loads(ver.stdout)
+            self.assertTrue(report["passed"], report)
+            self.assertGreaterEqual(report["verifiedCount"], 20)
+
+        signoff = REPO_ROOT / "docs/development/apple-phase3-release-signoff.md"
+        self.assertTrue(signoff.is_file())
+        for target in re.findall(r"\]\(([^)]+)\)", signoff.read_text(encoding="utf-8")):
+            if target.startswith(("http://", "https://", "#")):
+                continue
+            self.assertTrue((signoff.parent / target.split("#", 1)[0]).resolve().exists(), f"Broken link: {target}")
 
 
 if __name__ == "__main__":

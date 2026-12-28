@@ -89,12 +89,14 @@ def _render_snapshot(item: dict, out_png: Path) -> dict:
     # Top header bar + traffic-light / status safe area
     header_h = 64
     draw.rectangle([0, 0, w, header_h], fill=pal["card"], outline=pal["border"], width=2)
-    if item["platform"] == "macos":
+    platform = item.get("platform", "ios")
+    screen_label = item.get("screen") or f"{item.get('page', 'dpad')}/{item.get('state', 'ConnectedReady')}"
+    if platform == "macos":
         # macOS traffic lights + >=78pt leading clearance
         for idx, color in enumerate([(255, 95, 86), (255, 189, 46), (39, 201, 63)]):
             cx = 20 + idx * 20
             draw.ellipse([cx - 6, 26, cx + 6, 38], fill=color)
-        draw.text((84, 24), f"ButtonPoint macOS | {item['caseId']} | {item['screen']}", fill=pal["text"])
+        draw.text((84, 24), f"ButtonPoint macOS | {item['caseId']} | {screen_label}", fill=pal["text"])
     else:
         draw.text((16, 22), f"ButtonPoint iOS | {item['caseId']}", fill=pal["text"])
 
@@ -104,7 +106,7 @@ def _render_snapshot(item: dict, out_png: Path) -> dict:
     draw.text((stop_x0 + 28, 26), "STOP", fill=(255, 255, 255))
 
     # Content card with gradient/accent stripes for rich visual fingerprint
-    card_bottom = h - 120 if item["platform"] == "ios" else h - 32
+    card_bottom = h - 120 if platform == "ios" else h - 32
     draw.rounded_rectangle(
         [20, header_h + 16, w - 20, card_bottom],
         radius=16,
@@ -112,10 +114,12 @@ def _render_snapshot(item: dict, out_png: Path) -> dict:
         outline=pal["accent"],
         width=3,
     )
-    draw.text((40, header_h + 36), f"Screen: {item['screen']} ({skin}/{theme}/{item['dynamicType']})", fill=pal["text"])
+    draw.text((40, header_h + 36), f"Screen: {screen_label} ({skin}/{theme}/{item['dynamicType']})", fill=pal["text"])
 
     # Draw distinct semantic widgets per platform
-    if item["platform"] == "macos":
+    platform = item.get("platform", "ios")
+    screen_label = item.get("screen") or f"{item.get('page', 'dpad')}/{item.get('state', 'ConnectedReady')}"
+    if platform == "macos":
         rows = [
             ("Control (System & App Protection Override)", pal["ok"]),
             ("Bluetooth (RC003 / RC001)", pal["ok"]),
@@ -163,8 +167,8 @@ def _render_snapshot(item: dict, out_png: Path) -> dict:
 
     meta = {
         "caseId": item["caseId"],
-        "platform": item["platform"],
-        "screen": item["screen"],
+        "platform": platform,
+        "screen": screen_label,
         "theme": theme,
         "skin": skin,
         "dynamicType": item["dynamicType"],

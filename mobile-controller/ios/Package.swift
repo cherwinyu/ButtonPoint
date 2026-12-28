@@ -19,7 +19,10 @@ let package = Package(
         .target(
             name: "ButtonPointApp",
             dependencies: ["ButtonPointProtocol"],
-            path: "Sources/ButtonPointApp"
+            path: "Sources/ButtonPointApp",
+            resources: [
+                .process("Resources")
+            ]
         ),
         .testTarget(
             name: "ButtonPointProtocolTests",
