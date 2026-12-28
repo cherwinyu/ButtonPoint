@@ -1,6 +1,6 @@
 # ButtonPoint Phase 3 真机自查与用户排障对照清单 / Device Verification & Troubleshooting Guide
 
-> 适用阶段：Phase 3 最小真机物理抽检与用户排障；前置云端自动化门禁见 [apple-clients-cloud-qa-plan.md](../development/apple-clients-cloud-qa-plan.md) 与 [apple-clients-ux-spec.md](../development/apple-clients-ux-spec.md)。
+> 适用阶段：Phase 3 最小真机物理抽检与用户排障；前置云端规格与验收清单见 [apple-clients-ux-spec.md](../development/apple-clients-ux-spec.md)、[ios-swiftui-implementation-spec.md](../development/ios-swiftui-implementation-spec.md) 与 [ios-phase2-simulator-checklist.md](../development/ios-phase2-simulator-checklist.md)。
 
 ## 1. macOS 真机自查与排障
 
