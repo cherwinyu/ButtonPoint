@@ -4250,7 +4250,7 @@
     },
     "skin-spec/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "1a458ef80e59b7f6e983cf5a3c9d30931b184810eab35f51d92f5da74b5fd258"
+      "sha256": "36cb2aee1842a2ec2bb7901e3eaefe280c363b681629bae4d8839364ab8832b2"
     },
     "skin-spec/author-guide.txt": {
       "distribution": "source_reviewed",
@@ -4438,7 +4438,7 @@
     },
     "skin-spec/skin-builder.py": {
       "distribution": "source_reviewed",
-      "sha256": "83d13eab077a71b001de14d9d0e927561a67f7d52588f196c60426171ff54c8a"
+      "sha256": "5d1807f9c202b5c764e8a53a6e70da82fa28e13c6bb23a1e593f2d83518053b6"
     },
     "tools/check_doc_links.py": {
       "distribution": "source_reviewed",
@@ -4467,6 +4467,42 @@
     ".github/workflows/release-build.yml": {
       "distribution": "source_reviewed",
       "sha256": "0770f660fce3d7c147e587ebbfca62445400f2edb9fecfa560234ed53ae617b3"
+    },
+    "docs/development/apple-clients-ux-spec.md": {
+      "distribution": "source_reviewed",
+      "sha256": "f623786d03ccecd294a991f89ad2193e262192e41cede0a6b912fff183868d9f"
+    },
+    "docs/guides/ios-lan-control.md": {
+      "distribution": "source_reviewed",
+      "sha256": "60a7a1bbbf744542361965f030832887a24548972e8528822cf225b267f78108"
+    },
+    "docs/guides/macos-setup.md": {
+      "distribution": "source_reviewed",
+      "sha256": "a5e8c8695f0cff21fe2e24cf63fb89118985d153359722ff3a28c7dbfaa917e2"
+    },
+    "skin-spec/apple-assets/menubar/buttonpoint-menubar-active.svg": {
+      "distribution": "basis_recorded",
+      "sha256": "affdd3146f0d03cd61b4b3fb101ec97b687ce0819e3c68765327d37f0127fad0"
+    },
+    "skin-spec/apple-assets/menubar/buttonpoint-menubar-attention.svg": {
+      "distribution": "basis_recorded",
+      "sha256": "06f741267cf71319f2ba60edc45807a43d058fc26f54d70d048d191fea7b0534"
+    },
+    "skin-spec/apple-assets/menubar/buttonpoint-menubar-idle.svg": {
+      "distribution": "basis_recorded",
+      "sha256": "a5678c9d1d8f7e53ea2c1e29922b620a041e9a04ad024e1ee8f6134ab8740352"
+    },
+    "skin-spec/apple-assets/menubar/buttonpoint-menubar-stopped.svg": {
+      "distribution": "basis_recorded",
+      "sha256": "a57f2978ea6fe8150f11031a66f749ea026341ff8d24636e4d4a212d41ddb0d6"
+    },
+    "skin-spec/apple-profiles-v1.json": {
+      "distribution": "source_reviewed",
+      "sha256": "1ed4333877d7a66b241fd4daf9fa92300efc2a113651da29f31d8b64aab8c669"
+    },
+    "skin-spec/tests/test_apple_profiles.py": {
+      "distribution": "source_reviewed",
+      "sha256": "8cc8baf4d3c02ca17aa09f2e327151170274f36f16df53708f200c14cc235293"
     }
   },
   "format": 1,
