@@ -33,13 +33,14 @@
 
 - **中文**：新增 ButtonPoint macOS 桌面端（菜单栏常驻、渐进式权限引导、RC003 蓝牙与 BlackHole 语音路由）与 iOS 客户端（LAN TLS 1.3 + Bonjour 自动发现、扫码/手动降级、4 页单手操控、急停保护与 `.clickpilotskin` / EVA 08 双主题皮肤兼容）。
 - **English**: Introducing ButtonPoint for macOS (menu bar status host, progressive permission onboarding, RC003 BLE & BlackHole voice routing) and iOS (LAN TLS 1.3 + Bonjour discovery with QR/manual fallback, 4-page one-handed controls, always-reachable Emergency Stop, and `.clickpilotskin` / EVA 08 light & dark skin support).
-## 5. 集成枝 `9bcf109` 三方一致性核对结论（设计 × 程序 × QA）
+## 5. 集成枝 `bb44f6a` 三方一致性核对结论（设计 × 程序 × QA）
 
-> 核对基线：`feat/apple-clients` @ `9bcf109`（该提交集成枝五项云端 CI 全部绿灯通过：macOS 20:42、iOS 20:43、Android 20:46、Linux 20:48、Windows 20:54 UTC+8；随后 QA `f30c1a5` 五项全绿并已快进合入 `feat/apple-clients`）。
+> 核对基线：`feat/apple-clients` @ `bb44f6a`（设计分支 `bb44f6a` 五项全绿并已快进合入；合入后集成枝首次 CI 结论为 Windows / Android / Linux 成功，macOS `52304324586` 与 iOS `52304324672` 于 21:39 UTC+8 因 hosted runner 未分配被取消、非用例失败；随后 macOS 第 2 次尝试于 21:46 UTC+8 成功，iOS 第 2 次尝试于 21:48 UTC+8 成功，集成枝 `bb44f6a` 五项全绿）。
+> 前序集成实证：`9bcf109` 五项全绿（macOS 20:42、iOS 20:43、Android 20:46、Linux 20:48、Windows 20:54 UTC+8）；`f30c1a5` QA 分支五项全绿并合入，合入后集成枝 Windows / Android / Linux 成功，macOS `52300440093` 与 iOS `52300440185` 于 21:17 UTC+8 因 hosted runner 未分配被取消（非用例失败）。
 
 | 核对维度 | 涉及文件 | 核对结果 | 后续动作 |
 | --- | --- | --- | --- |
 | 快照校验器 ↔ 生成器 ↔ CI 硬门禁 | `skin-spec/verify_apple_snapshots.py`、`apps/macos/build/generate_apple_snapshots.py`、`.github/workflows/{ios,macos}-ci.yml` | **一致且端到端全绿**：`MAC-SNAP-01..05` 14/14、`IOS-SNAP-01..05` 34/34、`IOS-P2-01..14` 26/26 全过；`verify_apple_snapshots.py` 已输出 `platform="ios"` 与 `screen="<page>:<state>"`，生成器侧也已补齐缺省兜底，双方零冲突。 | 无阻塞；注：生成器 `--platform all` 仅覆盖 `macos+ios` 48 组（不含 `ios-phase2`），但 CI 均分平台调用，不影响门禁。 |
-| QA 跨端门禁一致性 | `feat/apple-clients-p2-qa`：`test_apple_phase2_ios_cross_qa.py` vs `9bcf109` | **基本一致**：配对 13 状态 / 17 迁移、QR 6 字段与 `tls-sha256:` 防泄露、`streaming_v2` 640B 分帧账本、3 张 `1024×1024` 无 Alpha AppIcon、14 个 VoiceOver ID 与 Touchpad `≥110pt` 安全区均与设计规范完全对齐；QA 分支 `08e0e34`、`9572544`、`31d2062`、`effa907`、`f30c1a5` 均已 5/5 全绿并快进合入 `feat/apple-clients`（`9bcf109` 集成枝五项全绿，QA `f30c1a5` 已合入）。 | 已随 `9bcf109` 五项全绿，QA `f30c1a5` 已合入。 |
+| QA 跨端门禁一致性 | `feat/apple-clients-p2-qa`：`test_apple_phase2_ios_cross_qa.py` vs `bb44f6a` | **基本一致**：配对 13 状态 / 17 迁移、QR 6 字段与 `tls-sha256:` 防泄露、`streaming_v2` 640B 分帧账本、3 张 `1024×1024` 无 Alpha AppIcon、14 个 VoiceOver ID 与 Touchpad `≥110pt` 安全区均与设计规范完全对齐；QA 分支 `08e0e34`、`9572544`、`31d2062`、`effa907`、`f30c1a5` 均已 5/5 全绿并快进合入 `feat/apple-clients`（`9bcf109` 集成枝五项全绿，QA `f30c1a5` 已合入）。 | 已随 `9bcf109` 五项全绿，QA `f30c1a5` 已合入。 |
 | Phase 3 资产打包接入 | `AppIcon.appiconset/`、`package_macos_adhoc.py`（含 `menubar/` 4 态 SVG）、双端 `Info.plist.template` | **已接入并有单测守门**：iOS AppIcon 三变体与 `skin-spec/apple-assets/ios-appicon/` 逐字节一致且已声明 `resources: [.process("Resources")]`；macOS 打包已纳入菜单栏 4 态单色 SVG、DMG 背景图、`dmg-layout-v1.json` 与 `/Applications` 软链接；双端 `Info.plist.template` 权限文案已接入 `plutil` / 单测门禁。 | 后续若在有 Finder GUI 的发布机打包，可按 `dmg-layout-v1.json` 生成 `.DS_Store` 使窗口坐标自动生效。 |
 | 皮肤导出 JSON 跨端契约缺口 | `skin-spec/skin-builder.py`（`export-ios`）vs `mobile-controller/ios/Sources/ButtonPointProtocol/SkinBundleLoader.swift` | **已由 `2ed4a25` 修复并对齐**：`SkinBundleLoader.swift` 已新增 `IOSSkinTheme` / `IOSSkinThemes` 原生解码 `export-ios` 真实输出的 `themes.{light,dark}.{palette, fallbackCount, ...}` 嵌套结构（保留旧扁平字段兼容），且 `SkinBundleLoaderTests.swift` 已补齐 `testLoadRealSkinBuilderExportIOSNestedThemesJSON`。 | 已关闭并随 `08e0e34` → `9bcf109` → `f30c1a5` 全绿合入。 |
