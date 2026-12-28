@@ -2592,6 +2592,10 @@
       "distribution": "source_reviewed",
       "sha256": "5645164994538560d63ab9e16603507fa39da822b56d3895099045af55bbd13d"
     },
+    "apps/windows/rc003/tests/test_apple_phase3_cloud_signoff_qa.py": {
+      "distribution": "source_reviewed",
+      "sha256": "39758a3f63534cb3f96166a39696411d58538d474108707462a066cc3022d3a2"
+    },
     "apps/windows/rc003/tests/test_application_icon.py": {
       "distribution": "source_reviewed",
       "sha256": "1c71f45efae6ef87b09a02b83ec56c3cf6161280c4d965db6e10c0b299536450"
@@ -3667,6 +3671,10 @@
     "docs/development/README.md": {
       "distribution": "source_reviewed",
       "sha256": "f6e640c45411f195db791eec2eea36ee4506a3174e6ec6a0f5bed9f420ec17d4"
+    },
+    "docs/development/apple-clients-cloud-qa-evidence.md": {
+      "distribution": "source_reviewed",
+      "sha256": "a998853aad3db607db4b709ce5eaa11dbe44679722533f696f7a8619fdff1e72"
     },
     "docs/development/apple-clients-cloud-qa-plan.md": {
       "distribution": "source_reviewed",
