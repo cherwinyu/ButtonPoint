@@ -39,3 +39,25 @@ Use `--bundled` only when intentionally refreshing the build inputs. The separat
 - Windows runs `tests.test_skin_archive`, `tests.test_skin_runtime`, `tests.test_skin_visual`, and `tests.test_skin_app_appearance` alongside the normal RC003 suite.
 - Android uses the standard `testDebugUnitTest`, `lintDebug`, and build tasks. Tests in the `skin` package include the shared archive corpus and render and input checks.
 - `windows-probe.py` runs the real QML renderer in an isolated offscreen configuration with mocked services. Pass `--repo`, `--out`, optional `--screens`, and an optional `--skin`. Use `--duration 1800` for the synthetic stability exercise. Hardware input, real DPI monitors and live voice acceptance require separate sessions.
+
+## Apple profiles (`macos` & `ios`) and cloud UI snapshots
+
+The canonical Apple profile registry lives in [apple-profiles-v1.json](apple-profiles-v1.json), paired with the full UX specification in [apple-clients-ux-spec.md](../docs/development/apple-clients-ux-spec.md):
+
+- `macos` inherits the 89-slot `windows` v1 contract and adds macOS menu bar monochrome template icon, `.icns` app icon, traffic-light safe margin (`78pt`), and `⌘/⌥/⌃` shortcut glyph rules.
+- `ios` inherits the 67-slot `android` v1 contract and adds Home Indicator safe-area clearance (`≥ 110pt` touchpad bottom clearance), edge-gesture protection (`20pt`), Haptics tiers, and Local Network fallback requirements.
+
+Validate and inspect existing `.clickpilotskin` archives against the Apple profiles, or verify the cloud preview plan in Phase 0 with `--dry-run`:
+
+```bash
+PYTHONPATH=apps/windows/rc003/src python3 skin-spec/skin-builder.py validate skin-spec/bundled/ButtonPoint-Skin-Template-Windows.zip --platform macos
+PYTHONPATH=apps/windows/rc003/src python3 skin-spec/skin-builder.py validate skin-spec/bundled/ButtonPoint-Skin-Template-Android.zip --platform ios
+PYTHONPATH=apps/windows/rc003/src python3 skin-spec/skin-builder.py preview skin-spec/bundled/ButtonPoint-Skin-Template-Windows.zip .build/mac-preview --platform macos --theme dark --dry-run
+PYTHONPATH=apps/windows/rc003/src python3 skin-spec/skin-builder.py preview skin-spec/bundled/ButtonPoint-Skin-Template-Android.zip .build/ios-preview --platform ios --theme light --dry-run
+```
+
+Run the Apple profile test suite in cloud CI (Linux or macOS):
+
+```bash
+PYTHONPATH=apps/windows/rc003/src python3 -m unittest discover -s skin-spec/tests -v
+```

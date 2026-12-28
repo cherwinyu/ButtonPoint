@@ -1,0 +1,147 @@
+{
+  "format": "buttonpoint-apple-skin-profiles",
+  "formatVersion": 1,
+  "registryContract": "apps/windows/rc003/src/motedeck/assets/skin-spec/registry-v1.json",
+  "uxSpec": "docs/development/apple-clients-ux-spec.md",
+  "profiles": {
+    "macos": {
+      "displayName": "macOS Desktop",
+      "inheritsContract": "windows",
+      "expectedSlotCount": 89,
+      "appearanceNamespace": "windows",
+      "visualAdaptations": {
+        "menuBarIcon": {
+          "mode": "monochrome-template",
+          "pointSize": [18, 18],
+          "states": ["idle", "active", "attention", "stopped"]
+        },
+        "appIcon": {
+          "format": "icns",
+          "sizesPx": [16, 32, 128, 256, 512, 1024]
+        },
+        "windowChrome": {
+          "trafficLightSafeLeadingPt": 78,
+          "hideWindowsCaptionButtons": true
+        },
+        "shortcutGlyphMap": {
+          "Ctrl": "⌃",
+          "Alt": "⌥",
+          "Win": "⌘"
+        }
+      },
+      "preview": {
+        "runner": "macos-qml-offscreen",
+        "probeScript": "skin-spec/windows-probe.py",
+        "ciWorkflow": ".github/workflows/macos-ci.yml",
+        "status": "phase-1-target"
+      },
+      "snapshotMatrix": [
+        {
+          "id": "MAC-SNAP-01",
+          "screen": "permission-status-and-27-3-preprompt",
+          "themes": ["light", "dark"],
+          "skins": ["default"]
+        },
+        {
+          "id": "MAC-SNAP-02",
+          "screen": "device-page-lan-invite-qr",
+          "themes": ["light", "dark"],
+          "skins": ["default", "eva08"]
+        },
+        {
+          "id": "MAC-SNAP-03",
+          "screen": "buttons-page-mac-glyphs",
+          "themes": ["light", "dark"],
+          "skins": ["default", "eva08"]
+        },
+        {
+          "id": "MAC-SNAP-04",
+          "screen": "voice-page-blackhole-states",
+          "themes": ["light", "dark"],
+          "skins": ["default"]
+        },
+        {
+          "id": "MAC-SNAP-05",
+          "screen": "settings-skin-preview-and-dirty-shutdown",
+          "themes": ["light", "dark"],
+          "skins": ["eva08"]
+        }
+      ]
+    },
+    "ios": {
+      "displayName": "iOS Mobile Controller",
+      "inheritsContract": "android",
+      "expectedSlotCount": 67,
+      "appearanceNamespace": null,
+      "visualAdaptations": {
+        "safeArea": {
+          "dockHeightPt": 56,
+          "dockBottomExtraPaddingPt": 8,
+          "minTapTargetPt": [44, 44],
+          "touchpadBottomClearanceFromPhysicalEdgePt": 110,
+          "touchpadHorizontalMarginPt": 16,
+          "edgeGestureGuardPt": 20,
+          "deferSystemGestures": ["bottom", "left", "right"]
+        },
+        "dpad": {
+          "maxDiameterPt": 280,
+          "voiceHoldMinHeightPt": 52
+        },
+        "haptics": {
+          "keyTap": "light",
+          "voiceReady": "medium",
+          "emergencyStop": "heavy"
+        },
+        "localNetworkFallback": ["open-settings", "qr-scan", "manual-host-port"]
+      },
+      "preview": {
+        "runner": "ios-simulator-snapshot",
+        "xcodeProject": "mobile-controller/ios",
+        "ciWorkflow": ".github/workflows/ios-ci.yml",
+        "status": "phase-2-target"
+      },
+      "snapshotMatrix": [
+        {
+          "id": "IOS-SNAP-01",
+          "screen": "dpad-and-voice-hold",
+          "devices": ["iPhone 16 Pro", "iPhone SE (3rd generation)"],
+          "themes": ["light", "dark"],
+          "dynamicType": ["default", "large"],
+          "skins": ["default", "eva08"]
+        },
+        {
+          "id": "IOS-SNAP-02",
+          "screen": "touchpad-safe-area-and-disconnected",
+          "devices": ["iPhone 16 Pro", "iPhone 16 Pro Max"],
+          "themes": ["light", "dark"],
+          "dynamicType": ["default"],
+          "skins": ["default", "eva08"]
+        },
+        {
+          "id": "IOS-SNAP-03",
+          "screen": "keys-library-4-groups",
+          "devices": ["iPhone 16 Pro"],
+          "themes": ["light", "dark"],
+          "dynamicType": ["large"],
+          "skins": ["default"]
+        },
+        {
+          "id": "IOS-SNAP-04",
+          "screen": "devices-bonjour-and-60s-pairing-sheet",
+          "devices": ["iPhone 16 Pro"],
+          "themes": ["light", "dark"],
+          "dynamicType": ["default"],
+          "skins": ["default", "eva08"]
+        },
+        {
+          "id": "IOS-SNAP-05",
+          "screen": "local-network-denied-fallback",
+          "devices": ["iPhone 16 Pro", "iPhone SE (3rd generation)"],
+          "themes": ["light", "dark"],
+          "dynamicType": ["large"],
+          "skins": ["default"]
+        }
+      ]
+    }
+  }
+}

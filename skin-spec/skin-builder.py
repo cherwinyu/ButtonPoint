@@ -20,14 +20,53 @@ from motedeck.skin.contract import Contract, THEMES
 
 
 SAMPLES = Path(__file__).resolve().parent / "examples"
+APPLE_PROFILES_PATH = Path(__file__).resolve().parent / "apple-profiles-v1.json"
+APPLE_PLATFORM_GROUPS = {
+    "macos": ("windows", ("macos",)),
+    "ios": ("android", ("ios",)),
+    "apple": ("dual", ("macos", "ios")),
+}
+ALL_PLATFORM_CHOICES = (*PLATFORMS, *APPLE_PLATFORM_GROUPS)
+PREVIEW_PLATFORM_CHOICES = ("windows", "android", "macos", "ios")
 
 
 def write_json(data) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
 
+def _load_apple_profiles() -> dict:
+    return json.loads(APPLE_PROFILES_PATH.read_text(encoding="utf-8"))
+
+
+def _resolve_platform(platform: str) -> tuple[str, tuple[str, ...]]:
+    return APPLE_PLATFORM_GROUPS.get(platform, (platform, ()))
+
+
+def _attach_apple_profiles(report: dict, apple_targets: tuple[str, ...]) -> dict:
+    if not apple_targets:
+        return report
+    specs = _load_apple_profiles()["profiles"]
+    attached = {}
+    for target in apple_targets:
+        spec = specs[target]
+        inherited = spec["inheritsContract"]
+        base_entry = report.get("platforms", {}).get(inherited, {})
+        attached[target] = {
+            "status": f"validated-v1-via-{inherited}",
+            "inheritsContract": inherited,
+            "visualFingerprint": base_entry.get("visualFingerprint"),
+            "preview": spec["preview"],
+            "snapshotCount": len(spec["snapshotMatrix"]),
+            "visualAdaptations": spec["visualAdaptations"],
+        }
+    enriched = dict(report)
+    enriched["appleProfiles"] = attached
+    return enriched
+
+
 def init(args):
-    platforms = PLATFORMS[args.platform]
+    base_platform, apple_targets = _resolve_platform(args.platform)
+    platforms = PLATFORMS[base_platform]
     themes = THEMES if args.theme == "both" else (args.theme,)
     if args.example == "eva08":
         with ZipFile(SAMPLES / "ButtonPoint-Skin-EVA-08-Dual.clickpilotskin") as archive:
@@ -52,7 +91,7 @@ def init(args):
         manifest["metadata"] = Contract.metadata(metadata, "skin.json")
     if args.window_title is not None or args.editorial:
         if "windows" not in platforms:
-            raise ValueError("Window title and editorial layout require the Windows platform.")
+            raise ValueError("Window title and editorial layout require the Windows or macOS desktop platform.")
         windows = manifest.setdefault("appearance", {}).setdefault("windows", {})
         if args.window_title is not None:
             windows["windowTitle"] = Contract.window_title(args.window_title, "skin.json")
@@ -68,12 +107,16 @@ def init(args):
         target = args.directory / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(content)
-    return {"directory": str(args.directory), "platforms": platforms, "themes": themes, "variant": args.variant}
+    result = {"directory": str(args.directory), "platforms": platforms, "themes": themes, "variant": args.variant}
+    if apple_targets:
+        result["appleProfiles"] = list(apple_targets)
+    return result
 
 
 def changes(args, scratch: Path) -> dict:
-    old = inspect(args.before, scratch / "before", args.platform)
-    new = inspect(args.after, scratch / "after", args.platform)
+    base_platform, apple_targets = _resolve_platform(args.platform)
+    old = inspect(args.before, scratch / "before", base_platform)
+    new = inspect(args.after, scratch / "after", base_platform)
     with (generate.ROOT / "skin-spec/coverage-v1.tsv").open(encoding="utf-8", newline="") as stream:
         index = {(row["platform"], row["file"]): row for row in csv.DictReader(stream, delimiter="\t")}
     affected = []
@@ -96,16 +139,98 @@ def changes(args, scratch: Path) -> dict:
             })
         if before.get("appearance") != after.get("appearance"):
             affected.append({"platform": platform, "appearance": after.get("appearance"),
-                             "retest": "Render window title, taskbar and device page in both themes"})
+                             "retest": "Render window title, taskbar/menubar and device page in both themes"})
         if before.get("metadata") != after.get("metadata"):
             affected.append({"platform": platform, "metadata": after.get("metadata"),
                              "retest": "Import and explicitly update the package while retaining visual identity"})
-    return {"beforeSha256": old["sha256"], "afterSha256": new["sha256"], "affected": affected}
+    result = {"beforeSha256": old["sha256"], "afterSha256": new["sha256"], "affected": affected}
+    if apple_targets:
+        result["appleProfiles"] = list(apple_targets)
+    return result
+
+
+def _apple_preview_plan(platform: str, archive: Path, output: Path, theme: str) -> dict:
+    spec = _load_apple_profiles()["profiles"][platform]
+    if platform == "macos":
+        command = [
+            sys.executable, str(generate.ROOT / spec["preview"]["probeScript"]), "--repo", str(generate.ROOT),
+            "--skin", str(archive.resolve()), "--theme", theme, "--screens", str(output),
+            "--out", str(output / "render.json"), "--samples", "2",
+        ]
+    else:
+        command = [
+            "xcodebuild", "test", "-scheme", "ButtonPointMobile",
+            "-destination", "platform=iOS Simulator,name=iPhone 16 Pro",
+            "-only-testing:ButtonPointMobileSnapshotTests",
+        ]
+    return {
+        "platform": platform,
+        "theme": theme,
+        "runner": spec["preview"]["runner"],
+        "status": spec["preview"]["status"],
+        "ciWorkflow": spec["preview"]["ciWorkflow"],
+        "output": str(output),
+        "command": command,
+        "snapshotIds": [item["id"] for item in spec["snapshotMatrix"]],
+    }
 
 
 def preview(args, scratch: Path) -> dict:
     archive = _directory_zip(args.input, scratch) if args.input.is_dir() else args.input
-    report = _archive_report(archive, scratch / "normalized", args.platform)
+    base_platform, apple_targets = _resolve_platform(args.platform)
+    report = _attach_apple_profiles(
+        _archive_report(archive, scratch / "normalized", base_platform),
+        apple_targets,
+    )
+    if args.platform in ("macos", "ios"):
+        plan = _apple_preview_plan(args.platform, archive, args.output, args.theme)
+        if args.dry_run:
+            report["previewPlan"] = plan
+            return report
+        if args.platform == "macos":
+            probe = generate.ROOT / _load_apple_profiles()["profiles"]["macos"]["preview"]["probeScript"]
+            if not probe.exists():
+                raise ValueError(
+                    f"macOS offscreen probe is not present at {probe}. Run with --dry-run in Phase 0 or execute after Phase 1 lands."
+                )
+            args.output.mkdir(parents=True, exist_ok=False)
+            try:
+                subprocess.run(plan["command"], check=True)
+            except (OSError, subprocess.CalledProcessError) as error:
+                raise ValueError(
+                    f"Preview failed in {args.output}. Choose a new output directory or remove the incomplete preview. {error}"
+                ) from error
+            report["previewPlan"] = plan
+            return report
+        ios_root = generate.ROOT / "mobile-controller/ios"
+        if sys.platform != "darwin" or not ios_root.exists():
+            raise ValueError(
+                "iOS Simulator snapshot preview requires a macOS runner with mobile-controller/ios (Phase 2). Use --dry-run to validate the preview plan."
+            )
+        args.output.mkdir(parents=True, exist_ok=False)
+        try:
+            subprocess.run(
+                plan["command"],
+                cwd=ios_root,
+                check=True,
+                env=dict(
+                    os.environ,
+                    BP_IOS_SKIN_ARCHIVE=str(archive.resolve()),
+                    BP_IOS_SKIN_THEME=args.theme,
+                    BP_IOS_PREVIEW_DIR=str(args.output.resolve()),
+                ),
+            )
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise ValueError(
+                f"Preview failed in {args.output}. Choose a new output directory or remove the incomplete preview. {error}"
+            ) from error
+        report["previewPlan"] = plan
+        return report
+
+    if args.dry_run:
+        report["previewPlan"] = {"platform": args.platform, "theme": args.theme, "output": str(args.output)}
+        return report
+
     args.output.mkdir(parents=True, exist_ok=False)
     try:
         if args.platform == "windows":
@@ -136,7 +261,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("init")
     create.add_argument("directory", type=Path)
-    create.add_argument("--platform", choices=PLATFORMS, default="dual")
+    create.add_argument("--platform", choices=ALL_PLATFORM_CHOICES, default="dual")
     create.add_argument("--theme", choices=(*THEMES, "both"), default="both")
     create.add_argument("--variant", choices=("basic", "complete"), default="complete")
     create.add_argument("--example", choices=("juniper", "eva08"))
@@ -154,9 +279,10 @@ def main() -> int:
             action.add_argument("output", type=Path)
         if name == "preview":
             action.add_argument("--theme", choices=THEMES, default="light")
-            action.add_argument("--platform", choices=("windows", "android"), required=True)
+            action.add_argument("--platform", choices=PREVIEW_PLATFORM_CHOICES, required=True)
+            action.add_argument("--dry-run", action="store_true")
         else:
-            action.add_argument("--platform", choices=("auto", *PLATFORMS), default="auto")
+            action.add_argument("--platform", choices=("auto", *ALL_PLATFORM_CHOICES), default="auto")
     args = parser.parse_args()
     try:
         if args.command == "init":
@@ -165,13 +291,21 @@ def main() -> int:
             with TemporaryDirectory(prefix="buttonpoint-author-") as directory:
                 root = Path(directory)
                 if args.command == "build":
-                    result = build(args.input, args.output, root, args.platform)
+                    base_platform, apple_targets = _resolve_platform(args.platform)
+                    result = _attach_apple_profiles(
+                        build(args.input, args.output, root, base_platform),
+                        apple_targets,
+                    )
                 elif args.command == "diff":
                     result = changes(args, root)
                 elif args.command == "preview":
                     result = preview(args, root)
                 else:
-                    result = inspect(args.input, root, args.platform)
+                    base_platform, apple_targets = _resolve_platform(args.platform)
+                    result = _attach_apple_profiles(
+                        inspect(args.input, root, base_platform),
+                        apple_targets,
+                    )
         print(write_json(result), end="")
         return 0
     except (BadZipFile, OSError, subprocess.CalledProcessError, ValueError) as error:

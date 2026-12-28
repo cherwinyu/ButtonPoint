@@ -1,0 +1,114 @@
+"""Cloud-runnable verification for macOS and iOS skin-spec v1 profiles."""
+
+from __future__ import annotations
+
+import collections
+import json
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SKIN_SPEC = REPO_ROOT / "skin-spec"
+APPLE_PROFILES = SKIN_SPEC / "apple-profiles-v1.json"
+REGISTRY = REPO_ROOT / "apps/windows/rc003/src/motedeck/assets/skin-spec/registry-v1.json"
+BUILDER = SKIN_SPEC / "skin-builder.py"
+WIN_TEMPLATE = SKIN_SPEC / "bundled/ButtonPoint-Skin-Template-Windows.zip"
+ANDROID_TEMPLATE = SKIN_SPEC / "bundled/ButtonPoint-Skin-Template-Android.zip"
+
+
+def _run_builder(*args: str) -> dict:
+    env = dict(os.environ)
+    src = str(REPO_ROOT / "apps/windows/rc003/src")
+    env["PYTHONPATH"] = f"{src}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else src
+    completed = subprocess.run(
+        [sys.executable, str(BUILDER), *args],
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(
+            f"skin-builder.py failed ({completed.returncode}): {completed.stderr or completed.stdout}"
+        )
+    return json.loads(completed.stdout)
+
+
+class AppleSkinProfilesTest(unittest.TestCase):
+    def test_apple_profiles_registry_matches_v1_contract(self):
+        spec = json.loads(APPLE_PROFILES.read_text(encoding="utf-8"))
+        registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        slot_counts = collections.Counter(item["platform"] for item in registry["slots"])
+
+        self.assertEqual(spec["format"], "buttonpoint-apple-skin-profiles")
+        self.assertEqual(spec["formatVersion"], 1)
+        self.assertTrue((REPO_ROOT / spec["uxSpec"]).is_file())
+        self.assertEqual(set(spec["profiles"].keys()), {"macos", "ios"})
+
+        for name, profile in spec["profiles"].items():
+            inherited = profile["inheritsContract"]
+            self.assertEqual(
+                profile["expectedSlotCount"],
+                slot_counts[inherited],
+                f"{name} expectedSlotCount must match registry-v1.json {inherited} slot count",
+            )
+            self.assertGreaterEqual(len(profile["snapshotMatrix"]), 5)
+            ids = [row["id"] for row in profile["snapshotMatrix"]]
+            self.assertEqual(len(ids), len(set(ids)), f"Duplicate snapshot IDs in {name}")
+
+    def test_validate_and_inspect_macos_profile(self):
+        report = _run_builder("validate", str(WIN_TEMPLATE), "--platform", "macos")
+        self.assertEqual(report["platforms"]["windows"]["status"], "validated-v1")
+        self.assertIn("appleProfiles", report)
+        mac = report["appleProfiles"]["macos"]
+        self.assertEqual(mac["status"], "validated-v1-via-windows")
+        self.assertEqual(mac["inheritsContract"], "windows")
+        self.assertEqual(mac["visualFingerprint"], report["platforms"]["windows"]["visualFingerprint"])
+        self.assertEqual(mac["snapshotCount"], 5)
+
+    def test_validate_and_inspect_ios_profile(self):
+        report = _run_builder("validate", str(ANDROID_TEMPLATE), "--platform", "ios")
+        self.assertEqual(report["platforms"]["android"]["status"], "validated-v1")
+        self.assertIn("appleProfiles", report)
+        ios = report["appleProfiles"]["ios"]
+        self.assertEqual(ios["status"], "validated-v1-via-android")
+        self.assertEqual(ios["inheritsContract"], "android")
+        self.assertEqual(ios["visualFingerprint"], report["platforms"]["android"]["visualFingerprint"])
+        self.assertEqual(ios["snapshotCount"], 5)
+        self.assertGreaterEqual(
+            ios["visualAdaptations"]["safeArea"]["touchpadBottomClearanceFromPhysicalEdgePt"],
+            110,
+        )
+
+    def test_preview_dry_run_for_macos_and_ios(self):
+        with TemporaryDirectory(prefix="bp-apple-preview-") as tmp:
+            mac = _run_builder(
+                "preview", str(WIN_TEMPLATE), str(Path(tmp) / "mac"),
+                "--platform", "macos", "--theme", "dark", "--dry-run",
+            )
+            self.assertEqual(mac["previewPlan"]["platform"], "macos")
+            self.assertEqual(mac["previewPlan"]["theme"], "dark")
+            self.assertEqual(len(mac["previewPlan"]["snapshotIds"]), 5)
+
+            ios = _run_builder(
+                "preview", str(ANDROID_TEMPLATE), str(Path(tmp) / "ios"),
+                "--platform", "ios", "--theme", "light", "--dry-run",
+            )
+            self.assertEqual(ios["previewPlan"]["platform"], "ios")
+            self.assertEqual(ios["previewPlan"]["theme"], "light")
+            self.assertEqual(len(ios["previewPlan"]["snapshotIds"]), 5)
+
+    def test_existing_windows_validate_output_stays_backward_compatible(self):
+        report = _run_builder("validate", str(WIN_TEMPLATE), "--platform", "windows")
+        self.assertEqual(report["platforms"]["windows"]["status"], "validated-v1")
+        self.assertNotIn("appleProfiles", report)
+
+
+if __name__ == "__main__":
+    unittest.main()
