@@ -2510,7 +2510,7 @@
     },
     "apps/windows/rc003/tests/test_apple_phase1_macos_qa.py": {
       "distribution": "source_reviewed",
-      "sha256": "72e2f03acf9204fd77f51cdcde2906048e930c1034c5bebdc5102f0a9fd94e47"
+      "sha256": "5b8ccaaf4ea085e58601d44215bdb18b20073a9e8329646b68b8a20bd16bd0c9"
     },
     "apps/windows/rc003/tests/test_application_icon.py": {
       "distribution": "source_reviewed",
