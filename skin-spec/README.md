@@ -73,3 +73,13 @@ python3 skin-spec/verify_apple_snapshots.py --list --platform all
 python3 skin-spec/verify_apple_snapshots.py --check-dir artifacts/snapshots/macos --platform macos
 python3 skin-spec/verify_apple_snapshots.py --check-dir artifacts/snapshots/ios --platform ios
 ```
+
+### Phase 2 iOS SwiftUI skin export, AppIcon & accessibility spec
+
+- SwiftUI implementation spec (AppIcon, VoiceOver, Dynamic Type AX1–AX5, 3-path pairing state machine): [ios-swiftui-implementation-spec.md](../docs/development/ios-swiftui-implementation-spec.md)
+- Machine-readable AppIcon & accessibility spec: [ios-appicon-and-a11y-spec-v1.json](ios-appicon-and-a11y-spec-v1.json)
+- Export a SwiftUI-ready iOS skin bundle (`ios-skin-bundle.json` + `assets/{light,dark}/...`):
+
+```bash
+PYTHONPATH=apps/windows/rc003/src python3 skin-spec/skin-builder.py export-ios skin-spec/bundled/ButtonPoint-Skin-Template-Android.zip .build/ios-default --skin-id default
+```

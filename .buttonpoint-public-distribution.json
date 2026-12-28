@@ -4250,7 +4250,7 @@
     },
     "skin-spec/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "ba0da81238db9d8a61eb246dfd94df3bd66cc9acaf50d27330afd22e9380081f"
+      "sha256": "0ef4e12137501aec6701c52507f1bc9f0f103bed7475d2390728637d12ade111"
     },
     "skin-spec/author-guide.txt": {
       "distribution": "source_reviewed",
@@ -4438,7 +4438,7 @@
     },
     "skin-spec/skin-builder.py": {
       "distribution": "source_reviewed",
-      "sha256": "5d1807f9c202b5c764e8a53a6e70da82fa28e13c6bb23a1e593f2d83518053b6"
+      "sha256": "b025d18a9063d508d068ef0df89da0f56ec90909c5b971ceeb82e899dd1bebca"
     },
     "tools/check_doc_links.py": {
       "distribution": "source_reviewed",
@@ -4502,7 +4502,7 @@
     },
     "skin-spec/tests/test_apple_profiles.py": {
       "distribution": "source_reviewed",
-      "sha256": "92465c1b1d70c81088599b0f59f268131ae4630d1aeb9911dcc5ce97666ca7cd"
+      "sha256": "a9db9d5a855baad47287cf3c4980ef85d4f3da676c54105c167a6d8f06e445c1"
     },
     "skin-spec/apple-layout-tokens-v1.json": {
       "distribution": "source_reviewed",
@@ -4515,6 +4515,14 @@
     "skin-spec/verify_apple_snapshots.py": {
       "distribution": "source_reviewed",
       "sha256": "0eb6cd3c75e1a4d9e9a50ecd28c36b2d6875c0dcf69d44fe697fdb753a48860c"
+    },
+    "docs/development/ios-swiftui-implementation-spec.md": {
+      "distribution": "source_reviewed",
+      "sha256": "5e56f06445ef4bebff09ec49870a470c80427a2dc932128261a4830f059e0edd"
+    },
+    "skin-spec/ios-appicon-and-a11y-spec-v1.json": {
+      "distribution": "source_reviewed",
+      "sha256": "f364a0191c5189079584afa26f1508dd1c945a2ca2d97e674732be0fa1b64dc8"
     }
   },
   "format": 1,

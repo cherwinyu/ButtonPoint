@@ -13,14 +13,17 @@ from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
 import generate
+import shutil
+from motedeck.skin.archive import validate_archive
 from motedeck.skin.authoring import (
     BASIC_SLOTS, PLATFORMS, _archive_report, _directory_zip, build, inspect, restrict_template_appearance,
 )
-from motedeck.skin.contract import Contract, THEMES
+from motedeck.skin.contract import Contract, THEMES, registry
 
 
 SAMPLES = Path(__file__).resolve().parent / "examples"
 APPLE_PROFILES_PATH = Path(__file__).resolve().parent / "apple-profiles-v1.json"
+APPLE_LAYOUT_TOKENS_PATH = Path(__file__).resolve().parent / "apple-layout-tokens-v1.json"
 APPLE_PLATFORM_GROUPS = {
     "macos": ("windows", ("macos",)),
     "ios": ("android", ("ios",)),
@@ -256,6 +259,82 @@ def preview(args, scratch: Path) -> dict:
     return report
 
 
+def export_ios(args, scratch: Path) -> dict:
+    """Validate an archive against the iOS (inherited Android v1) contract and emit a SwiftUI bundle."""
+    archive = _directory_zip(args.input, scratch) if args.input.is_dir() else args.input
+    norm_dir = scratch / "ios-normalized"
+    norm_dir.mkdir(parents=True, exist_ok=False)
+    validated = validate_archive(archive, norm_dir, Contract("android"))
+
+    out_dir = args.output
+    out_dir.mkdir(parents=True, exist_ok=False)
+    assets_root = out_dir / "assets"
+    assets_root.mkdir(parents=True, exist_ok=True)
+
+    palette_roles = registry()["palette"]["roles"]
+    layout_tokens = json.loads(APPLE_LAYOUT_TOKENS_PATH.read_text(encoding="utf-8"))["ios"]
+    invisible = set(validated.invisible)
+    themes_payload = {}
+    exported_files = 0
+
+    for theme in THEMES:
+        prefix = f"{theme}/"
+        effective = sorted(key for key in validated.hashes if key.startswith(prefix) and key not in invisible)
+        transparent = sorted(key for key in validated.invisible if key.startswith(prefix))
+        missing = sorted(key for key in validated.missing if key.startswith(prefix))
+        asset_map = {}
+        for rel in effective:
+            src = norm_dir / rel
+            if src.is_file():
+                dst = assets_root / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                asset_map[rel.removeprefix(prefix)] = f"assets/{rel}"
+                exported_files += 1
+        raw_palette = list(validated.palettes.get(theme, ()))
+        named_palette = (
+            {role: raw_palette[idx] for idx, role in enumerate(palette_roles) if idx < len(raw_palette)}
+            if raw_palette else {}
+        )
+        themes_payload[theme] = {
+            "palette": named_palette,
+            "paletteRaw": raw_palette,
+            "effectiveAssets": asset_map,
+            "effectiveCount": len(asset_map),
+            "transparentCount": len(transparent),
+            "missingCount": len(missing),
+            "fallbackCount": len(transparent) + len(missing),
+        }
+
+    skin_id = args.skin_id or (validated.metadata.get("name") or archive.stem).lower().replace(" ", "-")
+    bundle = {
+        "format": "buttonpoint-ios-skin-bundle",
+        "formatVersion": 1,
+        "inheritsContract": "android",
+        "skinId": skin_id,
+        "visualFingerprint": validated.fingerprint,
+        "metadata": validated.metadata,
+        "layoutTokens": layout_tokens,
+        "themes": themes_payload,
+    }
+    manifest_path = out_dir / "ios-skin-bundle.json"
+    manifest_path.write_text(write_json(bundle), encoding="utf-8")
+    return {
+        "bundleManifest": str(manifest_path),
+        "skinId": skin_id,
+        "visualFingerprint": validated.fingerprint,
+        "exportedAssetFiles": exported_files,
+        "themes": {
+            theme: {
+                "hasPalette": bool(themes_payload[theme]["palette"]),
+                "effectiveCount": themes_payload[theme]["effectiveCount"],
+                "fallbackCount": themes_payload[theme]["fallbackCount"],
+            }
+            for theme in THEMES
+        },
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -268,6 +347,10 @@ def main() -> int:
     for field in ("name", "author", "version", "description", "source", "window-title"):
         create.add_argument(f"--{field}")
     create.add_argument("--editorial", action="store_true")
+    ios_export = commands.add_parser("export-ios")
+    ios_export.add_argument("input", type=Path)
+    ios_export.add_argument("output", type=Path)
+    ios_export.add_argument("--skin-id")
     for name in ("inspect", "validate", "build", "diff", "preview"):
         action = commands.add_parser(name)
         if name == "diff":
@@ -300,6 +383,8 @@ def main() -> int:
                     result = changes(args, root)
                 elif args.command == "preview":
                     result = preview(args, root)
+                elif args.command == "export-ios":
+                    result = export_ios(args, root)
                 else:
                     base_platform, apple_targets = _resolve_platform(args.platform)
                     result = _attach_apple_profiles(

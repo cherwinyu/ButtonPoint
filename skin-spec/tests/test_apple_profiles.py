@@ -199,5 +199,54 @@ class AppleSkinProfilesTest(unittest.TestCase):
             self.assertTrue(any("blank/flat" in err for err in blank_report["failures"]))
 
 
+
+    def test_export_ios_swiftui_bundle_default_and_eva08_complete(self):
+        complete_dual = SKIN_SPEC / "fixtures/v1-complete-dual.zip"
+        self.assertTrue(complete_dual.is_file())
+
+        with TemporaryDirectory(prefix="bp-ios-export-") as tmp:
+            # 1) Official default Android template -> iOS SwiftUI bundle
+            default_out = Path(tmp) / "ios-default"
+            default_res = _run_builder(
+                "export-ios", str(ANDROID_TEMPLATE), str(default_out), "--skin-id", "default",
+            )
+            self.assertEqual(default_res["skinId"], "default")
+            default_manifest = json.loads((default_out / "ios-skin-bundle.json").read_text(encoding="utf-8"))
+            self.assertEqual(default_manifest["format"], "buttonpoint-ios-skin-bundle")
+            self.assertEqual(default_manifest["inheritsContract"], "android")
+            self.assertEqual(default_manifest["layoutTokens"]["dock"]["pages"], ["dpad", "touchpad", "keys", "devices"])
+            self.assertGreater(default_manifest["themes"]["light"]["fallbackCount"], 0)
+
+            # 2) Complete dual skin exported as EVA 08 iOS SwiftUI bundle
+            eva_out = Path(tmp) / "ios-eva08"
+            eva_res = _run_builder(
+                "export-ios", str(complete_dual), str(eva_out), "--skin-id", "eva08",
+            )
+            self.assertEqual(eva_res["skinId"], "eva08")
+            self.assertGreater(eva_res["exportedAssetFiles"], 0)
+            eva_manifest = json.loads((eva_out / "ios-skin-bundle.json").read_text(encoding="utf-8"))
+            for theme in ("light", "dark"):
+                self.assertEqual(len(eva_manifest["themes"][theme]["palette"]), 16)
+                self.assertGreater(eva_manifest["themes"][theme]["effectiveCount"], 0)
+                first_rel = next(iter(eva_manifest["themes"][theme]["effectiveAssets"].values()))
+                self.assertTrue((eva_out / first_rel).is_file(), f"Missing exported PNG: {first_rel}")
+
+    def test_ios_appicon_a11y_and_pairing_state_machine_spec(self):
+        spec = json.loads((SKIN_SPEC / "ios-appicon-and-a11y-spec-v1.json").read_text(encoding="utf-8"))
+        self.assertEqual(spec["format"], "buttonpoint-ios-appicon-and-a11y")
+        self.assertTrue((REPO_ROOT / spec["implSpec"]).is_file())
+        self.assertEqual(spec["appIcon"]["sizePx"], [1024, 1024])
+        self.assertFalse(spec["appIcon"]["allowAlpha"])
+        self.assertEqual({v["id"] for v in spec["appIcon"]["variants"]}, {"light", "dark", "tinted"})
+        self.assertIn("bp.header.stop", spec["voiceOver"]["requiredIdentifiers"])
+        for tier in spec["dynamicType"]["tiers"]:
+            self.assertGreaterEqual(tier["minTouchpadBottomClearancePt"], 110)
+        states = set(spec["pairingStateMachine"]["states"])
+        self.assertEqual(set(spec["pairingStateMachine"]["fallbackPaths"]), {"open-settings", "qr-scan", "manual-host-port"})
+        for tr in spec["pairingStateMachine"]["transitions"]:
+            self.assertIn(tr["from"], states)
+            self.assertIn(tr["to"], states)
+
+
 if __name__ == "__main__":
     unittest.main()
