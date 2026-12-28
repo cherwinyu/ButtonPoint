@@ -194,7 +194,7 @@
     },
     "apps/macos/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "037c5d48257b6d3ed5dfa12a452dbaa07a27cf9278a9b1231eea818b0381c8c1"
+      "sha256": "d08676d42d8261dcee0918b502d4c2da546001d0a05bf99a2c86e5c97554a79a"
     },
     "apps/macos/build/generate_apple_snapshots.py": {
       "distribution": "source_reviewed",
@@ -3674,7 +3674,7 @@
     },
     "docs/development/apple-clients-cloud-qa-evidence.md": {
       "distribution": "source_reviewed",
-      "sha256": "a998853aad3db607db4b709ce5eaa11dbe44679722533f696f7a8619fdff1e72"
+      "sha256": "6984e145abb29b1183d2fa08c49c382c4de2aa4d409a8df5c0dc46a930974c3e"
     },
     "docs/development/apple-clients-cloud-qa-plan.md": {
       "distribution": "source_reviewed",
@@ -3686,7 +3686,7 @@
     },
     "docs/development/apple-phase3-release-signoff.md": {
       "distribution": "source_reviewed",
-      "sha256": "0611810a84688bfadbeaefd83b606cadbfe506d4e5fd966a5e4a84826283392b"
+      "sha256": "23dfc4a87a6eb8daa56c4952ac0481aea80b0839e9d955a9fdf3b97ae054ff5f"
     },
     "docs/development/architecture.md": {
       "distribution": "source_reviewed",
