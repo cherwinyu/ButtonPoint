@@ -4467,6 +4467,18 @@
     ".github/workflows/release-build.yml": {
       "distribution": "source_reviewed",
       "sha256": "0770f660fce3d7c147e587ebbfca62445400f2edb9fecfa560234ed53ae617b3"
+    },
+    "docs/development/apple-clients-cloud-qa-plan.md": {
+      "distribution": "source_reviewed",
+      "sha256": "f4377188b70dc45dcca4c4bf80792b96467b0ff2747a58b6f92319e55d068da6"
+    },
+    "apps/windows/rc003/tests/test_apple_cloud_qa_gates.py": {
+      "distribution": "source_reviewed",
+      "sha256": "f270cda01722321947bce761e8a4a9860e428853b22d06ba4fbdfa657c5532f6"
+    },
+    "apps/windows/rc003/tests/test_apple_fail_closed_loopback.py": {
+      "distribution": "source_reviewed",
+      "sha256": "3e57319e1c78eebed25a6489d82c5bf069272d7d30867213df002beef8fdf0df"
     }
   },
   "format": 1,

@@ -23,7 +23,7 @@ MAX_VOICE_SAMPLES = MAX_VOICE_SECONDS * VOICE_SAMPLE_RATE
 STANDARD_FRAME_SAMPLES = 320
 
 RESUME_TOKEN_RE = re.compile(r"^[0-9a-f]{64}$")
-TLS_FINGERPRINT_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+TLS_FINGERPRINT_RE = re.compile(r"^tls-sha256:[0-9a-f]{64}$")
 
 LEAK_PATTERNS = {
     "pem_private_key": re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
@@ -207,7 +207,7 @@ class TestAppleCloudQAGates(unittest.TestCase):
 
         self.assertRegex("0123456789abcdef" * 4, RESUME_TOKEN_RE)
         self.assertNotRegex("0123456789ABCDEF" * 4, RESUME_TOKEN_RE)
-        self.assertRegex("sha256:" + ("a" * 64), TLS_FINGERPRINT_RE)
+        self.assertRegex("tls-sha256:" + ("a" * 64), TLS_FINGERPRINT_RE)
         self.assertNotRegex("sha1:" + ("a" * 40), TLS_FINGERPRINT_RE)
 
     def test_streaming_v2_fixed_pcm_ledger_happy_path_with_partial_tail(self) -> None:
