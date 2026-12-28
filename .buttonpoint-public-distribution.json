@@ -2588,6 +2588,10 @@
       "distribution": "source_reviewed",
       "sha256": "70afded908e7311c42aae938bd2bdd1ad9055376e0596b2e5cb24512c2beafcf"
     },
+    "apps/windows/rc003/tests/test_apple_phase2_ios_cross_qa.py": {
+      "distribution": "source_reviewed",
+      "sha256": "5645164994538560d63ab9e16603507fa39da822b56d3895099045af55bbd13d"
+    },
     "apps/windows/rc003/tests/test_application_icon.py": {
       "distribution": "source_reviewed",
       "sha256": "1c71f45efae6ef87b09a02b83ec56c3cf6161280c4d965db6e10c0b299536450"
