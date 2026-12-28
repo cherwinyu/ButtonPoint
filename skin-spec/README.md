@@ -61,3 +61,15 @@ Run the Apple profile test suite in cloud CI (Linux or macOS):
 ```bash
 PYTHONPATH=apps/windows/rc003/src python3 -m unittest discover -s skin-spec/tests -v
 ```
+
+### Phase 1 Apple layout tokens & executable snapshot acceptance
+
+- Machine-readable layout tokens: [apple-layout-tokens-v1.json](apple-layout-tokens-v1.json)
+- Executable snapshot acceptance matrix (`MAC-SNAP-01..05` & `IOS-SNAP-01..05`): [apple-snapshot-acceptance-v1.json](apple-snapshot-acceptance-v1.json)
+- Cloud CI verifier CLI:
+
+```bash
+python3 skin-spec/verify_apple_snapshots.py --list --platform all
+python3 skin-spec/verify_apple_snapshots.py --check-dir artifacts/snapshots/macos --platform macos
+python3 skin-spec/verify_apple_snapshots.py --check-dir artifacts/snapshots/ios --platform ios
+```

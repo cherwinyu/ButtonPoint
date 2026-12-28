@@ -1,0 +1,149 @@
+{
+  "format": "buttonpoint-apple-snapshot-acceptance",
+  "formatVersion": 1,
+  "uxSpec": "docs/development/apple-clients-ux-spec.md",
+  "layoutTokens": "skin-spec/apple-layout-tokens-v1.json",
+  "pixelValidation": {
+    "minWidthPx": 320,
+    "minHeightPx": 320,
+    "minUniqueColors": 4,
+    "maxDiffPercent": 0.5
+  },
+  "platforms": {
+    "macos": {
+      "ciWorkflow": ".github/workflows/macos-ci.yml",
+      "artifactDir": "artifacts/snapshots/macos",
+      "minViewportPx": [920, 620],
+      "cases": [
+        {
+          "id": "MAC-SNAP-01",
+          "screen": "permission-status-and-27-3-preprompt",
+          "themes": ["light", "dark"],
+          "skins": ["default"],
+          "assertions": {
+            "trafficLightSafeLeadingPt": ">=78",
+            "permissionStatusRows": 3,
+            "coldLaunchModalBlocked": false,
+            "prePromptMaxBullets": "<=3"
+          }
+        },
+        {
+          "id": "MAC-SNAP-02",
+          "screen": "device-page-lan-invite-qr",
+          "themes": ["light", "dark"],
+          "skins": ["default", "eva08"],
+          "assertions": {
+            "pairingCodeDigits": 6,
+            "qrMinSizePt": ">=180",
+            "fingerprintVisible": true,
+            "skinFallbackErrors": 0
+          }
+        },
+        {
+          "id": "MAC-SNAP-03",
+          "screen": "buttons-page-mac-glyphs",
+          "themes": ["light", "dark"],
+          "skins": ["default", "eva08"],
+          "assertions": {
+            "containsWindowsModifierLabels": false,
+            "usesAppleModifierGlyphs": true
+          }
+        },
+        {
+          "id": "MAC-SNAP-04",
+          "screen": "voice-page-blackhole-states",
+          "themes": ["light", "dark"],
+          "skins": ["default"],
+          "assertions": {
+            "missingBlackHoleBlocksPointer": false,
+            "showsOptionalAudioRouteHint": true
+          }
+        },
+        {
+          "id": "MAC-SNAP-05",
+          "screen": "settings-skin-preview-and-dirty-shutdown",
+          "themes": ["light", "dark"],
+          "skins": ["eva08"],
+          "assertions": {
+            "dirtyShutdownBannerVisible": true,
+            "skinPreviewFallbackCountVisible": true
+          }
+        }
+      ]
+    },
+    "ios": {
+      "ciWorkflow": ".github/workflows/ios-ci.yml",
+      "artifactDir": "artifacts/snapshots/ios",
+      "minViewportPx": [375, 667],
+      "cases": [
+        {
+          "id": "IOS-SNAP-01",
+          "screen": "dpad-and-voice-hold",
+          "devices": ["iphone-16-pro", "iphone-se-3"],
+          "themes": ["light", "dark"],
+          "dynamicType": ["default", "large"],
+          "skins": ["default", "eva08"],
+          "assertions": {
+            "stopButtonAlwaysVisible": true,
+            "dockAboveHomeIndicatorPt": ">=8",
+            "voiceHoldMinHeightPt": ">=52",
+            "dpadClipped": false
+          }
+        },
+        {
+          "id": "IOS-SNAP-02",
+          "screen": "touchpad-safe-area-and-disconnected",
+          "devices": ["iphone-16-pro", "iphone-16-pro-max"],
+          "themes": ["light", "dark"],
+          "dynamicType": ["default"],
+          "skins": ["default", "eva08"],
+          "assertions": {
+            "touchpadBottomClearancePt": ">=110",
+            "touchpadHorizontalMarginPt": ">=16",
+            "edgeGestureGuardPt": ">=20",
+            "stopButtonAlwaysVisible": true
+          }
+        },
+        {
+          "id": "IOS-SNAP-03",
+          "screen": "keys-library-4-groups",
+          "devices": ["iphone-16-pro"],
+          "themes": ["light", "dark"],
+          "dynamicType": ["large"],
+          "skins": ["default"],
+          "assertions": {
+            "groupCount": 4,
+            "minTapTargetPt": ">=44",
+            "actionLabelsTruncated": false
+          }
+        },
+        {
+          "id": "IOS-SNAP-04",
+          "screen": "devices-bonjour-and-60s-pairing-sheet",
+          "devices": ["iphone-16-pro"],
+          "themes": ["light", "dark"],
+          "dynamicType": ["default"],
+          "skins": ["default", "eva08"],
+          "assertions": {
+            "pairingCodeDigits": 6,
+            "fingerprintVisible": true,
+            "skinPreviewFallbackCountVisible": true
+          }
+        },
+        {
+          "id": "IOS-SNAP-05",
+          "screen": "local-network-denied-fallback",
+          "devices": ["iphone-16-pro", "iphone-se-3"],
+          "themes": ["light", "dark"],
+          "dynamicType": ["large"],
+          "skins": ["default"],
+          "assertions": {
+            "openSettingsButtonVisible": true,
+            "qrScanFallbackVisible": true,
+            "manualHostPortFormVisible": true
+          }
+        }
+      ]
+    }
+  }
+}

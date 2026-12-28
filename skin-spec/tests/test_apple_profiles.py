@@ -132,5 +132,72 @@ class AppleSkinProfilesTest(unittest.TestCase):
             self.assertIn("apple-clients-ux-spec.md", content)
 
 
+
+    def test_apple_layout_tokens_align_with_profiles_and_assets(self):
+        tokens = json.loads((SKIN_SPEC / "apple-layout-tokens-v1.json").read_text(encoding="utf-8"))
+        profiles = json.loads(APPLE_PROFILES.read_text(encoding="utf-8"))["profiles"]
+
+        self.assertEqual(tokens["format"], "buttonpoint-apple-layout-tokens")
+        self.assertEqual(tokens["formatVersion"], 1)
+        self.assertEqual(
+            tokens["macos"]["window"]["trafficLightSafeLeadingPt"],
+            profiles["macos"]["visualAdaptations"]["windowChrome"]["trafficLightSafeLeadingPt"],
+        )
+        for state, rel_path in tokens["macos"]["menuBar"]["states"].items():
+            self.assertTrue((REPO_ROOT / rel_path).is_file(), f"Missing menubar asset for {state}: {rel_path}")
+        self.assertEqual(
+            tokens["ios"]["touchpad"]["minBottomClearanceFromPhysicalEdgePt"],
+            profiles["ios"]["visualAdaptations"]["safeArea"]["touchpadBottomClearanceFromPhysicalEdgePt"],
+        )
+        self.assertEqual(tokens["ios"]["dock"]["pages"], ["dpad", "touchpad", "keys", "devices"])
+        self.assertTrue(tokens["ios"]["globalHeader"]["stopButtonAlwaysVisible"])
+
+    def test_apple_snapshot_acceptance_and_verifier_cli(self):
+        import importlib.util
+        from PIL import Image, ImageDraw
+
+        spec = json.loads((SKIN_SPEC / "apple-snapshot-acceptance-v1.json").read_text(encoding="utf-8"))
+        profiles = json.loads(APPLE_PROFILES.read_text(encoding="utf-8"))["profiles"]
+        for platform in ("macos", "ios"):
+            expected_ids = [row["id"] for row in profiles[platform]["snapshotMatrix"]]
+            actual_ids = [row["id"] for row in spec["platforms"][platform]["cases"]]
+            self.assertEqual(actual_ids, expected_ids)
+
+        mod_spec = importlib.util.spec_from_file_location("verify_apple_snapshots", SKIN_SPEC / "verify_apple_snapshots.py")
+        verifier = importlib.util.module_from_spec(mod_spec)
+        mod_spec.loader.exec_module(verifier)
+
+        mac_items = verifier.expected_artifacts("macos", spec)
+        ios_items = verifier.expected_artifacts("ios", spec)
+        self.assertEqual(len(mac_items), 14)
+        self.assertGreaterEqual(len(ios_items), 30)
+
+        with TemporaryDirectory(prefix="bp-snap-verify-") as tmp:
+            out_dir = Path(tmp)
+            # 1) Empty dir must fail with all macOS snapshots reported missing
+            empty_report = verifier.verify_directory(out_dir, "macos", spec)
+            self.assertFalse(empty_report["passed"])
+            self.assertEqual(len(empty_report["missing"]), len(mac_items))
+
+            # 2) Valid non-blank PNGs with >= min viewport must pass
+            for item in mac_items:
+                w, h = item["minViewportPx"]
+                img = Image.new("RGB", (w, h), (245, 245, 247))
+                draw = ImageDraw.Draw(img)
+                draw.rectangle([10, 10, 120, 60], fill=(22, 119, 255))
+                draw.rectangle([140, 10, 260, 60], fill=(255, 59, 48))
+                draw.rectangle([280, 10, 400, 60], fill=(52, 199, 89))
+                img.save(out_dir / item["filename"], format="PNG")
+            ok_report = verifier.verify_directory(out_dir, "macos", spec)
+            self.assertTrue(ok_report["passed"], ok_report)
+            self.assertEqual(ok_report["verifiedCount"], len(mac_items))
+
+            # 3) Blank single-color PNG must be caught and fail
+            Image.new("RGB", (920, 620), (255, 255, 255)).save(out_dir / mac_items[0]["filename"], format="PNG")
+            blank_report = verifier.verify_directory(out_dir, "macos", spec)
+            self.assertFalse(blank_report["passed"])
+            self.assertTrue(any("blank/flat" in err for err in blank_report["failures"]))
+
+
 if __name__ == "__main__":
     unittest.main()
