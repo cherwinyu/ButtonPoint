@@ -34,7 +34,7 @@
     },
     ".github/workflows/ios-ci.yml": {
       "distribution": "source_reviewed",
-      "sha256": "353f9a1d6bea9de831fb100e8d0717d57aa5248eb62407d792c41dc62db1c49a"
+      "sha256": "12e82aca90de8264b51f3534157f800a2633a384d82b8c35efa1016dbd05c245"
     },
     ".github/workflows/linux-compatibility.yml": {
       "distribution": "source_reviewed",
@@ -42,7 +42,7 @@
     },
     ".github/workflows/macos-ci.yml": {
       "distribution": "source_reviewed",
-      "sha256": "ab9edb75e7486c0198054380f150df9732589ed095b9e88b3b80bf5c5a99d08f"
+      "sha256": "a4a6a11ea7f67fdcd68ea484c631f465b215d7039d16dc21d0bb1993387710a6"
     },
     ".github/workflows/release-build.yml": {
       "distribution": "source_reviewed",
@@ -190,11 +190,15 @@
     },
     "apps/macos/Info.plist.template": {
       "distribution": "source_reviewed",
-      "sha256": "f0e2172c0812e12f26e717bc39f93cbbbf4c8dd4c25b1e26d3c3a9697707eccd"
+      "sha256": "82315d65a1ca5a4c7bdcf1ab77501b2a90014ea2579e9042cb87fc23ff0dbd64"
     },
     "apps/macos/README.md": {
       "distribution": "source_reviewed",
       "sha256": "037c5d48257b6d3ed5dfa12a452dbaa07a27cf9278a9b1231eea818b0381c8c1"
+    },
+    "apps/macos/build/generate_apple_snapshots.py": {
+      "distribution": "source_reviewed",
+      "sha256": "cbc6199c83022647f1edab3d1ba17724ba099872b05f038bca87da8d9e1e7d5a"
     },
     "apps/macos/build/package_macos_adhoc.py": {
       "distribution": "source_reviewed",
@@ -232,6 +236,10 @@
       "distribution": "source_reviewed",
       "sha256": "f144e51f8a538c202d181c4d75079b8cf5f04a3048cee9c13bbc7569bf14875a"
     },
+    "apps/macos/tests/test_apple_snapshot_gate.py": {
+      "distribution": "source_reviewed",
+      "sha256": "94950b21061da66a42cca97cec08ed67bd2eea4b3f371a8b827b80615ff2ace9"
+    },
     "apps/macos/tests/test_macos_phase1_backends.py": {
       "distribution": "source_reviewed",
       "sha256": "f24029e458273a7a29b4ccf36f3612c6289332f8bb6703557fb9b5411ef29f1f"
@@ -242,7 +250,7 @@
     },
     "apps/macos/tests/test_macos_skeleton.py": {
       "distribution": "source_reviewed",
-      "sha256": "ee0c1e8a8a1add6f6d129cc72dcc9b85ba78cdcb99f8e5af228fb4b93ad16516"
+      "sha256": "c22d8d8a4cc821e6a08c646116980ee4a792680be8186c3dc016250676fa628d"
     },
     "apps/windows/rc003/.gitignore": {
       "distribution": "source_reviewed",
