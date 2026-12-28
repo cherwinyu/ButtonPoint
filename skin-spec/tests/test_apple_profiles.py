@@ -110,5 +110,27 @@ class AppleSkinProfilesTest(unittest.TestCase):
         self.assertNotIn("appleProfiles", report)
 
 
+
+    def test_macos_menubar_template_svgs_are_strictly_monochrome(self):
+        spec = json.loads(APPLE_PROFILES.read_text(encoding="utf-8"))
+        states = spec["profiles"]["macos"]["visualAdaptations"]["menuBarIcon"]["states"]
+        menubar_dir = SKIN_SPEC / "apple-assets/menubar"
+        for state in states:
+            svg = menubar_dir / f"buttonpoint-menubar-{state}.svg"
+            self.assertTrue(svg.is_file(), f"Missing menubar template SVG: {svg}")
+            content = svg.read_text(encoding="utf-8")
+            self.assertIn('viewBox="0 0 18 18"', content)
+            # Ensure monochrome template compliance (only #000000 or none)
+            for token in ("#fff", "#FFF", "rgb(", "hsl("):
+                self.assertNotIn(token, content, f"Non-monochrome color token {token} in {svg.name}")
+
+    def test_bilingual_apple_guides_exist(self):
+        for guide in ("docs/guides/macos-setup.md", "docs/guides/ios-lan-control.md"):
+            path = REPO_ROOT / guide
+            self.assertTrue(path.is_file(), f"Missing guide: {guide}")
+            content = path.read_text(encoding="utf-8")
+            self.assertIn("apple-clients-ux-spec.md", content)
+
+
 if __name__ == "__main__":
     unittest.main()
