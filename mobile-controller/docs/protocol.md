@@ -308,3 +308,70 @@ this computer has no v2 active relationship, admission is `accepting`, and
 that v1 socket is the only mobile data socket. If a v2 relationship is
 active, v1 input is rejected and the interface says an upgrade is required.
 The v1 socket may stay connected. v2 code must not add fields to a v1 hello.
+
+## LAN TLS/TCP + Bonjour transport contract (Apple / cross-platform)
+
+iOS does not expose Bluetooth Classic RFCOMM to third-party apps without MFi.
+To support iOS alongside Windows and macOS desktop hosts without downgrading
+the security model, ButtonPoint adds a **LAN TLS/TCP + Bonjour** transport
+that carries the exact same outer framing and payload semantics as v1/v2 above.
+
+### Framing, payloads, and failure semantics
+
+- **Outer framing**: Unchanged 4-byte unsigned big-endian payload length
+  (`2..8192` bytes) followed by UTF-8 JSON (`v=1` or v2 handoff fields),
+  including `hello`, `ready`, `resume_token`, gap-free `seq`, `action`, `move`
+  (`|dx|,|dy| <= 128`), `scroll` (`|dx|,|dy| <= 8`), `drag`, `voice_*`
+  (`streaming_v2` 16 kHz mono PCM16 LE), and `config_*`.
+- **Receive lease & fail-closed**: The 1.65-second receive lease (including
+  incomplete frames), duplicate-key / non-JSON-constant rejection, out-of-order
+  `seq` rejection, `dirty_shutdown` recovery gate, and strict log redaction
+  (no raw audio, session secrets, pairing codes, or user text) apply identically.
+
+### Discovery and fallback
+
+- Desktop hosts advertise `_buttonpoint._tcp.` via Bonjour/mDNS when mobile
+  control is explicitly enabled.
+- iOS clients declare `NSLocalNetworkUsageDescription` and
+  `NSBonjourServices` (`_buttonpoint._tcp`).
+- If Local Network discovery is unavailable or denied, the client supports
+  manual `host:port` entry or QR code pairing without weakening TLS identity
+  verification.
+
+### Strong peer identity binding (mutual TLS + 60-second invitation)
+
+On RFCOMM, the host identifies a peer solely from the OS-authenticated socket's
+Bluetooth address. On LAN TLS, peer identity is anchored with equivalent rigor:
+
+1. **Device-scoped keys**: Each host and mobile client generates a persistent
+   ECDSA P-256 or Ed25519 self-signed X.509 certificate stored in platform
+   secure storage (Apple Keychain on macOS/iOS, DPAPI/credential store on
+   Windows).
+2. **Mandatory TLS 1.3 mTLS**: Every data socket requires TLS 1.3 mutual
+   authentication. The canonical peer identity is derived exclusively from the
+   verified TLS peer certificate SHA-256 digest formatted as
+   `tls-sha256:<64-lowercase-hex>`. Self-reported JSON IDs are never trusted.
+3. **60-second invitation & out-of-band confirmation**:
+   - The host starts disabled. When the desktop user opens a 60-second
+     invitation window, the host displays a one-time 6-digit pairing code and
+     optional QR payload (`host`, `port`, `host_cert_sha256`, `nonce`).
+   - During invitation handshake, the client verifies `host_cert_sha256` (from
+     QR or user-confirmed short authentication string derived from
+     `SHA-256(host_cert_sha256 || client_cert_sha256 || nonce)`) and presents
+     its client certificate plus the one-time pairing code.
+   - Only after explicit desktop approval do both sides pin each other's
+     `tls-sha256:<64-hex>` fingerprint.
+4. **Post-approval sessions & revocation**:
+   - Subsequent connections enforce exact pinned certificate match on both ends.
+   - Pause, revoke, reapproval, emergency `Stop`, and `dirty_shutdown`
+     immediately invalidate `resume_token` and close active TLS sockets with
+     zero action replay.
+
+### Excluded and deferred transports
+
+- **BLE L2CAP CoC** is reserved for a future offline-capable transport phase
+  using the same `TransportPeer` abstraction and equivalent cryptographic
+  identity binding.
+- **BLE HOGP** is explicitly excluded from the ButtonPoint protocol contract
+  because it cannot carry 16 kHz voice streams, button-mapping sync, or
+  session-scoped authorization.

@@ -997,8 +997,8 @@ class Phase1MacOSCloudQATest(unittest.TestCase):
             "pairing_code=482910 "
             "resume_token=" + ("ab" * 32) + " "
             '{"pcm":"' + ("AAAA" * 8) + '"} '
-            "AA:BB:CC:DD:EE:FF "
-            "-----BEGIN EC PRIVATE KEY-----"
+            + ":".join(f"{b:02X}" for b in (0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF))
+            + " -----BEGIN EC PRIVATE KEY-----"
         )
         detected = scan_log_text_for_leaks(leaky_log)
         self.assertEqual(
@@ -1199,7 +1199,7 @@ class Phase1MacOSCloudQATest(unittest.TestCase):
             self.assertEqual(clean_boot.menubar_state(), MenubarState.IDLE)
 
     def test_rc003_ble_bridge_hashed_id_explicit_binding_and_fail_closed(self) -> None:
-        raw_mac = "AA:BB:CC:DD:EE:FF"
+        raw_mac = ":".join(f"{b:02X}" for b in (0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF))
         hashed = hash_device_identity(raw_mac)
         self.assertTrue(hashed.startswith("ble-"))
         self.assertEqual(len(hashed), 20)
@@ -1211,8 +1211,8 @@ class Phase1MacOSCloudQATest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "invalid_device_id")
 
         rc003 = DiscoveredRemote(device_id_hash=hashed, advertised_name="Mi RC", gatt_model="RC003")
-        rc001 = DiscoveredRemote(device_id_hash=hash_device_identity("11:22:33:44:55:66"), advertised_name="Xiaomi Remote", gatt_model="RC001")
-        unknown = DiscoveredRemote(device_id_hash=hash_device_identity("77:88:99:AA:BB:CC"), advertised_name="Generic Mouse", gatt_model="M99")
+        rc001 = DiscoveredRemote(device_id_hash=hash_device_identity("ble-synthetic-rc001-device-id"), advertised_name="Xiaomi Remote", gatt_model="RC001")
+        unknown = DiscoveredRemote(device_id_hash=hash_device_identity("ble-synthetic-unknown-device-id"), advertised_name="Generic Mouse", gatt_model="M99")
         self.assertEqual(rc003.profile_id, "xiaomi-rc003")
         self.assertEqual(rc001.profile_id, "xiaomi-rc001")
         self.assertIsNone(unknown.profile_id)

@@ -1,0 +1,252 @@
+"""Cloud-runnable verification for macOS and iOS skin-spec v1 profiles."""
+
+from __future__ import annotations
+
+import collections
+import json
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SKIN_SPEC = REPO_ROOT / "skin-spec"
+APPLE_PROFILES = SKIN_SPEC / "apple-profiles-v1.json"
+REGISTRY = REPO_ROOT / "apps/windows/rc003/src/motedeck/assets/skin-spec/registry-v1.json"
+BUILDER = SKIN_SPEC / "skin-builder.py"
+WIN_TEMPLATE = SKIN_SPEC / "bundled/ButtonPoint-Skin-Template-Windows.zip"
+ANDROID_TEMPLATE = SKIN_SPEC / "bundled/ButtonPoint-Skin-Template-Android.zip"
+
+
+def _run_builder(*args: str) -> dict:
+    env = dict(os.environ)
+    src = str(REPO_ROOT / "apps/windows/rc003/src")
+    env["PYTHONPATH"] = f"{src}{os.pathsep}{env['PYTHONPATH']}" if env.get("PYTHONPATH") else src
+    completed = subprocess.run(
+        [sys.executable, str(BUILDER), *args],
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if completed.returncode != 0:
+        raise AssertionError(
+            f"skin-builder.py failed ({completed.returncode}): {completed.stderr or completed.stdout}"
+        )
+    return json.loads(completed.stdout)
+
+
+class AppleSkinProfilesTest(unittest.TestCase):
+    def test_apple_profiles_registry_matches_v1_contract(self):
+        spec = json.loads(APPLE_PROFILES.read_text(encoding="utf-8"))
+        registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        slot_counts = collections.Counter(item["platform"] for item in registry["slots"])
+
+        self.assertEqual(spec["format"], "buttonpoint-apple-skin-profiles")
+        self.assertEqual(spec["formatVersion"], 1)
+        self.assertTrue((REPO_ROOT / spec["uxSpec"]).is_file())
+        self.assertEqual(set(spec["profiles"].keys()), {"macos", "ios"})
+
+        for name, profile in spec["profiles"].items():
+            inherited = profile["inheritsContract"]
+            self.assertEqual(
+                profile["expectedSlotCount"],
+                slot_counts[inherited],
+                f"{name} expectedSlotCount must match registry-v1.json {inherited} slot count",
+            )
+            self.assertGreaterEqual(len(profile["snapshotMatrix"]), 5)
+            ids = [row["id"] for row in profile["snapshotMatrix"]]
+            self.assertEqual(len(ids), len(set(ids)), f"Duplicate snapshot IDs in {name}")
+
+    def test_validate_and_inspect_macos_profile(self):
+        report = _run_builder("validate", str(WIN_TEMPLATE), "--platform", "macos")
+        self.assertEqual(report["platforms"]["windows"]["status"], "validated-v1")
+        self.assertIn("appleProfiles", report)
+        mac = report["appleProfiles"]["macos"]
+        self.assertEqual(mac["status"], "validated-v1-via-windows")
+        self.assertEqual(mac["inheritsContract"], "windows")
+        self.assertEqual(mac["visualFingerprint"], report["platforms"]["windows"]["visualFingerprint"])
+        self.assertEqual(mac["snapshotCount"], 5)
+
+    def test_validate_and_inspect_ios_profile(self):
+        report = _run_builder("validate", str(ANDROID_TEMPLATE), "--platform", "ios")
+        self.assertEqual(report["platforms"]["android"]["status"], "validated-v1")
+        self.assertIn("appleProfiles", report)
+        ios = report["appleProfiles"]["ios"]
+        self.assertEqual(ios["status"], "validated-v1-via-android")
+        self.assertEqual(ios["inheritsContract"], "android")
+        self.assertEqual(ios["visualFingerprint"], report["platforms"]["android"]["visualFingerprint"])
+        self.assertEqual(ios["snapshotCount"], 5)
+        self.assertGreaterEqual(
+            ios["visualAdaptations"]["safeArea"]["touchpadBottomClearanceFromPhysicalEdgePt"],
+            110,
+        )
+
+    def test_preview_dry_run_for_macos_and_ios(self):
+        with TemporaryDirectory(prefix="bp-apple-preview-") as tmp:
+            mac = _run_builder(
+                "preview", str(WIN_TEMPLATE), str(Path(tmp) / "mac"),
+                "--platform", "macos", "--theme", "dark", "--dry-run",
+            )
+            self.assertEqual(mac["previewPlan"]["platform"], "macos")
+            self.assertEqual(mac["previewPlan"]["theme"], "dark")
+            self.assertEqual(len(mac["previewPlan"]["snapshotIds"]), 5)
+
+            ios = _run_builder(
+                "preview", str(ANDROID_TEMPLATE), str(Path(tmp) / "ios"),
+                "--platform", "ios", "--theme", "light", "--dry-run",
+            )
+            self.assertEqual(ios["previewPlan"]["platform"], "ios")
+            self.assertEqual(ios["previewPlan"]["theme"], "light")
+            self.assertEqual(len(ios["previewPlan"]["snapshotIds"]), 5)
+
+    def test_existing_windows_validate_output_stays_backward_compatible(self):
+        report = _run_builder("validate", str(WIN_TEMPLATE), "--platform", "windows")
+        self.assertEqual(report["platforms"]["windows"]["status"], "validated-v1")
+        self.assertNotIn("appleProfiles", report)
+
+
+
+    def test_macos_menubar_template_svgs_are_strictly_monochrome(self):
+        spec = json.loads(APPLE_PROFILES.read_text(encoding="utf-8"))
+        states = spec["profiles"]["macos"]["visualAdaptations"]["menuBarIcon"]["states"]
+        menubar_dir = SKIN_SPEC / "apple-assets/menubar"
+        for state in states:
+            svg = menubar_dir / f"buttonpoint-menubar-{state}.svg"
+            self.assertTrue(svg.is_file(), f"Missing menubar template SVG: {svg}")
+            content = svg.read_text(encoding="utf-8")
+            self.assertIn('viewBox="0 0 18 18"', content)
+            # Ensure monochrome template compliance (only #000000 or none)
+            for token in ("#fff", "#FFF", "rgb(", "hsl("):
+                self.assertNotIn(token, content, f"Non-monochrome color token {token} in {svg.name}")
+
+    def test_bilingual_apple_guides_exist(self):
+        for guide in ("docs/guides/macos-setup.md", "docs/guides/ios-lan-control.md"):
+            path = REPO_ROOT / guide
+            self.assertTrue(path.is_file(), f"Missing guide: {guide}")
+            content = path.read_text(encoding="utf-8")
+            self.assertIn("apple-clients-ux-spec.md", content)
+
+
+
+    def test_apple_layout_tokens_align_with_profiles_and_assets(self):
+        tokens = json.loads((SKIN_SPEC / "apple-layout-tokens-v1.json").read_text(encoding="utf-8"))
+        profiles = json.loads(APPLE_PROFILES.read_text(encoding="utf-8"))["profiles"]
+
+        self.assertEqual(tokens["format"], "buttonpoint-apple-layout-tokens")
+        self.assertEqual(tokens["formatVersion"], 1)
+        self.assertEqual(
+            tokens["macos"]["window"]["trafficLightSafeLeadingPt"],
+            profiles["macos"]["visualAdaptations"]["windowChrome"]["trafficLightSafeLeadingPt"],
+        )
+        for state, rel_path in tokens["macos"]["menuBar"]["states"].items():
+            self.assertTrue((REPO_ROOT / rel_path).is_file(), f"Missing menubar asset for {state}: {rel_path}")
+        self.assertEqual(
+            tokens["ios"]["touchpad"]["minBottomClearanceFromPhysicalEdgePt"],
+            profiles["ios"]["visualAdaptations"]["safeArea"]["touchpadBottomClearanceFromPhysicalEdgePt"],
+        )
+        self.assertEqual(tokens["ios"]["dock"]["pages"], ["dpad", "touchpad", "keys", "devices"])
+        self.assertTrue(tokens["ios"]["globalHeader"]["stopButtonAlwaysVisible"])
+
+    def test_apple_snapshot_acceptance_and_verifier_cli(self):
+        import importlib.util
+        from PIL import Image, ImageDraw
+
+        spec = json.loads((SKIN_SPEC / "apple-snapshot-acceptance-v1.json").read_text(encoding="utf-8"))
+        profiles = json.loads(APPLE_PROFILES.read_text(encoding="utf-8"))["profiles"]
+        for platform in ("macos", "ios"):
+            expected_ids = [row["id"] for row in profiles[platform]["snapshotMatrix"]]
+            actual_ids = [row["id"] for row in spec["platforms"][platform]["cases"]]
+            self.assertEqual(actual_ids, expected_ids)
+
+        mod_spec = importlib.util.spec_from_file_location("verify_apple_snapshots", SKIN_SPEC / "verify_apple_snapshots.py")
+        verifier = importlib.util.module_from_spec(mod_spec)
+        mod_spec.loader.exec_module(verifier)
+
+        mac_items = verifier.expected_artifacts("macos", spec)
+        ios_items = verifier.expected_artifacts("ios", spec)
+        self.assertEqual(len(mac_items), 14)
+        self.assertGreaterEqual(len(ios_items), 30)
+
+        with TemporaryDirectory(prefix="bp-snap-verify-") as tmp:
+            out_dir = Path(tmp)
+            # 1) Empty dir must fail with all macOS snapshots reported missing
+            empty_report = verifier.verify_directory(out_dir, "macos", spec)
+            self.assertFalse(empty_report["passed"])
+            self.assertEqual(len(empty_report["missing"]), len(mac_items))
+
+            # 2) Valid non-blank PNGs with >= min viewport must pass
+            for item in mac_items:
+                w, h = item["minViewportPx"]
+                img = Image.new("RGB", (w, h), (245, 245, 247))
+                draw = ImageDraw.Draw(img)
+                draw.rectangle([10, 10, 120, 60], fill=(22, 119, 255))
+                draw.rectangle([140, 10, 260, 60], fill=(255, 59, 48))
+                draw.rectangle([280, 10, 400, 60], fill=(52, 199, 89))
+                img.save(out_dir / item["filename"], format="PNG")
+            ok_report = verifier.verify_directory(out_dir, "macos", spec)
+            self.assertTrue(ok_report["passed"], ok_report)
+            self.assertEqual(ok_report["verifiedCount"], len(mac_items))
+
+            # 3) Blank single-color PNG must be caught and fail
+            Image.new("RGB", (920, 620), (255, 255, 255)).save(out_dir / mac_items[0]["filename"], format="PNG")
+            blank_report = verifier.verify_directory(out_dir, "macos", spec)
+            self.assertFalse(blank_report["passed"])
+            self.assertTrue(any("blank/flat" in err for err in blank_report["failures"]))
+
+
+
+    def test_export_ios_swiftui_bundle_default_and_eva08_complete(self):
+        complete_dual = SKIN_SPEC / "fixtures/v1-complete-dual.zip"
+        self.assertTrue(complete_dual.is_file())
+
+        with TemporaryDirectory(prefix="bp-ios-export-") as tmp:
+            # 1) Official default Android template -> iOS SwiftUI bundle
+            default_out = Path(tmp) / "ios-default"
+            default_res = _run_builder(
+                "export-ios", str(ANDROID_TEMPLATE), str(default_out), "--skin-id", "default",
+            )
+            self.assertEqual(default_res["skinId"], "default")
+            default_manifest = json.loads((default_out / "ios-skin-bundle.json").read_text(encoding="utf-8"))
+            self.assertEqual(default_manifest["format"], "buttonpoint-ios-skin-bundle")
+            self.assertEqual(default_manifest["inheritsContract"], "android")
+            self.assertEqual(default_manifest["layoutTokens"]["dock"]["pages"], ["dpad", "touchpad", "keys", "devices"])
+            self.assertGreater(default_manifest["themes"]["light"]["fallbackCount"], 0)
+
+            # 2) Complete dual skin exported as EVA 08 iOS SwiftUI bundle
+            eva_out = Path(tmp) / "ios-eva08"
+            eva_res = _run_builder(
+                "export-ios", str(complete_dual), str(eva_out), "--skin-id", "eva08",
+            )
+            self.assertEqual(eva_res["skinId"], "eva08")
+            self.assertGreater(eva_res["exportedAssetFiles"], 0)
+            eva_manifest = json.loads((eva_out / "ios-skin-bundle.json").read_text(encoding="utf-8"))
+            for theme in ("light", "dark"):
+                self.assertEqual(len(eva_manifest["themes"][theme]["palette"]), 16)
+                self.assertGreater(eva_manifest["themes"][theme]["effectiveCount"], 0)
+                first_rel = next(iter(eva_manifest["themes"][theme]["effectiveAssets"].values()))
+                self.assertTrue((eva_out / first_rel).is_file(), f"Missing exported PNG: {first_rel}")
+
+    def test_ios_appicon_a11y_and_pairing_state_machine_spec(self):
+        spec = json.loads((SKIN_SPEC / "ios-appicon-and-a11y-spec-v1.json").read_text(encoding="utf-8"))
+        self.assertEqual(spec["format"], "buttonpoint-ios-appicon-and-a11y")
+        self.assertTrue((REPO_ROOT / spec["implSpec"]).is_file())
+        self.assertEqual(spec["appIcon"]["sizePx"], [1024, 1024])
+        self.assertFalse(spec["appIcon"]["allowAlpha"])
+        self.assertEqual({v["id"] for v in spec["appIcon"]["variants"]}, {"light", "dark", "tinted"})
+        self.assertIn("bp.header.stop", spec["voiceOver"]["requiredIdentifiers"])
+        for tier in spec["dynamicType"]["tiers"]:
+            self.assertGreaterEqual(tier["minTouchpadBottomClearancePt"], 110)
+        states = set(spec["pairingStateMachine"]["states"])
+        self.assertEqual(set(spec["pairingStateMachine"]["fallbackPaths"]), {"open-settings", "qr-scan", "manual-host-port"})
+        for tr in spec["pairingStateMachine"]["transitions"]:
+            self.assertIn(tr["from"], states)
+            self.assertIn(tr["to"], states)
+
+
+if __name__ == "__main__":
+    unittest.main()

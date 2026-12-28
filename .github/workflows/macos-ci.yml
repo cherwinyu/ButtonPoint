@@ -1,0 +1,64 @@
+name: macOS cloud checks
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-unit:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+      RC003_DISABLE_LIVE_INPUT: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Print Apple Silicon runner toolchain
+        run: |
+          sw_vers
+          uname -m
+          python3 --version
+          openssl version
+      - name: Verify public distribution manifest & helper generation gate
+        run: |
+          python3 tools/check_public_source.py
+          python3 apps/windows/rc003/build/check-helper-generation.py
+      - name: Run Phase 0 platform contract & protocol tests
+        working-directory: apps/windows/rc003
+        env:
+          PYTHONPATH: src
+        run: |
+          python3 -m unittest tests.test_platform_contracts tests.test_mobile_protocol_frames -v
+      - name: Run macOS skeleton & Phase 1 backend tests (incl. TLS 1.3 mTLS loopback)
+        env:
+          PYTHONPATH: apps/windows/rc003/src:apps/macos/src
+        run: |
+          python3 -m unittest discover -s apps/macos/tests -v
+          python3 apps/macos/runtime_check.py --json
+      - name: Validate macOS plist syntax with plutil
+        run: |
+          plutil -lint apps/macos/entitlements.plist
+          plutil -lint apps/macos/Info.plist.template
+      - name: Build ad-hoc signed ButtonPoint.app and .dmg (cloud verification)
+        run: |
+          python3 apps/macos/build/package_macos_adhoc.py --output-dir "${RUNNER_TEMP}/macos-dist"
+          ls -lh "${RUNNER_TEMP}/macos-dist"
+      - name: Upload ad-hoc macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: buttonpoint-macos-adhoc-dmg
+          path: ${{ runner.temp }}/macos-dist/*.dmg
+          retention-days: 7

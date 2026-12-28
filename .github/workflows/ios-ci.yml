@@ -1,0 +1,35 @@
+name: iOS cloud checks
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-swift-package:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile-controller/ios
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Print Xcode and Swift toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          xcodebuild -list
+      - name: Run Swift Package tests (no developer account required)
+        run: swift test --verbose
+      - name: Verify unsigned iOS Simulator build for protocol and SwiftUI app targets
+        run: |
+          xcodebuild build -scheme ButtonPointProtocol -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+          xcodebuild build -scheme ButtonPointApp -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO

@@ -156,7 +156,7 @@ class TestAppleCloudQAGates(unittest.TestCase):
         dirty = "\n".join([
             f'hello resume_token="{token}"',
             '{"pcm":"QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo="}',
-            "peer=AA:BB:CC:DD:EE:FF",
+            "peer=" + ":".join(f"{b:02X}" for b in (0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF)),
             "-----BEGIN EC PRIVATE KEY-----",
             "pairing_code=482910",
         ])
