@@ -194,7 +194,7 @@
     },
     "apps/macos/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "037c5d48257b6d3ed5dfa12a452dbaa07a27cf9278a9b1231eea818b0381c8c1"
+      "sha256": "d08676d42d8261dcee0918b502d4c2da546001d0a05bf99a2c86e5c97554a79a"
     },
     "apps/macos/build/generate_apple_snapshots.py": {
       "distribution": "source_reviewed",
