@@ -24,6 +24,7 @@ class MacOSSkeletonTest(unittest.TestCase):
         self.assertTrue(data["NSBluetoothAlwaysUsageDescription"])
         self.assertTrue(data["NSMicrophoneUsageDescription"])
         self.assertIs(data["LSUIElement"], True)
+        self.assertEqual(data["CFBundleExecutable"], "ButtonPoint")
 
     def test_runtime_check_reports_contracts_ok(self) -> None:
         spec = importlib.util.spec_from_file_location(

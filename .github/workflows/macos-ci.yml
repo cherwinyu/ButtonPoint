@@ -32,10 +32,14 @@ jobs:
           uname -m
           python3 --version
           openssl version
+      - name: Install Pillow for cloud snapshot verification
+        run: python3 -m pip install --quiet Pillow
       - name: Verify public distribution manifest & helper generation gate
         run: |
           python3 tools/check_public_source.py
           python3 apps/windows/rc003/build/check-helper-generation.py
+      - name: Run skin-spec Apple profile tests
+        run: python3 -m unittest discover -s skin-spec/tests -v
       - name: Run Phase 0 platform contract & protocol tests
         working-directory: apps/windows/rc003
         env:
@@ -48,6 +52,10 @@ jobs:
         run: |
           python3 -m unittest discover -s apps/macos/tests -v
           python3 apps/macos/runtime_check.py --json
+      - name: Generate and verify MAC-SNAP-01..05 cloud snapshots
+        run: |
+          python3 apps/macos/build/generate_apple_snapshots.py --platform macos --output-dir "${RUNNER_TEMP}/macos-snapshots"
+          python3 skin-spec/verify_apple_snapshots.py --check-dir "${RUNNER_TEMP}/macos-snapshots" --platform macos
       - name: Validate macOS plist syntax with plutil
         run: |
           plutil -lint apps/macos/entitlements.plist
@@ -61,4 +69,10 @@ jobs:
         with:
           name: buttonpoint-macos-adhoc-dmg
           path: ${{ runner.temp }}/macos-dist/*.dmg
+          retention-days: 7
+      - name: Upload macOS cloud snapshot artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: buttonpoint-macos-snapshots
+          path: ${{ runner.temp }}/macos-snapshots/*
           retention-days: 7
