@@ -4658,11 +4658,11 @@
     },
     "skin-spec/tests/test_apple_profiles.py": {
       "distribution": "source_reviewed",
-      "sha256": "a9db9d5a855baad47287cf3c4980ef85d4f3da676c54105c167a6d8f06e445c1"
+      "sha256": "7a687546fdd0f80d7ccf6309248a3f7e7e5749a29f846063a564b1a421bf80c6"
     },
     "skin-spec/verify_apple_snapshots.py": {
       "distribution": "source_reviewed",
-      "sha256": "0eb6cd3c75e1a4d9e9a50ecd28c36b2d6875c0dcf69d44fe697fdb753a48860c"
+      "sha256": "3ae95980836ce3ad9c0091425f607cb55f9239d42e013d820bfa252a7c95e033"
     },
     "tools/check_doc_links.py": {
       "distribution": "source_reviewed",
@@ -4687,6 +4687,42 @@
     "tools/wetype-field-lab.js": {
       "distribution": "source_reviewed",
       "sha256": "f63cb61ae925fc659f00c1569767a0f4995e09e3d149a8d237288fedd4b6b157"
+    },
+    "docs/development/ios-phase2-simulator-checklist.md": {
+      "distribution": "source_reviewed",
+      "sha256": "8508f4321c23fdc6f80e344697792143dcf16eaf380fc5b6d7844f85ecf9aa30"
+    },
+    "skin-spec/ios-phase2-simulator-acceptance-v1.json": {
+      "distribution": "source_reviewed",
+      "sha256": "4a3d702b10790ab07bc78d4f384f07dbf355c9f659b64dfe88688a31c4a9a62b"
+    },
+    "docs/guides/apple-phase3-device-troubleshooting.md": {
+      "distribution": "source_reviewed",
+      "sha256": "f2c46001d3db3b901ada33bd9b6ccc2e2f0996494a418de7aa99a781b42e0b88"
+    },
+    "skin-spec/apple-assets/ios-appicon/AppIcon-Dark-1024.png": {
+      "distribution": "basis_recorded",
+      "sha256": "d6f3d0eda2a2724d2e3e6caf79f24144efc8bf2898a1750bef8e30b249a3868f"
+    },
+    "skin-spec/apple-assets/ios-appicon/AppIcon-Light-1024.png": {
+      "distribution": "basis_recorded",
+      "sha256": "5d934745e2a3e64ed79e6f10ec809f04f089eaec219b63cb8c820a8b72b880a7"
+    },
+    "skin-spec/apple-assets/ios-appicon/AppIcon-Tinted-1024.png": {
+      "distribution": "basis_recorded",
+      "sha256": "7d25959b58926e5b1380966d73b0b4766013ed8d7d81535ddbeaa2ffe00e3a62"
+    },
+    "skin-spec/apple-assets/ios-appicon/Contents.json": {
+      "distribution": "source_reviewed",
+      "sha256": "6759a655d3b9dcc2f3b7614dee912cbf32ebc6c585bedae7d845fb246a2ca552"
+    },
+    "skin-spec/apple-assets/macos-dmg/dmg-background@2x.png": {
+      "distribution": "basis_recorded",
+      "sha256": "f77c1c0cff1d30840cf7283e2a6d10b4be03d71973f0b1971116d13facbce0b1"
+    },
+    "skin-spec/apple-assets/macos-dmg/dmg-layout-v1.json": {
+      "distribution": "source_reviewed",
+      "sha256": "7be4beeb749b45c929185ce18b14b2366a61c04d3dc12a2800cdc7501c6f34ff"
     }
   },
   "format": 1,
