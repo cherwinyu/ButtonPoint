@@ -4362,7 +4362,7 @@
     },
     "mobile-controller/ios/Sources/ButtonPointProtocol/SkinBundleLoader.swift": {
       "distribution": "source_reviewed",
-      "sha256": "2de4b9b6d983da8675d878e9470cd524934664470b4d5fa89f9121a13a6b168a"
+      "sha256": "2dcc3edf6eecfbffec92a55406f1caedeae730de0205c6b6cd25a3741732894c"
     },
     "mobile-controller/ios/Sources/ButtonPointProtocol/VoiceStreamerV2.swift": {
       "distribution": "source_reviewed",
@@ -4378,7 +4378,7 @@
     },
     "mobile-controller/ios/Tests/ButtonPointProtocolTests/SkinBundleLoaderTests.swift": {
       "distribution": "source_reviewed",
-      "sha256": "7faed1d6ef2c80a1d5c2845fb3245d8f72f220797dd3fdc20ff506702ba26084"
+      "sha256": "14f905c5e937d17afeb25cf5fddd410cf9d6f63171db98fe650ec7163855f5a5"
     },
     "mobile-controller/ios/Tests/ButtonPointProtocolTests/VoiceStreamerV2Tests.swift": {
       "distribution": "source_reviewed",
@@ -4746,7 +4746,7 @@
     },
     "docs/development/apple-phase3-release-signoff.md": {
       "distribution": "source_reviewed",
-      "sha256": "6ccc8aa9302237a84d32177a20acfc28313cb05ede8a31a1a4abf46057065d09"
+      "sha256": "fbaac3c78be9a1ad13013927b71157f7b171e5e5ffd9d92fa1d6c97cfee7012e"
     }
   },
   "format": 1,

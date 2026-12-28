@@ -33,13 +33,13 @@
 
 - **中文**：新增 ButtonPoint macOS 桌面端（菜单栏常驻、渐进式权限引导、RC003 蓝牙与 BlackHole 语音路由）与 iOS 客户端（LAN TLS 1.3 + Bonjour 自动发现、扫码/手动降级、4 页单手操控、急停保护与 `.clickpilotskin` / EVA 08 双主题皮肤兼容）。
 - **English**: Introducing ButtonPoint for macOS (menu bar status host, progressive permission onboarding, RC003 BLE & BlackHole voice routing) and iOS (LAN TLS 1.3 + Bonjour discovery with QR/manual fallback, 4-page one-handed controls, always-reachable Emergency Stop, and `.clickpilotskin` / EVA 08 light & dark skin support).
-## 5. 集成枝 `e831ec4` 三方一致性核对结论（设计 × 程序 × QA）
+## 5. 集成枝 `2ed4a25` 三方一致性核对结论（设计 × 程序 × QA）
 
-> 核对基线：`feat/apple-clients` @ `e831ec4` 与 QA 分支 `feat/apple-clients-p2-qa` @ `9146007`。
+> 核对基线：`feat/apple-clients` @ `2ed4a25`（已合入 `e831ec4` + `SkinBundleLoader.swift` 嵌套 `themes` 修复）与 QA 分支 `feat/apple-clients-p2-qa`。
 
 | 核对维度 | 涉及文件 | 核对结果 | 后续动作 |
 | --- | --- | --- | --- |
 | 快照校验器 ↔ 生成器 ↔ CI 硬门禁 | `skin-spec/verify_apple_snapshots.py`、`apps/macos/build/generate_apple_snapshots.py`、`.github/workflows/{ios,macos}-ci.yml` | **一致且端到端全绿**：`MAC-SNAP-01..05` 14/14、`IOS-SNAP-01..05` 34/34、`IOS-P2-01..14` 26/26 全过；`verify_apple_snapshots.py` 已输出 `platform="ios"` 与 `screen="<page>:<state>"`，生成器侧也已补齐缺省兜底，双方零冲突。 | 无阻塞；注：生成器 `--platform all` 仅覆盖 `macos+ios` 48 组（不含 `ios-phase2`），但 CI 均分平台调用，不影响门禁。 |
-| QA 跨端门禁一致性 | `feat/apple-clients-p2-qa`：`test_apple_phase2_ios_cross_qa.py` vs `e831ec4` | **基本一致**：配对 13 状态 / 17 迁移、QR 6 字段与 `tls-sha256:` 防泄露、`streaming_v2` 640B 分帧账本、3 张 `1024×1024` 无 Alpha AppIcon、14 个 VoiceOver ID 与 Touchpad `≥110pt` 安全区均与设计规范完全对齐；QA 分支只需合入 `e831ec4` 即可消除旧基线 `KeyError: 'platform'`。 | 待 QA 合入 `e831ec4` 并五项全绿。 |
+| QA 跨端门禁一致性 | `feat/apple-clients-p2-qa`：`test_apple_phase2_ios_cross_qa.py` vs `2ed4a25` | **基本一致**：配对 13 状态 / 17 迁移、QR 6 字段与 `tls-sha256:` 防泄露、`streaming_v2` 640B 分帧账本、3 张 `1024×1024` 无 Alpha AppIcon、14 个 VoiceOver ID 与 Touchpad `≥110pt` 安全区均与设计规范完全对齐；QA 分支同步 `2ed4a25` 即可在消除旧基线 `KeyError: 'platform'` 的同时回归 `SkinBundleLoader.swift` 修复。 | 待 QA 合入 `2ed4a25` 并五项全绿。 |
 | Phase 3 资产打包接入 | `mobile-controller/ios/.../AppIcon.appiconset/`、`apps/macos/build/package_macos_adhoc.py` | **已接入并有单测守门**：iOS AppIcon 三变体与 `skin-spec/apple-assets/ios-appicon/` 逐字节一致且已声明 `resources: [.process("Resources")]`；macOS DMG 已打入背景图、`dmg-layout-v1.json` 与 `/Applications` 软链接并读取 `volumeName`。 | 后续若在有 Finder GUI 的发布机打包，可按 `dmg-layout-v1.json` 生成 `.DS_Store` 使窗口坐标自动生效。 |
-| 皮肤导出 JSON 跨端契约缺口 | `skin-spec/skin-builder.py`（`export-ios`）vs `mobile-controller/ios/Sources/ButtonPointProtocol/SkinBundleLoader.swift` | **确认存在结构不一致**：`export-ios` 输出嵌套结构 `themes.{light,dark}.{palette, effectiveAssets, fallbackCount}` + `layoutTokens`，而 `SkinBundleLoader.swift` 当前按顶层扁平字段 `lightPalette` / `darkPalette` / `fallbackCount` 解码，加载真实导出包会触发 `DecodingError.keyNotFound`。 | 建议程序侧下一提交将 `IOSSkinBundle` 解码对齐 `themes.{light,dark}` 嵌套结构，并补 1 条真实 `export-ios` JSON 的 Swift 测试。 |
+| 皮肤导出 JSON 跨端契约缺口 | `skin-spec/skin-builder.py`（`export-ios`）vs `mobile-controller/ios/Sources/ButtonPointProtocol/SkinBundleLoader.swift` | **已由 `2ed4a25` 修复并对齐**：`SkinBundleLoader.swift` 已新增 `IOSSkinTheme` / `IOSSkinThemes` 原生解码 `export-ios` 真实输出的 `themes.{light,dark}.{palette, fallbackCount, ...}` 嵌套结构（保留旧扁平字段兼容），且 `SkinBundleLoaderTests.swift` 已补齐 `testLoadRealSkinBuilderExportIOSNestedThemesJSON`。 | 已关闭；待 QA 在 `2ed4a25` 基线上完成跨端回归。 |
