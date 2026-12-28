@@ -3686,7 +3686,7 @@
     },
     "docs/development/apple-phase3-release-signoff.md": {
       "distribution": "source_reviewed",
-      "sha256": "ddd1fb2ed32ab90d0c1365166ed48b88480d3f59f9b49601cf813ab9031851fa"
+      "sha256": "b0f273cff514c7a07af9c485fbc5e0eef779befeef007f4c1f16a07e047565b2"
     },
     "docs/development/architecture.md": {
       "distribution": "source_reviewed",
