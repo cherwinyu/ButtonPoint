@@ -1294,7 +1294,13 @@ class Phase1MacOSCloudQATest(unittest.TestCase):
                     self.assertTrue(bool(launcher.stat().st_mode & stat.S_IXUSR))
 
                 self.assertTrue((app_path / "Contents" / "Resources" / "python" / "buttonpoint_macos" / "__init__.py").is_file())
-                self.assertTrue((app_path / "Contents" / "Resources" / "python" / "platform_contracts.py").is_file())
+                self.assertTrue((app_path / "Contents" / "Resources" / "python" / "buttonpoint_macos" / "macos_app.py").is_file())
+                self.assertTrue((app_path / "Contents" / "Resources" / "python" / "motedeck" / "platform_contracts.py").is_file())
+                self.assertTrue((app_path / "Contents" / "Resources" / "python" / "motedeck" / "qt_settings_app.py").is_file())
+                self.assertTrue((app_path / "Contents" / "Resources" / "python" / "motedeck" / "qml" / "main.qml").is_file())
+                launcher_text = launcher.read_text(encoding="utf-8")
+                self.assertIn("buttonpoint_macos.macos_app", launcher_text)
+                self.assertNotIn("runtime_check.py", launcher_text)
         else:
             # Isolated pre-merge QA branch contract check: verify Info.plist & entitlements invariants
             sample_info = plistlib.dumps({"CFBundleExecutable": "ButtonPoint", "CFBundleShortVersionString": "0.8.122"})
