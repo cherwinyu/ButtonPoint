@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "5de3ffeca50ed08a97604e3f66e222a41418baf615966837812cce984b15dce4"
+      "sha256": "574370e587bee68559e9942731bfb1c8248b7a167a1b16e92db661af154bc197"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -1878,7 +1878,7 @@
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/recovery.py": {
       "distribution": "source_reviewed",
-      "sha256": "e6775a9c7d4464e4aedc68c95b156c081285c2ce1bbbb06865b6ca139559c786"
+      "sha256": "1467346669bcfae4ab7f768bb2338347264949a5134127b02bada6a79effe901"
     },
     "apps/windows/rc003/src/motedeck/wetype_voice_hotkey_windows.py": {
       "distribution": "source_reviewed",
@@ -3534,7 +3534,7 @@
     },
     "apps/windows/rc003/tests/wetype_continuation/test_recovery.py": {
       "distribution": "source_reviewed",
-      "sha256": "72c7f001003538a5a38d1a72489303a4656d898ee061943c95b8e2896f0dc9e9"
+      "sha256": "109ced8bbab0ce4fb3042ec25b86338fdfeaace1729c48f78a94a7546fcb9702"
     },
     "apps/windows/rc003/tests/windows/__init__.py": {
       "distribution": "source_reviewed",
