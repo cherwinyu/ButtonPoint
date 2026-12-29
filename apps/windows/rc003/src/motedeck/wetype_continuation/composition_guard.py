@@ -10,6 +10,7 @@ import time
 
 from ..voice_edit_diagnostics_worker import AsyncEditableProbe
 from ..voice_host_diagnostics_windows import EditableLengthProbe, _make_text_change_handler
+from .focus_recovery import clicked_edit
 
 _SAMPLE_INTERVAL = .065
 _MAX_AGE = .35
@@ -128,6 +129,8 @@ class CompositionSession:
     def __init__(self, sequence, target):
         self.sequence = sequence
         self.target = target
+        self.click_point = None
+        self.clicked_identity = None
         self.identity = None
         self.editor_changed = False
         self.native_down_at = self.released_at = None
@@ -148,6 +151,11 @@ class CompositionSession:
             self.identity = identity
         same = identity is not None and identity == self.identity
         changed = identity is not None and self.identity is not None and not same
+        if self.clicked_identity is not None:
+            # Password fields and failed queries can have no identity at all.
+            # Never let a subsequent good sample revive a click authorization.
+            changed |= (identity != self.clicked_identity or state not in ("active", "inactive", "unsupported")
+                        or finished - started > _MAX_AGE)
         self.editor_changed |= changed  # A later return must not erase an observed editor switch.
         if same and finished - started <= _MAX_AGE:
             if state == "active":
@@ -167,6 +175,12 @@ class CompositionSession:
 
     def submitted(self, timestamp):
         self.submitted_at = timestamp
+
+    def click_current(self):
+        sample = self.latest
+        return (self.clicked_identity is not None and self.clicked_identity == self.identity
+                and not self.editor_changed and sample.same_editor
+                and time.monotonic() - sample.started <= _MAX_AGE)
 
     def retained_evidence(self, sampled_at, now=None):
         """Why an active range no longer belongs to live input, or None.
@@ -284,6 +298,10 @@ class _CompositionProbe(EditableLengthProbe):
         super().close()
 
     def _observe(self, session, element, identity):
+        if session.click_point is not None:
+            if clicked_edit(self.client, element, self.types.IUIAutomationValuePattern, session.click_point):
+                session.clicked_identity = identity
+            session.click_point = None
         self._subscribe(session, element, identity)
         now = time.monotonic()
         if now - self.length_at >= _LENGTH_INTERVAL:

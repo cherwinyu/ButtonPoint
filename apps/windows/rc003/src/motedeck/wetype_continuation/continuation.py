@@ -14,7 +14,7 @@ import wave
 
 from .. import atvv_protocol, audio_output, config, voice_continuation_settings, wetype_voice_hotkey_windows
 from ..voice_recovery_files import expire_recordings, reserve
-from . import commit_witness, editor_receipt, focus_diagnostics
+from . import commit_witness, editor_receipt, focus_diagnostics, focus_recovery
 from .composition_guard import CompositionMonitor, CompositionSession
 from .focus_recovery import FocusRecovery
 from .recovery import MIN_RELEASE_GAP, modifiers_free, recover
@@ -24,6 +24,7 @@ WAIT_NOTICE_MS = 18000
 CACHE_NOTICE_DELAY = .4
 COMPOSITION_GUARD_SECONDS = 4.
 FOCUS_GRACE_SECONDS = .25
+CLICK_NOTICE = "语音正在缓存 · 请保持按住语音键，点击当前窗口的输入框"
 CACHE_NOTICE = "语音正在缓存，可以继续说"
 NO_AUDIO_NOTICE = "仍未收到录音 · 请松开并检查遥控器连接"
 WAKE_WAIT_REASONS = {
@@ -96,6 +97,7 @@ class Draft:
         self.config_snapshot = config_snapshot
         self.sequence = sequence
         self.target = target
+        self.focus_origin = None
         self.armed_at = time.monotonic()
         self.composition = CompositionSession(sequence, target)
         self.previous_composition = None
@@ -195,7 +197,8 @@ class Continuation:
         self.keys_free = keys_free
         self.editing_keys_up = editing_keys_up
         self.focus_target = focus_target
-        self.focus_sample = commit_witness.focus_sample if focus_target is commit_witness.target else focus_target
+        self.press_sample = commit_witness.focus_sample if focus_target is commit_witness.target else focus_target
+        self.focus_sample = self.press_sample
         self.focus_recovery = FocusRecovery()
         self.composition_monitor = (CompositionMonitor(focus_target, query=composition_query)
                                     if composition_query is not None or
@@ -451,7 +454,8 @@ class Continuation:
     def _clear_waiting_notice(self, draft):
         if self.last_notice is not None and (
                 self.last_notice[0] < draft.sequence
-                or self.last_notice in ((draft.sequence, CACHE_NOTICE), (draft.sequence, NO_AUDIO_NOTICE))):
+                or self.last_notice in ((draft.sequence, CACHE_NOTICE), (draft.sequence, NO_AUDIO_NOTICE),
+                                        (draft.sequence, CLICK_NOTICE))):
             self.host._voice_mode_toast.hide()
             self.last_notice = None
             self._event(draft.sequence, "notice_cleared_on_open")
@@ -575,9 +579,15 @@ class Continuation:
             or (not committed and self.witness is not None and self.witness.same_target_fast())))
         claim = self._reserve_recovery()
         issue = "hold_changed" if continuing and tokens != self.watch_tokens else self._hold_issue(tokens)
+        # Only a positive no-focus sample pins a window. A failed or unstable
+        # query cannot authorize a destination that appears later.
+        sample = self.press_sample()
+        target = sample if sample and sample[2] else None
         self.armed = Draft(slot, self.witness if continuing else None, claim, self.released_at, self.host._config,
-                           self.gesture_sequence, self.focus_target(), tokens, issue,
+                           self.gesture_sequence, target, tokens, issue,
                            getattr(self.host, "_voice_press_snapshot", None), self.preferences["recording_seconds"])
+        if sample and target is None:
+            self.armed.focus_origin = sample[:2]
         self.armed.continuing = continuing
         if self.composition_monitor:
             previous_session = self.watch_composition
@@ -847,9 +857,82 @@ class Continuation:
     def _focused(self, draft):
         return self._check_target(draft, self.focus_target())
 
+    def _await_initial_click(self, draft):
+        """Worker only. Keep caching until the user selects a verified editor."""
+        origin = draft.focus_origin
+        if not origin or not self.composition_monitor or draft.previous_composition is not None:
+            return False
+        deadline = draft.confirmed_at + min(8., self.commit_window - 1.)
+        lock = self.host._voice_shortcut.lock
+        with lock:
+            if not self._can_select_editor(draft):
+                return False
+            was_down = focus_recovery.primary_down()
+            self._notice(draft, CLICK_NOTICE, WAIT_NOTICE_MS)
+            self._event(draft.sequence, "focus_wait_click")
+        point = candidate = None
+        while time.monotonic() < deadline:
+            with lock:
+                if not self._can_select_editor(draft):
+                    return False
+                sample = self.focus_sample()
+                if not sample or sample[:2] != origin:
+                    return False
+                down = focus_recovery.primary_down()
+                if down and not was_down:
+                    if point is not None:
+                        return False
+                    point = focus_recovery.click_point(origin[0])
+                    if point is None:
+                        return False
+                was_down = down
+                if candidate is not None:
+                    session = draft.composition
+                    evidence = session.latest
+                    if sample != candidate or session.editor_changed or session.focus_changed_at:
+                        return False
+                    if evidence.finished:
+                        if not session.click_current() or not self._binding_valid(draft):
+                            return False
+                        # A new explicit selection can clear an obsolete receipt,
+                        # never a live hold, flush or pending composition.
+                        if draft.continuing and (draft.released_at is None
+                                or time.monotonic() - draft.released_at < MIN_RELEASE_GAP
+                                or draft.previous is not self.witness
+                                or self.host._ime_voice_flush_owner is not None
+                                or (draft.previous and draft.previous.writing())
+                                or (self.watch_composition and self.watch_composition.decision())):
+                            return False
+                        draft.target = candidate
+                        draft.focus_notice = None
+                        self.focus_recovery.reset()
+                        self._event(draft.sequence, "focus_click_verified")
+                        return True
+                elif point is not None and not down:
+                    # Don't reuse a click on empty space for a later focus change.
+                    end = focus_recovery.click_point(origin[0])
+                    if (not sample[2] or not end or abs(end[0] - point[0]) > 5
+                            or abs(end[1] - point[1]) > 5):
+                        return False
+                    candidate = sample
+                    # Let the existing asynchronous UIA worker verify the click.
+                    # Pin that same editor identity for the rest of playback.
+                    draft.composition = CompositionSession(draft.sequence, candidate)
+                    draft.composition.click_point = point
+                    self.composition_monitor.observe(draft.composition)
+                    deadline = min(deadline, time.monotonic() + 1.)
+            time.sleep(.01)
+        return False
+
+    def _can_select_editor(self, draft):
+        return (self._valid_locked(draft) and not self._input_ended(draft)
+                and draft.physical_up is None and (draft.press is None or draft.press.up_at is None)
+                and self.host._voice_shortcut.pending_tokens is None)
+
     def _check_target(self, draft, sample):
         previous = draft.previous
         if (draft.target is None or sample != draft.target or draft.composition.editor_changed
+                or (draft.focus_origin is not None and not draft.composition.click_current())
                 or (previous is not None and getattr(previous, "lost_reason", None) in ("native_focus", "target"))):
             draft.target_lost = True
         if draft.target_lost:
@@ -1138,7 +1221,7 @@ class Continuation:
                               or composition.decision(sampled_after=0.) == "previous_composition_focus_changed"):
                 draft.target_lost = True
                 return "previous_composition_focus_changed"
-            if ordinal or protected:
+            if ordinal or protected or draft.focus_origin is not None:
                 if self._input_ended(draft) or draft.physical_up is not None or (
                         draft.press is not None and draft.press.up_at is not None):
                     return "wake_released_before_hold"
@@ -1178,6 +1261,7 @@ class Continuation:
         def safe_to_switch():
             with h._voice_shortcut.lock:
                 return (self._owns(draft) and h._voice_shortcut.pending_tokens is None
+                        and not (draft.focus_origin and draft.composition.latest.state == "active")
                         and not wake_cancel(1)
                         and (composition is None or not composition.decision(allow_retained=True)))
 
@@ -1367,6 +1451,10 @@ class Continuation:
 
         status = "worker_failed"
         try:
+            if (not draft.route_changed and not draft.expired and not draft.hold_issue
+                    and draft.target is None and self._await_initial_click(draft)):
+                prev = draft.previous = None
+                legacy = draft.continuing = False
             if draft.route_changed:
                 status = "route_changed"
             elif draft.expired:
@@ -1374,8 +1462,6 @@ class Continuation:
             elif draft.hold_issue:
                 status = draft.hold_issue
             elif draft.target is None:
-                # No trusted editor at press time. Never route buffered
-                # audio to whichever window acquires focus later.
                 status = "focus_unavailable"
             elif legacy and prev is None:
                 status = "no_supported_commit_witness"

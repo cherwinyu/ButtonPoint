@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "cb44e0f4ae42f7448988ec0f9370f81cfc1a04e294378bbe31fab4a4906656a5"
+      "sha256": "52e30e6e43766a9bf38b509e51368eaac928d5d4cf4de2f2b778b9d6ce81bbdc"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -1854,11 +1854,11 @@
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/composition_guard.py": {
       "distribution": "source_reviewed",
-      "sha256": "952cdd3e098c8d5a7bcfa707c657dfafdd4c62c09110ceed1d8baee3ce036193"
+      "sha256": "1cd09294c78041f880f471f516e159a8754215a9158ab1965ed8cf3336810228"
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/continuation.py": {
       "distribution": "source_reviewed",
-      "sha256": "0938785669d4d76332ab1ab03c9ea0ae520409819a9a014ecd710ba10cf69962"
+      "sha256": "e65ec6563d8d041df4ee83c69ad07cd2945d808fa5d288a070069895738515a0"
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/cycle_windows.py": {
       "distribution": "source_reviewed",
@@ -1874,7 +1874,7 @@
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/focus_recovery.py": {
       "distribution": "source_reviewed",
-      "sha256": "14c9de191829faa0aa75e14c58431be6730fa61e8a4343cabd4e978d262407c4"
+      "sha256": "b2a3861d3cc32c07119a0a882c55c9c366859704de9ffd37c5ae09f38a8b25c1"
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/recovery.py": {
       "distribution": "source_reviewed",
@@ -3519,6 +3519,10 @@
     "apps/windows/rc003/tests/wetype_continuation/test_focus_recovery.py": {
       "distribution": "source_reviewed",
       "sha256": "55bd968a8cef6a6cdbe031dfb2c71dbfb674ac3082cbaf0972145c7d0c6fbd62"
+    },
+    "apps/windows/rc003/tests/wetype_continuation/test_initial_focus.py": {
+      "distribution": "source_reviewed",
+      "sha256": "e42c87c1f6447ccf8e9911b76367b9519c97eb470f85d6c3087f1c409c2822e6"
     },
     "apps/windows/rc003/tests/wetype_continuation/test_local_startup.py": {
       "distribution": "source_reviewed",
