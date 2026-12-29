@@ -44,3 +44,19 @@
 | QA 跨端门禁一致性 | `feat/apple-clients-p2-qa`：`test_apple_phase2_ios_cross_qa.py` vs `bb44f6a` | **基本一致**：配对 13 状态 / 17 迁移、QR 6 字段与 `tls-sha256:` 防泄露、`streaming_v2` 640B 分帧账本、3 张 `1024×1024` 无 Alpha AppIcon、14 个 VoiceOver ID 与 Touchpad `≥110pt` 安全区均与设计规范完全对齐；QA 分支 `08e0e34`、`9572544`、`31d2062`、`effa907`、`f30c1a5` 均已 5/5 全绿并快进合入 `feat/apple-clients`（`9bcf109` 集成枝五项全绿，QA `f30c1a5` 已合入）。 | 已随 `9bcf109` 五项全绿，QA `f30c1a5` 已合入。 |
 | Phase 3 资产打包接入 | `AppIcon.appiconset/`、`package_macos_adhoc.py`（含 `menubar/` 4 态 SVG）、双端 `Info.plist.template` | **已接入并有单测守门**：iOS AppIcon 三变体与 `skin-spec/apple-assets/ios-appicon/` 逐字节一致且已声明 `resources: [.process("Resources")]`；macOS 打包已纳入菜单栏 4 态单色 SVG、DMG 背景图、`dmg-layout-v1.json` 与 `/Applications` 软链接；双端 `Info.plist.template` 权限文案已接入 `plutil` / 单测门禁。 | 后续若在有 Finder GUI 的发布机打包，可按 `dmg-layout-v1.json` 生成 `.DS_Store` 使窗口坐标自动生效。 |
 | 皮肤导出 JSON 跨端契约缺口 | `skin-spec/skin-builder.py`（`export-ios`）vs `mobile-controller/ios/Sources/ButtonPointProtocol/SkinBundleLoader.swift` | **已由 `2ed4a25` 修复并对齐**：`SkinBundleLoader.swift` 已新增 `IOSSkinTheme` / `IOSSkinThemes` 原生解码 `export-ios` 真实输出的 `themes.{light,dark}.{palette, fallbackCount, ...}` 嵌套结构（保留旧扁平字段兼容），且 `SkinBundleLoaderTests.swift` 已补齐 `testLoadRealSkinBuilderExportIOSNestedThemesJSON`。 | 已关闭并随 `08e0e34` → `9bcf109` → `f30c1a5` 全绿合入。 |
+
+## 6. 独立打包 macOS DMG 与真实主窗口云端视觉签收结论（`27d33f8`）
+
+> 复核基线：`feat/apple-clients` @ [`27d33f8`](https://github.com/cherwinyu/ButtonPoint/commit/27d33f80145bbc55d0a76863dcbd96b2529350b2)（macOS CI [`52419679496`](https://github.com/cherwinyu/ButtonPoint/actions/runs/52419679496) attempt 2，09:15 UTC+8 成功）。
+> 核验产物：`ButtonPoint-0.8.122-macos-adhoc.dmg`（SHA-256 `e4eaab4cb87fe51daa9c92d707e07b5aac1a4c98b82c20d7f67f3c1365941305`）、`macos-real-main-window.png`（`1160×680` px）、`smoke-report.json` 与 `launch.log`。
+> **设计复核结论：5 项问题全部关闭，通过云端视觉签收。**
+
+| 编号与级别 | 审阅项 | `27d33f8` 复核结论 |
+| --- | --- | --- |
+| P1-1 | 真实主窗口截图 | **已关闭**：`buttonpoint-macos-real-window-screenshot` 已归档仓外启动的真实 Qt/QML 主窗口 PNG（`1160×680`），完整渲染左侧深色导航栏、设备主卡与 3 张状态卡，无布局错位或截断。 |
+| P1-2 | macOS 原生字体与 Segoe UI 警告 | **已关闭**：`launch.log` 已零 `missing font family "Segoe UI"` 警告；截图中英文与数字均为 macOS 原生无衬线渲染，字重层次清晰。 |
+| P1-3 | 标题栏与单菜单栏 | **已关闭**：右上角 Windows 最小化/最大化/关闭按钮已隐藏，顶部 `ButtonPoint` 字标左侧已为交通灯预留 `78pt` 安全区；`main.qml` 在 `osx` 下已禁用 `Platform.SystemTrayIcon`，由 `MacOSMenubarShell` 独占菜单栏。 |
+| P2-1 | `.icns` 应用图标 | **已关闭**：`Info.plist.template` 已声明 `CFBundleIconFile=ButtonPoint`，构建产物已包含多分辨率 `Contents/Resources/ButtonPoint.icns` 并经 CI 断言存在。 |
+| P2-2 | 菜单栏文案与快捷键 | **已关闭**：6 项菜单文案齐全且已统一为全角括号「`立即急停（Emergency Stop）`」，代码已为急停（`⌘⇧.`）与退出（`⌘Q`）绑定 `QKeySequence`。 |
+
+- **非阻塞后续体验观察**（不阻断当前签收，留待后续迭代或真机阶段）：① 顶部浅米白标题栏 `ButtonPoint` 字标左侧小品牌 mark 对比度较淡；② 「设备」页第三张状态卡当前复用共享 QML 文案「Mousemaster 指针控制」，后续可按 macOS 本地化微调；③ 顶部深色设备卡左侧遥控器实物图在无头截图下显影偏暗。
