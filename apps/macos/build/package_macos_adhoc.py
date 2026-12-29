@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Build an ad-hoc signed ButtonPoint.app and .dmg in cloud CI (no Apple Developer account).
+"""Build a standalone, ad-hoc signed ButtonPoint.app and .dmg in cloud CI.
+
+On macOS (``sys.platform == "darwin"`` and without ``--bundle-only``), invokes
+PyInstaller with ``ButtonPointMacOS.spec`` to bundle the Python runtime,
+PySide6-Essentials (Qt 6 / QML / QtQuickControls2 / QtSvg / QtWidgets), the
+shared ``motedeck`` core + QML/resources, and ``buttonpoint_macos`` into a
+self-contained ``ButtonPoint.app`` that launches the real ButtonPoint UI and
+menubar shell without external Python or ``PYTHONPATH`` dependencies.
+
+With ``--bundle-only`` (used by fast cross-platform structure unit tests),
+builds the complete unfrozen ``.app`` bundle layout with the full ``motedeck``
+and ``buttonpoint_macos`` packages, QML tree, and menubar assets.
 
 When ``APPLE_SIGNING_IDENTITY`` is set (Phase 3), uses that Developer ID
 certificate instead of ad-hoc ``-`` signing. Optional notarization runs only
 when ``APPLE_NOTARY_PROFILE`` is also configured.
-
-DMG staging incorporates ``skin-spec/apple-assets/macos-dmg/dmg-layout-v1.json``
-and ``dmg-background@2x.png`` along with the ``/Applications`` drop symlink.
 """
 
 from __future__ import annotations
@@ -25,10 +33,12 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MACOS_DIR = REPO_ROOT / "apps/macos"
+MACOS_SPEC = MACOS_DIR / "build/ButtonPointMacOS.spec"
+RC003_SRC = REPO_ROOT / "apps/windows/rc003/src"
 DMG_ASSETS_DIR = REPO_ROOT / "skin-spec/apple-assets/macos-dmg"
 MENUBAR_ASSETS_DIR = REPO_ROOT / "skin-spec/apple-assets/menubar"
 MENUBAR_STATES = ("idle", "active", "attention", "stopped")
-VERSION_FILE = REPO_ROOT / "apps/windows/rc003/src/motedeck/VERSION"
+VERSION_FILE = RC003_SRC / "motedeck/VERSION"
 
 
 def read_version() -> str:
@@ -51,7 +61,25 @@ def render_info_plist(version: str) -> bytes:
     return rendered
 
 
+def _populate_bundle_metadata_and_menubar(app_path: Path, version: str) -> None:
+    contents = app_path / "Contents"
+    resources = contents / "Resources"
+    resources.mkdir(parents=True, exist_ok=True)
+
+    (contents / "Info.plist").write_bytes(render_info_plist(version))
+    shutil.copy2(MACOS_DIR / "entitlements.plist", resources / "entitlements.plist")
+
+    menubar_out = resources / "menubar"
+    menubar_out.mkdir(parents=True, exist_ok=True)
+    for state in MENUBAR_STATES:
+        svg_src = MENUBAR_ASSETS_DIR / f"buttonpoint-menubar-{state}.svg"
+        if not svg_src.is_file():
+            raise FileNotFoundError(f"Missing menubar icon asset: {svg_src}")
+        shutil.copy2(svg_src, menubar_out / svg_src.name)
+
+
 def build_app_bundle(output_dir: Path) -> Path:
+    """Build an unfrozen ButtonPoint.app bundle with full motedeck + macOS packages."""
     version = read_version()
     app_path = output_dir / "ButtonPoint.app"
     if app_path.exists():
@@ -64,33 +92,75 @@ def build_app_bundle(output_dir: Path) -> Path:
     for d in (macos_bin, resources, python_pkg):
         d.mkdir(parents=True, exist_ok=True)
 
-    (contents / "Info.plist").write_bytes(render_info_plist(version))
-    shutil.copy2(MACOS_DIR / "entitlements.plist", resources / "entitlements.plist")
+    _populate_bundle_metadata_and_menubar(app_path, version)
+
+    ignore = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
     shutil.copytree(
         MACOS_DIR / "src/buttonpoint_macos",
         python_pkg / "buttonpoint_macos",
+        ignore=ignore,
     )
-    shutil.copy2(
-        REPO_ROOT / "apps/windows/rc003/src/motedeck/platform_contracts.py",
-        python_pkg / "platform_contracts.py",
+    shutil.copytree(
+        RC003_SRC / "motedeck",
+        python_pkg / "motedeck",
+        ignore=ignore,
     )
-    shutil.copy2(MACOS_DIR / "runtime_check.py", resources / "runtime_check.py")
-    menubar_out = resources / "menubar"
-    menubar_out.mkdir(parents=True, exist_ok=True)
-    for state in MENUBAR_STATES:
-        svg_src = MENUBAR_ASSETS_DIR / f"buttonpoint-menubar-{state}.svg"
-        if not svg_src.is_file():
-            raise FileNotFoundError(f"Missing menubar icon asset: {svg_src}")
-        shutil.copy2(svg_src, menubar_out / svg_src.name)
+    shutil.copytree(
+        REPO_ROOT / "device-profiles",
+        resources / "device-profiles",
+        ignore=ignore,
+    )
+    remote_photo = REPO_ROOT / "Resources/RC003-remote-photo.png"
+    if remote_photo.is_file():
+        (resources / "Resources").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(remote_photo, resources / "Resources" / remote_photo.name)
 
     launcher = macos_bin / "ButtonPoint"
     launcher.write_text(
         "#!/bin/sh\n"
         'DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"\n'
-        'exec /usr/bin/env python3 "$DIR/runtime_check.py" "$@"\n',
+        'export PYTHONPATH="$DIR/python"\n'
+        'exec /usr/bin/env python3 -m buttonpoint_macos.macos_app "$@"\n',
         encoding="utf-8",
     )
     launcher.chmod(launcher.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return app_path
+
+
+def build_frozen_app_bundle(output_dir: Path) -> Path:
+    """Build a self-contained ButtonPoint.app via PyInstaller (bundles Python + PySide6/Qt)."""
+    version = read_version()
+    app_path = output_dir / "ButtonPoint.app"
+    if app_path.exists():
+        shutil.rmtree(app_path)
+    standalone_dir = output_dir / "ButtonPoint"
+    if standalone_dir.exists():
+        shutil.rmtree(standalone_dir)
+
+    with tempfile.TemporaryDirectory(prefix="buttonpoint-pyinstaller-") as work_tmp:
+        cmd = [
+            sys.executable,
+            "-m",
+            "PyInstaller",
+            "--noconfirm",
+            "--clean",
+            "--distpath",
+            str(output_dir),
+            "--workpath",
+            str(Path(work_tmp) / "build"),
+            str(MACOS_SPEC),
+        ]
+        subprocess.run(cmd, cwd=str(REPO_ROOT), check=True)
+
+    if not app_path.is_dir():
+        raise RuntimeError(f"PyInstaller did not produce expected bundle: {app_path}")
+    if standalone_dir.exists():
+        shutil.rmtree(standalone_dir)
+
+    _populate_bundle_metadata_and_menubar(app_path, version)
+    executable = app_path / "Contents/MacOS/ButtonPoint"
+    if not executable.is_file():
+        raise RuntimeError(f"Missing frozen macOS executable: {executable}")
     return app_path
 
 
@@ -163,18 +233,24 @@ def create_and_verify_dmg(app_path: Path, output_dir: Path) -> Path:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build ad-hoc signed macOS .app and .dmg")
     parser.add_argument("--output-dir", required=True, type=Path)
-    parser.add_argument("--bundle-only", action="store_true", help="Skip macOS codesign/hdiutil")
+    parser.add_argument(
+        "--bundle-only",
+        action="store_true",
+        help="Build unfrozen .app layout only and skip PyInstaller/codesign/hdiutil",
+    )
     args = parser.parse_args(argv)
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    app_path = build_app_bundle(args.output_dir)
-    print(f"Built app bundle: {app_path}")
-
     if not args.bundle_only and sys.platform == "darwin":
+        app_path = build_frozen_app_bundle(args.output_dir)
+        print(f"Built standalone frozen app bundle: {app_path}")
         sign_and_verify_macos(app_path)
         dmg_path = create_and_verify_dmg(app_path, args.output_dir)
         digest = hashlib.sha256(dmg_path.read_bytes()).hexdigest()
         print(f"Verified DMG: {dmg_path} (sha256={digest})")
+    else:
+        app_path = build_app_bundle(args.output_dir)
+        print(f"Built app bundle: {app_path}")
     return 0
 
 

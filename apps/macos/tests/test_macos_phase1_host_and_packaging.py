@@ -205,5 +205,74 @@ class MacOSAdhocPackagingTest(unittest.TestCase):
             self.assertTrue(ios_data.get(key), f"iOS Info.plist missing {key}")
 
 
+
+class MacOSAppBundleRuntimeTest(unittest.TestCase):
+    def test_bundle_includes_motedeck_package_qml_and_launches_real_app(self) -> None:
+        import os
+        import subprocess
+
+        spec = importlib.util.spec_from_file_location(
+            "package_macos_adhoc_runtime",
+            REPO_ROOT / "apps/macos/build/package_macos_adhoc.py",
+        )
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            app_path = mod.build_app_bundle(Path(tmp))
+            launcher = app_path / "Contents/MacOS/ButtonPoint"
+            launcher_text = launcher.read_text(encoding="utf-8")
+            self.assertNotIn("runtime_check.py", launcher_text)
+            self.assertIn("buttonpoint_macos.macos_app", launcher_text)
+            self.assertTrue((app_path / "Contents/Resources/python/motedeck/platform_contracts.py").is_file())
+            self.assertTrue((app_path / "Contents/Resources/python/motedeck/qt_settings_app.py").is_file())
+            self.assertTrue((app_path / "Contents/Resources/python/motedeck/qml/main.qml").is_file())
+            self.assertTrue((app_path / "Contents/Resources/python/buttonpoint_macos/macos_app.py").is_file())
+
+            # Launch from outside the repo with PYTHONPATH cleared to ensure no ModuleNotFoundError.
+            clean_env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")}
+            result = subprocess.run(
+                [str(launcher), "--version"],
+                cwd=tmp,
+                env=clean_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, f"stderr={result.stderr!r} stdout={result.stdout!r}")
+            self.assertIn("ButtonPoint", result.stdout)
+
+    def test_pyinstaller_spec_and_macos_app_helpers(self) -> None:
+        import ast
+        from buttonpoint_macos.macos_app import (
+            menubar_icon_path,
+            parse_args,
+            resolve_menubar_icon_dir,
+            status_label_for_state,
+        )
+
+        spec_path = REPO_ROOT / "apps/macos/build/ButtonPointMacOS.spec"
+        spec_src = spec_path.read_text(encoding="utf-8")
+        ast.parse(spec_src, filename=str(spec_path))
+        for token in ("motedeck_qml", "device-profiles", "menubar", "PySide6.QtWidgets", "BUNDLE"):
+            self.assertIn(token, spec_src)
+
+        args = parse_args(["--smoke-launch", "-psn_0_98765"])
+        self.assertTrue(args.smoke_launch)
+        self.assertFalse(args.background)
+
+        icon_dir = resolve_menubar_icon_dir()
+        self.assertIsNotNone(icon_dir)
+        for state in MenubarState:
+            icon_file = menubar_icon_path(state, icon_dir)
+            self.assertIsNotNone(icon_file)
+            assert icon_file is not None
+            self.assertTrue(icon_file.is_file())
+
+        self.assertIn("异常退出", status_label_for_state(MenubarState.ATTENTION, dirty_detected=True))
+        self.assertIn("权限", status_label_for_state(MenubarState.ATTENTION, ready_for_control=False))
+
+
 if __name__ == "__main__":
     unittest.main()

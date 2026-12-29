@@ -42,7 +42,7 @@
     },
     ".github/workflows/macos-ci.yml": {
       "distribution": "source_reviewed",
-      "sha256": "a4a6a11ea7f67fdcd68ea484c631f465b215d7039d16dc21d0bb1993387710a6"
+      "sha256": "caf5779c50466ed575f2c01b7142e257d2990a7b730404e4235ab69dad3194c7"
     },
     ".github/workflows/release-build.yml": {
       "distribution": "source_reviewed",
@@ -196,17 +196,25 @@
       "distribution": "source_reviewed",
       "sha256": "d08676d42d8261dcee0918b502d4c2da546001d0a05bf99a2c86e5c97554a79a"
     },
+    "apps/macos/build/ButtonPointMacOS.spec": {
+      "distribution": "source_reviewed",
+      "sha256": "6238f8d04a141d41d07845ac7579ab7fd98239f2b05aff128f801cb036ac2d8e"
+    },
     "apps/macos/build/generate_apple_snapshots.py": {
       "distribution": "source_reviewed",
       "sha256": "b58fa67c8921d1e14aa7840cdeeadd0e500b8d2937ef29ed5baf04aa1ba530b9"
     },
     "apps/macos/build/package_macos_adhoc.py": {
       "distribution": "source_reviewed",
-      "sha256": "1d4a311c0c97e928fb9a3e52699a7dc5986f58c9a7622a2d6df3451607ac3498"
+      "sha256": "bba5cd5a6fa1a7158b838ea3590625e2d32fcca91c3e848755577b47cddfc6f9"
     },
     "apps/macos/entitlements.plist": {
       "distribution": "source_reviewed",
       "sha256": "f3ded7ceea68168586200062e5493942b4242aa098f900f355c619aeff386e33"
+    },
+    "apps/macos/launcher.py": {
+      "distribution": "source_reviewed",
+      "sha256": "93b5855fde0bad58010398c041789e4bc2fe0426566e8d67f79bed2f2b9822c3"
     },
     "apps/macos/runtime_check.py": {
       "distribution": "source_reviewed",
@@ -214,7 +222,7 @@
     },
     "apps/macos/src/buttonpoint_macos/__init__.py": {
       "distribution": "source_reviewed",
-      "sha256": "49e08a09813abd470ce7e0d25c9000d7141dd0f6b684d04f6884021d283dc37b"
+      "sha256": "da44ee425a6eff3a4e881f141479811ec0a5a4891dff486a3d8a0bd0d8cfe32e"
     },
     "apps/macos/src/buttonpoint_macos/audio_route.py": {
       "distribution": "source_reviewed",
@@ -227,6 +235,10 @@
     "apps/macos/src/buttonpoint_macos/lan_tls_receiver.py": {
       "distribution": "source_reviewed",
       "sha256": "9f6d74ef46b95a6162cbf868c96cf452e1afeb90b20f02c3ee82abd5259f490d"
+    },
+    "apps/macos/src/buttonpoint_macos/macos_app.py": {
+      "distribution": "source_reviewed",
+      "sha256": "26d850e8e9348655ffc422f7715ae8f08574b24053d574100d3b65c293a87977"
     },
     "apps/macos/src/buttonpoint_macos/menubar_controller.py": {
       "distribution": "source_reviewed",
@@ -246,7 +258,7 @@
     },
     "apps/macos/tests/test_macos_phase1_host_and_packaging.py": {
       "distribution": "source_reviewed",
-      "sha256": "ffb4eabc1ae7cfffc119e797c3f36c650bda9d9579cc3c2e085942f816c09da8"
+      "sha256": "7bd416003eb357fd6c3067dcf7486fd764f61e7afeba25473724e3fa81277c40"
     },
     "apps/macos/tests/test_macos_skeleton.py": {
       "distribution": "source_reviewed",

@@ -32,8 +32,8 @@ jobs:
           uname -m
           python3 --version
           openssl version
-      - name: Install Pillow for cloud snapshot verification
-        run: python3 -m pip install --quiet Pillow
+      - name: Install macOS app runtime & packaging dependencies
+        run: python3 -m pip install --quiet Pillow "PySide6-Essentials==6.11.1" pyinstaller "numpy==2.4.3" "sounddevice==0.5.5"
       - name: Verify public distribution manifest & helper generation gate
         run: |
           python3 tools/check_public_source.py
@@ -64,6 +64,55 @@ jobs:
         run: |
           python3 apps/macos/build/package_macos_adhoc.py --output-dir "${RUNNER_TEMP}/macos-dist"
           ls -lh "${RUNNER_TEMP}/macos-dist"
+      - name: Verify packaged DMG app launches real ButtonPoint UI outside repo
+        run: |
+          set -euo pipefail
+          DMG_PATH="$(ls -1 "${RUNNER_TEMP}/macos-dist/"*.dmg | head -n 1)"
+          MOUNT_DIR="${RUNNER_TEMP}/dmg-mount"
+          LAUNCH_DIR="${RUNNER_TEMP}/dmg-launch-outside-repo"
+          rm -rf "${MOUNT_DIR}" "${LAUNCH_DIR}"
+          mkdir -p "${MOUNT_DIR}" "${LAUNCH_DIR}/config"
+          hdiutil attach "${DMG_PATH}" -nobrowse -readonly -mountpoint "${MOUNT_DIR}"
+          trap 'hdiutil detach "${MOUNT_DIR}" -force >/dev/null 2>&1 || true' EXIT
+          ditto "${MOUNT_DIR}/ButtonPoint.app" "${LAUNCH_DIR}/ButtonPoint.app"
+          hdiutil detach "${MOUNT_DIR}"
+          trap - EXIT
+
+          codesign --verify --deep --strict --verbose=2 "${LAUNCH_DIR}/ButtonPoint.app"
+
+          cd "${LAUNCH_DIR}"
+          env -u PYTHONPATH -u PYTHONHOME \
+            QT_QPA_PLATFORM=offscreen \
+            QT_QUICK_BACKEND=software \
+            RC003_DISABLE_LIVE_INPUT=1 \
+            LOCALAPPDATA="${LAUNCH_DIR}/config" \
+            "${LAUNCH_DIR}/ButtonPoint.app/Contents/MacOS/ButtonPoint" \
+              --smoke-launch \
+              --smoke-report "${LAUNCH_DIR}/smoke-report.json"
+
+          python3 - "${LAUNCH_DIR}/smoke-report.json" "${LAUNCH_DIR}/ButtonPoint.app/Contents/MacOS/ButtonPoint" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report_path = Path(sys.argv[1])
+          expected_exe = Path(sys.argv[2]).resolve()
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          print("Packaged DMG launch verification report:", json.dumps(report, ensure_ascii=False, indent=2))
+
+          assert report["frozen"] is True, f"Expected frozen standalone app, got {report}"
+          assert Path(report["executable"]).resolve() == expected_exe, f"Unexpected executable: {report['executable']}"
+          assert report["qml_loaded"] is True, f"Expected real QML window loaded, got {report}"
+          assert "ButtonPoint" in report.get("window_title", ""), f"Unexpected window_title: {report.get('window_title')!r}"
+          assert report["menubar_state"] in {"idle", "active", "attention", "stopped"}, f"Invalid menubar_state: {report}"
+          assert report["menubar_icon_exists"] is True, f"Missing bundled menubar icon: {report}"
+          actions = report.get("menubar_actions", [])
+          assert len(actions) >= 5, f"Expected menubar actions, got {actions}"
+          assert any("急停" in a for a in actions), f"Missing emergency stop action: {actions}"
+          assert any("主窗口" in a for a in actions), f"Missing open main window action: {actions}"
+          assert any("退出" in a for a in actions), f"Missing quit action: {actions}"
+          print("Verified standalone DMG ButtonPoint.app loaded real Qt/QML UI and menubar outside repo.")
+          PY
       - name: Upload ad-hoc macOS DMG artifact
         uses: actions/upload-artifact@v4
         with:

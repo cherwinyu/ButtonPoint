@@ -1,4 +1,4 @@
-"""ButtonPoint macOS native backend modules (Phase 1)."""
+"""ButtonPoint macOS native backend modules and desktop application shell."""
 
 from .audio_route import BlackHoleAudioRouteBackend
 from .input_backend import MacOSInputBackend, QuartzBridge
@@ -10,6 +10,14 @@ from .lan_tls_receiver import (
     compute_cert_pin,
     compute_sas_code,
     generate_self_signed_cert,
+)
+from .macos_app import (
+    MacOSMenubarShell,
+    build_install_control,
+    main as run_macos_app,
+    menubar_icon_path,
+    resolve_menubar_icon_dir,
+    status_label_for_state,
 )
 from .menubar_controller import (
     MacOSHostCoordinator,
@@ -32,13 +40,19 @@ __all__ = [
     "LanTlsReceiver",
     "MacOSHostCoordinator",
     "MacOSInputBackend",
+    "MacOSMenubarShell",
     "MacOSRC003Bridge",
     "MenubarState",
     "PermissionCardSnapshot",
     "QuartzBridge",
+    "build_install_control",
     "build_permission_card",
     "compute_cert_pin",
     "compute_sas_code",
     "generate_self_signed_cert",
     "hash_device_identity",
+    "menubar_icon_path",
+    "resolve_menubar_icon_dir",
+    "run_macos_app",
+    "status_label_for_state",
 ]
