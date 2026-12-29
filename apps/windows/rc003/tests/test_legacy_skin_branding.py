@@ -14,7 +14,7 @@ from pathlib import Path
 import time
 
 from PIL import Image
-from PySide6.QtCore import QObject, QUrl
+from PySide6.QtCore import QEvent, QObject, QUrl
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
@@ -101,6 +101,11 @@ for dark in (False, True):
     colors = {shot.pixelColor(x, y).name() for x in range(shot.width()) for y in range(shot.height())}
     assert "#ff0000" in colors and "#0000ff" in colors and "#ff00ff" not in colors
 window.close()
+# close() hides the window. Destroy its bindings while the Python preview
+# still exists, before interpreter shutdown can clear the context property.
+window.deleteLater()
+app.sendPostedEvents(window, QEvent.Type.DeferredDelete)
+assert not engine.rootObjects()
 controller._snapshot = replace(snapshot, revision="a" * 64)
 assert controller.windowTitle == snapshot.window_title
 assert "legacyAsuka" not in controller.asset("app/title", True, "")
