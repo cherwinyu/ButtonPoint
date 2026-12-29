@@ -80,6 +80,125 @@ class InitialFocusTests(unittest.TestCase):
         self.assert_saved(draft)
         self.point.assert_not_called()
 
+    def test_window_is_bound_before_slow_disk_work(self):
+        reserve = self.p._reserve_recovery
+        def switch_during_reservation():
+            self.c.focus = (99, 88, 99)
+            return reserve()
+        self.p._reserve_recovery = switch_during_reservation
+        with self.assertLogs(self.c.host._logger, level="INFO") as logs:
+            self.assertTrue(self.c.down())
+            draft = self.p.pending
+            self.c.pcm(self.source)
+            until(lambda: draft.focus_result == "window_changed", timeout=1)
+            self.assert_saved(draft)
+        self.assertTrue(any("stage=focus_unavailable reason=window_changed" in line for line in logs.output))
+
+    def test_second_explicit_click_after_empty_click(self):
+        with self.assertLogs(self.c.host._logger, level="INFO") as logs:
+            draft = self.start()
+            self.mouse.return_value = True
+            until(lambda: self.point.called)
+            self.mouse.return_value = False
+            until(lambda: any("再点一下" in m for m in self.c.messages))
+            self.point.reset_mock()
+            self.click()
+            until(lambda: draft.opened)
+            self.c.up()
+            self.assertTrue(draft.done.wait(4))
+        self.assertEqual(self.c.written, self.source)
+        stages = [s.split("stage=", 1)[1] for s in logs.output if "stage=focus_" in s]
+        self.assertTrue(any(s.startswith("focus_click_retry reason=still_missing") for s in stages))
+        self.assertTrue(any(s.startswith("focus_click_verified reason=same_window") and "attempts=2" in s
+                            and "elapsed_ms=" in s for s in stages))
+        self.assertFalse(any("30, 40" in s or "path=" in s or "window_title" in s for s in stages))
+
+    def test_short_remote_click_between_polls(self):
+        from motedeck import key_mapping
+        draft = self.start()
+        def delivered(_button):
+            self.c.focus = (1, 2, 1)
+        with patch("motedeck.win32_input.send_mouse_button_click", side_effect=delivered) as send:
+            self.c.host._apply_button_action(key_mapping.ButtonAction(key_mapping.ActionKind.MOUSE_LEFT_CLICK))
+        send.assert_called_once_with("left")
+        until(lambda: draft.opened, timeout=2)
+        self.c.up()
+        self.assertTrue(draft.done.wait(4))
+        self.assertEqual(self.c.written, self.source)
+
+    def test_remote_click_polled_before_late_confirmation_counts_once(self):
+        from motedeck import key_mapping
+        self.c.composition_state = "active"
+        query = self.c.composition_query
+        resume = threading.Event()
+        self.addCleanup(resume.set)
+
+        def slow_query():
+            resume.wait(2)
+            return query()
+
+        self.c.composition_query = slow_query
+        draft = self.start()
+
+        def delivered(_button):
+            self.c.focus = (1, 2, 1)
+            self.mouse.return_value = True
+            time.sleep(.04)
+            self.mouse.return_value = False
+            time.sleep(.06)  # Windows already reported both edges before SendInput returned.
+
+        with patch("motedeck.win32_input.send_mouse_button_click", side_effect=delivered):
+            self.c.host._apply_button_action(key_mapping.ButtonAction(key_mapping.ActionKind.MOUSE_LEFT_CLICK))
+        time.sleep(.04)
+        resume.set()
+        until(lambda: draft.opened or draft.focus_result == "another_click", timeout=2)
+        self.assertEqual(draft.focus_result, "click_verified")
+        self.c.up()
+        self.assertTrue(draft.done.wait(4))
+        self.assertEqual(self.c.keys, ["key_down", "key_up"])
+        self.assertEqual(self.c.written, self.source)
+
+    def test_failed_remote_tap_does_not_authorize_later_focus(self):
+        from motedeck import key_mapping
+        draft = self.start()
+
+        def partial(_button):
+            self.c.focus = (1, 2, 1)
+            self.mouse.return_value = True
+            time.sleep(.04)
+            self.mouse.return_value = False
+            time.sleep(.04)
+            raise OSError
+
+        with patch("motedeck.win32_input.send_mouse_button_click", side_effect=partial):
+            self.c.host._apply_button_action(key_mapping.ButtonAction(key_mapping.ActionKind.MOUSE_LEFT_CLICK))
+        time.sleep(.1)
+        self.assert_saved(draft)
+
+    def test_late_receipt_cannot_authorize_another_hold(self):
+        first = self.start()
+        complete = self.p.before_editor_click()
+        self.assert_saved(first)
+        self.c.messages.clear()
+        second = self.start()
+        self.c.focus = (1, 2, 1)
+        complete(True)
+        time.sleep(.1)
+        self.assert_saved(second)
+
+    def test_ordinary_shared_window_rejects_observed_protected_input(self):
+        self.c.focus = (1, 2, 1)
+        def protected():
+            time.sleep(.04)
+            return None, "password_excluded"
+        self.c.composition_query = protected
+        self.assertTrue(self.c.down())
+        draft = self.p.pending
+        self.c.pcm(self.source)
+        until(lambda: draft.target_lost, timeout=1)
+        self.assert_saved(draft)
+        self.assertIn("不支持语音", self.c.messages[-1])
+
     def test_foreground_change_ends_wait_even_if_it_returns(self):
         draft = self.start()
         self.c.focus = (7, 2, 7)
@@ -117,6 +236,22 @@ class InitialFocusTests(unittest.TestCase):
         self.c.focus = (1, 2, 7)
         resume.set()
         time.sleep(.1)
+        self.assert_saved(draft)
+
+    def test_second_click_during_verification_cannot_replace_editor(self):
+        draft, resume = self.pending_click()
+        self.mouse.return_value = True
+        until(lambda: draft.focus_result == "another_click", timeout=1)
+        resume.set()
+        self.assert_saved(draft)
+
+    def test_second_remote_click_during_verification_is_rejected(self):
+        from motedeck import key_mapping
+        draft, resume = self.pending_click()
+        with patch("motedeck.win32_input.send_mouse_button_click"):
+            self.c.host._apply_button_action(key_mapping.ButtonAction(key_mapping.ActionKind.MOUSE_LEFT_CLICK))
+        until(lambda: draft.focus_result == "another_click", timeout=1)
+        resume.set()
         self.assert_saved(draft)
 
     def test_click_without_focus_cannot_authorize_a_later_edit(self):

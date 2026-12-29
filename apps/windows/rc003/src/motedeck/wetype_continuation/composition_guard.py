@@ -131,6 +131,7 @@ class CompositionSession:
         self.target = target
         self.click_point = None
         self.clicked_identity = None
+        self.protected_input = False
         self.identity = None
         self.editor_changed = False
         self.native_down_at = self.released_at = None
@@ -150,7 +151,8 @@ class CompositionSession:
                                       and identity is not None):
             self.identity = identity
         same = identity is not None and identity == self.identity
-        changed = identity is not None and self.identity is not None and not same
+        self.protected_input |= state == "password_excluded"
+        changed = self.protected_input or (identity is not None and self.identity is not None and not same)
         if self.clicked_identity is not None:
             # Password fields and failed queries can have no identity at all.
             # Never let a subsequent good sample revive a click authorization.

@@ -1,4 +1,4 @@
-"""Gesture-scoped feedback for repeated missing keyboard focus."""
+"""Click evidence and gesture-scoped feedback for missing keyboard focus."""
 
 import ctypes
 from ctypes import wintypes
@@ -24,6 +24,63 @@ def click_point(window):
         if hit and user.GetAncestor(wintypes.HWND(hit), 2) == window:  # GA_ROOT
             return point.x, point.y
     return None
+
+
+def same_point(start, end):
+    return bool(start and end and abs(end[0] - start[0]) <= 5 and abs(end[1] - start[1]) <= 5)
+
+
+class ClickWait:
+    """One live voice hold. Never keep click positions across gestures."""
+
+    def __init__(self, window):
+        self.window = window
+        self.was_down = primary_down()
+        self.point = None
+        self.routed = None
+        self.dispatching = False
+        self.conflict = False
+        self.observed_down = False
+
+    def before_tap(self):
+        # A single SendInput batch may be seen by polling as well. Only the
+        # dispatch result may authorize it, even when the callback runs late.
+        point = click_point(self.window)
+        started = time.monotonic()
+        self.conflict |= self.dispatching or self.routed is not None or self.was_down
+        self.dispatching = True
+        self.observed_down = False
+
+        def finished(success):
+            self.dispatching = False
+            if success and same_point(point, click_point(self.window)):
+                self.routed = (started, point)
+        return finished
+
+    def interrupted(self):
+        """Once verifying an editor, no further click may replace the first."""
+        return self.conflict or self.dispatching or self.routed is not None or primary_down()
+
+    def poll(self):
+        down = primary_down()
+        if down and not self.was_down:
+            if self.dispatching:
+                self.conflict |= self.observed_down
+                self.observed_down = True
+            elif self.routed is not None:
+                self.conflict = True
+            else:
+                self.point = click_point(self.window)
+        self.was_down = down
+        if down or self.dispatching or self.conflict:
+            return None
+        point, self.point = self.point, None
+        routed, self.routed = self.routed, None
+        if point is None and routed and time.monotonic() - routed[0] <= .15:
+            point = routed[1]
+        if point and same_point(point, click_point(self.window)):
+            return point
+        return None
 
 
 def clicked_edit(client, element, value_interface, point):
