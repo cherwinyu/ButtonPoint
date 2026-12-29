@@ -8,7 +8,7 @@ ToolTip {
     readonly property int gap: tokens ? tokens.spacingSmall : 6
     readonly property color tipInk: tokens ? tokens.textSecondary : "#454545"
     readonly property color tipSurface: tokens ? tokens.surface : "#ffffff"
-    readonly property string tipFont: tokens ? tokens.fontFamily : "Segoe UI"
+    readonly property string tipFont: tokens ? tokens.fontFamily : (Qt.platform.os === "osx" ? "PingFang SC" : "Segoe UI")
     readonly property int tipFontSize: tokens ? tokens.fontSizeSmall : 11
     property bool active: false
     // 帮助类提示：立刻出现，且只要指针还在上面就一直显示，不会超时消失。

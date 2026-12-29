@@ -252,6 +252,18 @@ def _apply_ui_font_fallbacks(app) -> None:
         from PySide6.QtGui import QFont
     except ImportError:
         return
+    if sys.platform == "darwin":
+        mac_cjk = ["PingFang SC", "Hiragino Sans GB"]
+        for family in (".AppleSystemUIFont", "SF Pro Text", "SF Pro Display", "Helvetica Neue"):
+            QFont.insertSubstitutions(family, mac_cjk)
+        get_font = getattr(app, "font", None)
+        set_font = getattr(app, "setFont", None)
+        if not (callable(get_font) and callable(set_font)):
+            return
+        font = QFont(get_font())
+        font.setFamilies(["PingFang SC", ".AppleSystemUIFont", "Hiragino Sans GB", "Helvetica Neue"])
+        set_font(font)
+        return
     for family in _UI_LATIN_FAMILIES:
         QFont.insertSubstitutions(family, _UI_CJK_FALLBACKS)
     get_font = getattr(app, "font", None)

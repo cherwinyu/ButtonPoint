@@ -37,6 +37,8 @@ MACOS_SPEC = MACOS_DIR / "build/ButtonPointMacOS.spec"
 RC003_SRC = REPO_ROOT / "apps/windows/rc003/src"
 DMG_ASSETS_DIR = REPO_ROOT / "skin-spec/apple-assets/macos-dmg"
 MENUBAR_ASSETS_DIR = REPO_ROOT / "skin-spec/apple-assets/menubar"
+APP_ICON_PNG = REPO_ROOT / "skin-spec/apple-assets/ios-appicon/AppIcon-Light-1024.png"
+ICNS_SIZES = [(16, 16), (32, 32), (64, 64), (128, 128), (256, 256), (512, 512), (1024, 1024)]
 MENUBAR_STATES = ("idle", "active", "attention", "stopped")
 VERSION_FILE = RC003_SRC / "motedeck/VERSION"
 
@@ -61,6 +63,19 @@ def render_info_plist(version: str) -> bytes:
     return rendered
 
 
+def generate_app_icns(dest_icns: Path) -> Path:
+    """Generate a multi-resolution macOS ButtonPoint.icns from the reviewed 1024px icon PNG."""
+    if not APP_ICON_PNG.is_file():
+        raise FileNotFoundError(f"Missing source app icon PNG: {APP_ICON_PNG}")
+    from PIL import Image
+
+    dest_icns.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(APP_ICON_PNG) as img:
+        rgba = img.convert("RGBA")
+        rgba.save(dest_icns, format="ICNS", sizes=ICNS_SIZES)
+    return dest_icns
+
+
 def _populate_bundle_metadata_and_menubar(app_path: Path, version: str) -> None:
     contents = app_path / "Contents"
     resources = contents / "Resources"
@@ -68,6 +83,7 @@ def _populate_bundle_metadata_and_menubar(app_path: Path, version: str) -> None:
 
     (contents / "Info.plist").write_bytes(render_info_plist(version))
     shutil.copy2(MACOS_DIR / "entitlements.plist", resources / "entitlements.plist")
+    generate_app_icns(resources / "ButtonPoint.icns")
 
     menubar_out = resources / "menubar"
     menubar_out.mkdir(parents=True, exist_ok=True)
@@ -138,6 +154,10 @@ def build_frozen_app_bundle(output_dir: Path) -> Path:
         shutil.rmtree(standalone_dir)
 
     with tempfile.TemporaryDirectory(prefix="buttonpoint-pyinstaller-") as work_tmp:
+        work_root = Path(work_tmp)
+        icns_tmp = generate_app_icns(work_root / "ButtonPoint.icns")
+        env = dict(os.environ)
+        env["BUTTONPOINT_MACOS_ICON"] = str(icns_tmp)
         cmd = [
             sys.executable,
             "-m",
@@ -147,10 +167,10 @@ def build_frozen_app_bundle(output_dir: Path) -> Path:
             "--distpath",
             str(output_dir),
             "--workpath",
-            str(Path(work_tmp) / "build"),
+            str(work_root / "build"),
             str(MACOS_SPEC),
         ]
-        subprocess.run(cmd, cwd=str(REPO_ROOT), check=True)
+        subprocess.run(cmd, cwd=str(REPO_ROOT), env=env, check=True)
 
     if not app_path.is_dir():
         raise RuntimeError(f"PyInstaller did not produce expected bundle: {app_path}")

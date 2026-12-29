@@ -135,7 +135,7 @@ class MacOSMenubarShell:
         coordinator: Optional[MacOSHostCoordinator] = None,
         icon_dir: Optional[Path] = None,
     ) -> None:
-        from PySide6.QtGui import QAction, QIcon
+        from PySide6.QtGui import QAction, QIcon, QKeySequence
         from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
         self._app = app
@@ -154,7 +154,8 @@ class MacOSMenubarShell:
         self.menu.addAction(self.status_action)
         self.menu.addSeparator()
 
-        self.emergency_stop_action = QAction("立即急停 (Emergency Stop)", self.menu)
+        self.emergency_stop_action = QAction("立即急停（Emergency Stop）", self.menu)
+        self.emergency_stop_action.setShortcut(QKeySequence("Ctrl+Shift+."))
         self.emergency_stop_action.triggered.connect(self._handle_emergency_stop)
         self.menu.addAction(self.emergency_stop_action)
 
@@ -173,6 +174,7 @@ class MacOSMenubarShell:
         self.menu.addAction(self.open_window_action)
 
         self.quit_action = QAction("退出 ButtonPoint", self.menu)
+        self.quit_action.setShortcut(QKeySequence("Ctrl+Q"))
         self.quit_action.triggered.connect(self._handle_quit)
         self.menu.addAction(self.quit_action)
 
@@ -310,7 +312,8 @@ def build_install_control(
     *,
     smoke_launch: bool = False,
     smoke_report_path: Optional[Path] = None,
-    smoke_delay_ms: int = 300,
+    smoke_screenshot_path: Optional[Path] = None,
+    smoke_delay_ms: int = 400,
 ):
     """Build the ``install_control`` callback passed to ``run_settings_window``."""
 
@@ -326,6 +329,17 @@ def build_install_control(
                     title = str(title_getter())
                 elif hasattr(root_window, "property"):
                     title = str(root_window.property("title") or "")
+                screenshot_saved = False
+                screenshot_size = [0, 0]
+                if smoke_screenshot_path is not None and root_window is not None:
+                    grab = getattr(root_window, "grabWindow", None)
+                    if callable(grab):
+                        app.processEvents()
+                        img = grab()
+                        smoke_screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+                        if img is not None and not img.isNull():
+                            screenshot_saved = bool(img.save(str(smoke_screenshot_path), "PNG"))
+                            screenshot_size = [int(img.width()), int(img.height())]
                 report = {
                     "app_name": "ButtonPoint",
                     "platform": sys.platform,
@@ -339,6 +353,9 @@ def build_install_control(
                     "window_visible": bool(
                         root_window.isVisible() if callable(getattr(root_window, "isVisible", None)) else False
                     ),
+                    "screenshot_path": str(smoke_screenshot_path) if smoke_screenshot_path is not None else "",
+                    "screenshot_saved": screenshot_saved,
+                    "screenshot_size_px": screenshot_size,
                     **shell.summary(),
                 }
                 payload = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True)
@@ -379,6 +396,12 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
         help="Optional path to write the --smoke-launch JSON report",
     )
     parser.add_argument(
+        "--smoke-screenshot",
+        type=Path,
+        default=None,
+        help="Optional PNG path to save a real Qt/QML main window screenshot during --smoke-launch",
+    )
+    parser.add_argument(
         "--version",
         action="store_true",
         help="Print ButtonPoint version and exit",
@@ -398,6 +421,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     smoke_report = args.smoke_report
     if smoke_report is None and os.environ.get("BUTTONPOINT_MACOS_SMOKE_REPORT"):
         smoke_report = Path(os.environ["BUTTONPOINT_MACOS_SMOKE_REPORT"])
+    smoke_screenshot = args.smoke_screenshot
+    if smoke_screenshot is None and os.environ.get("BUTTONPOINT_MACOS_SMOKE_SCREENSHOT"):
+        smoke_screenshot = Path(os.environ["BUTTONPOINT_MACOS_SMOKE_SCREENSHOT"])
 
     from motedeck import qt_settings_app
 
@@ -407,6 +433,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         install_control=build_install_control(
             smoke_launch=smoke_launch,
             smoke_report_path=smoke_report,
+            smoke_screenshot_path=smoke_screenshot,
         ),
     )
 

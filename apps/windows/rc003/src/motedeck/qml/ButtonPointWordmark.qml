@@ -44,7 +44,7 @@ Item {
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: root.color
-                font.family: "Segoe UI Variable Display"
+                font.family: Qt.platform.os === "osx" ? "PingFang SC" : "Segoe UI Variable Display"
                 font.pixelSize: Math.round(root.markHeight * 1.7)
                 font.weight: Font.DemiBold
                 verticalAlignment: Text.AlignVCenter

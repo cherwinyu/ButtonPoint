@@ -194,9 +194,10 @@ coll = COLLECT(
     name="ButtonPoint",
 )
 
+_mac_icon = os.environ.get("BUTTONPOINT_MACOS_ICON", "").strip() or None
 app = BUNDLE(
     coll,
     name="ButtonPoint.app",
-    icon=None,
+    icon=_mac_icon,
     bundle_identifier="io.github.cherwinyu.buttonpoint.macos",
 )

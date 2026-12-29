@@ -42,7 +42,7 @@
     },
     ".github/workflows/macos-ci.yml": {
       "distribution": "source_reviewed",
-      "sha256": "caf5779c50466ed575f2c01b7142e257d2990a7b730404e4235ab69dad3194c7"
+      "sha256": "dfc738fcaa50a5885bc06c627e088215bf4a85cde8eedf99f34e55e103c665ca"
     },
     ".github/workflows/release-build.yml": {
       "distribution": "source_reviewed",
@@ -190,7 +190,7 @@
     },
     "apps/macos/Info.plist.template": {
       "distribution": "source_reviewed",
-      "sha256": "5c96ead4e617afd8280a8aa4fa6099650828aaa896daff4c0207de9050b99579"
+      "sha256": "63c2214959fbeca90f88a0b6b2815cf81d5a17783c7f7b2b4f24d59164bd2810"
     },
     "apps/macos/README.md": {
       "distribution": "source_reviewed",
@@ -198,7 +198,7 @@
     },
     "apps/macos/build/ButtonPointMacOS.spec": {
       "distribution": "source_reviewed",
-      "sha256": "6238f8d04a141d41d07845ac7579ab7fd98239f2b05aff128f801cb036ac2d8e"
+      "sha256": "ac47eb896bc0a77e837aafea6900dd8c4c7f1c5be9fdf53285d9e1e67d78e509"
     },
     "apps/macos/build/generate_apple_snapshots.py": {
       "distribution": "source_reviewed",
@@ -206,7 +206,7 @@
     },
     "apps/macos/build/package_macos_adhoc.py": {
       "distribution": "source_reviewed",
-      "sha256": "bba5cd5a6fa1a7158b838ea3590625e2d32fcca91c3e848755577b47cddfc6f9"
+      "sha256": "9705ff8d5d55ea6b1038d839d2f1d723bf1728a261acd127bcab4f1ff2c10fb4"
     },
     "apps/macos/entitlements.plist": {
       "distribution": "source_reviewed",
@@ -238,7 +238,7 @@
     },
     "apps/macos/src/buttonpoint_macos/macos_app.py": {
       "distribution": "source_reviewed",
-      "sha256": "26d850e8e9348655ffc422f7715ae8f08574b24053d574100d3b65c293a87977"
+      "sha256": "5dcbd41956d0e30b9219770e354e9e8622b9e47a14d5748a1155b9c2a9f50d93"
     },
     "apps/macos/src/buttonpoint_macos/menubar_controller.py": {
       "distribution": "source_reviewed",
@@ -258,7 +258,7 @@
     },
     "apps/macos/tests/test_macos_phase1_host_and_packaging.py": {
       "distribution": "source_reviewed",
-      "sha256": "7bd416003eb357fd6c3067dcf7486fd764f61e7afeba25473724e3fa81277c40"
+      "sha256": "01b436de0120ac89ec17b4ccbe66bb6181d19d14b3c28ad22309f94f50c5adb3"
     },
     "apps/macos/tests/test_macos_skeleton.py": {
       "distribution": "source_reviewed",
@@ -1474,7 +1474,7 @@
     },
     "apps/windows/rc003/src/motedeck/qml/ButtonPointWordmark.qml": {
       "distribution": "source_reviewed",
-      "sha256": "9d541205e9833642060c90dfc880f91fdf10f5b7e43cbe823c7aab489774911e"
+      "sha256": "eb4768127b742100ed7573cfa26413cefaee681038527bfc71dc15863b8d65fd"
     },
     "apps/windows/rc003/src/motedeck/qml/ButtonsPage.qml": {
       "distribution": "source_reviewed",
@@ -1486,7 +1486,7 @@
     },
     "apps/windows/rc003/src/motedeck/qml/CompactButton.qml": {
       "distribution": "source_reviewed",
-      "sha256": "e5a45daee600c2b65e876d0a28ddea9cc665976cddd79c8c011c82aba7610150"
+      "sha256": "4a5b35442fbbb9dacef1abef9a3b749a6848cc52a4596ba09f1945d49fdb9c72"
     },
     "apps/windows/rc003/src/motedeck/qml/CompactLink.qml": {
       "distribution": "source_reviewed",
@@ -1502,7 +1502,7 @@
     },
     "apps/windows/rc003/src/motedeck/qml/CompactToolTip.qml": {
       "distribution": "source_reviewed",
-      "sha256": "d175e4ad9429eb7c904a1d2d0262cd8d5d15b5ee937a71fa7bf161cbda5ddc5d"
+      "sha256": "68965fb29b84f3b299e6a2a017abee88b01a4c2b9248a28bd2b61a1c3f32a47b"
     },
     "apps/windows/rc003/src/motedeck/qml/DevicePage.qml": {
       "distribution": "source_reviewed",
@@ -1654,7 +1654,7 @@
     },
     "apps/windows/rc003/src/motedeck/qml/Tokens.qml": {
       "distribution": "source_reviewed",
-      "sha256": "49fb579439a3d3c299d3b5683e4ec1a6025e8aad2cb32234d293fc2d3147f4f8"
+      "sha256": "4330544f3c7e5eb0360e12523430d2efca6e140e373e88f09b04f2c84059afda"
     },
     "apps/windows/rc003/src/motedeck/qml/TsfInputMethodDialog.qml": {
       "distribution": "source_reviewed",
@@ -1694,11 +1694,11 @@
     },
     "apps/windows/rc003/src/motedeck/qml/main.qml": {
       "distribution": "source_reviewed",
-      "sha256": "d067cffff1d735ddf26fcc39bd7bbc81ff1e9b7238f3981d96e924d0a4046d43"
+      "sha256": "692220adf39c1c1689c2a98e99db48f937a3dedc38cee3bca93b584149a52937"
     },
     "apps/windows/rc003/src/motedeck/qt_settings_app.py": {
       "distribution": "source_reviewed",
-      "sha256": "2f483df5eedab1f9d0c00b8575e17d8b12e6f88bd3c539f339edeace1b4b4821"
+      "sha256": "88a403752e1f367335aaf43b903d770f85beb1a5392df0cdeae663d024cdd3fc"
     },
     "apps/windows/rc003/src/motedeck/qt_settings_controller.py": {
       "distribution": "source_reviewed",

@@ -39,7 +39,7 @@ Button {
     rightPadding: sidePadding
     topPadding: 0
     bottomPadding: 0
-    font.family: tokens ? tokens.fontFamily : "Segoe UI"
+    font.family: tokens ? tokens.fontFamily : (Qt.platform.os === "osx" ? "PingFang SC" : "Segoe UI")
     font.pixelSize: tokens ? tokens.fontSizeBody : 13
     font.weight: highlighted ? Font.DemiBold : flat ? Font.Normal : Font.Medium
 

@@ -229,6 +229,11 @@ class MacOSAppBundleRuntimeTest(unittest.TestCase):
             self.assertTrue((app_path / "Contents/Resources/python/motedeck/qt_settings_app.py").is_file())
             self.assertTrue((app_path / "Contents/Resources/python/motedeck/qml/main.qml").is_file())
             self.assertTrue((app_path / "Contents/Resources/python/buttonpoint_macos/macos_app.py").is_file())
+            icns_path = app_path / "Contents/Resources/ButtonPoint.icns"
+            self.assertTrue(icns_path.is_file())
+            self.assertEqual(icns_path.read_bytes()[:4], b"icns")
+            info = plistlib.loads((app_path / "Contents/Info.plist").read_bytes())
+            self.assertEqual(info.get("CFBundleIconFile"), "ButtonPoint")
 
             # Launch from outside the repo with PYTHONPATH cleared to ensure no ModuleNotFoundError.
             clean_env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")}
@@ -258,9 +263,18 @@ class MacOSAppBundleRuntimeTest(unittest.TestCase):
         for token in ("motedeck_qml", "device-profiles", "menubar", "PySide6.QtWidgets", "BUNDLE"):
             self.assertIn(token, spec_src)
 
-        args = parse_args(["--smoke-launch", "-psn_0_98765"])
+        args = parse_args(["--smoke-launch", "--smoke-screenshot", "/tmp/shot.png", "-psn_0_98765"])
         self.assertTrue(args.smoke_launch)
+        self.assertEqual(args.smoke_screenshot, Path("/tmp/shot.png"))
         self.assertFalse(args.background)
+
+        main_qml = (REPO_ROOT / "apps/windows/rc003/src/motedeck/qml/main.qml").read_text(encoding="utf-8")
+        self.assertIn('Qt.platform.os !== "osx" && available', main_qml)
+        self.assertIn('Qt.platform.os === "osx" ? 78 : 20', main_qml)
+        self.assertIn('visible: Qt.platform.os !== "osx"', main_qml)
+        tokens_qml = (REPO_ROOT / "apps/windows/rc003/src/motedeck/qml/Tokens.qml").read_text(encoding="utf-8")
+        self.assertIn('isMacOS ? "PingFang SC"', tokens_qml)
+        self.assertIn('isMacOS ? "Menlo"', tokens_qml)
 
         icon_dir = resolve_menubar_icon_dir()
         self.assertIsNotNone(icon_dir)

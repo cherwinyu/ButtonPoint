@@ -177,16 +177,18 @@ QtObject {
     property int remotePhotoShadowOffset: 12
 
     // ── 字体 ──────────────────────────────────────────────
+    readonly property bool isMacOS: Qt.platform.os === "osx"
     readonly property bool hasSegoeVariable:
         Qt.platform.os === "windows"
         && Qt.fontFamilies().indexOf("Segoe UI Variable Text") >= 0
     readonly property bool hasSegoeVariableDisplay:
         Qt.platform.os === "windows"
         && Qt.fontFamilies().indexOf("Segoe UI Variable Display") >= 0
-    property string fontFamily: hasSegoeVariable ? "Segoe UI Variable Text" : "Segoe UI"
+    property string fontFamily:
+        isMacOS ? "PingFang SC" : (hasSegoeVariable ? "Segoe UI Variable Text" : "Segoe UI")
     property string fontFamilyDisplay:
-        hasSegoeVariableDisplay ? "Segoe UI Variable Display" : fontFamily
-    property string fontFamilyMono: "Cascadia Mono"
+        isMacOS ? "PingFang SC" : (hasSegoeVariableDisplay ? "Segoe UI Variable Display" : fontFamily)
+    property string fontFamilyMono: isMacOS ? "Menlo" : "Cascadia Mono"
     property real fontSizeTiny: 10
     property real fontSizeMapGesture: 10
     property real fontSizeSmall: 11

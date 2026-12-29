@@ -6,6 +6,8 @@
     <string>en</string>
     <key>CFBundleExecutable</key>
     <string>ButtonPoint</string>
+    <key>CFBundleIconFile</key>
+    <string>ButtonPoint</string>
     <key>CFBundleDisplayName</key>
     <string>ButtonPoint</string>
     <key>CFBundleIdentifier</key>
