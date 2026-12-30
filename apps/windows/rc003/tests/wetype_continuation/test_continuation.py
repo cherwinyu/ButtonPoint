@@ -1733,7 +1733,7 @@ class ContinuationTests(unittest.TestCase):
             self.assertFalse(draft.reservation.path.exists())
             self.assertEqual(c.written, array.array("h", [7]) * 3200)
 
-    def test_late_save_keeps_newer_completed_notice_and_records_older_path(self):
+    def test_late_save_keeps_newer_notice_and_logs_status_without_path(self):
         with tempfile.TemporaryDirectory() as directory, bridge(Path(directory)) as c:
             plugin = c.host._wetype_auto
             plugin.output_timeout = 0
@@ -1768,7 +1768,8 @@ class ContinuationTests(unittest.TestCase):
                 release_old_receipt.set()
             self.assertEqual(c.messages, notices)
             self.assertTrue(any(f"segment={older.sequence} reason=text_unconfirmed saved=True" in line
-                                and str(older.reservation.path) in line for line in recorded.output))
+                                for line in recorded.output))
+            self.assertFalse(any(str(older.reservation.path) in line for line in recorded.output))
             self.assertFalse(newer.reservation.path.exists())
             with wave.open(str(older.reservation.path)) as wav:
                 self.assertEqual(wav.readframes(wav.getnframes()), older_pcm.tobytes())

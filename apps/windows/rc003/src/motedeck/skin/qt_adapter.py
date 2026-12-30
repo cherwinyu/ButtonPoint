@@ -19,6 +19,12 @@ from .store import ASUKA_ARCHIVE, ASUKA_ID, BUILTIN_SKINS, EVA08_ARCHIVE, EVA08_
 
 
 _TEMPLATE = "ButtonPoint-Skin-Template-Windows.zip"
+# The v1 fingerprint covers the title and all original PNGs. Limit the
+# override to the legacy installed and example packs, leaving custom art alone.
+_LEGACY_ASUKA_REVISIONS = {
+    "d96e04bc73191f57f4962ce338866707972dd85b270d1743ad552b2dac62b2d4",
+    "c0fcfa5b6f41bda9f87cf751bddc027cf8cc26dffe750e8950b3e5e2db96ab9b",
+}
 _WIDGET_SLOTS = (
     "surfaces/phone-panel", "surfaces/phone-list", "surfaces/dialog", "controls/field",
     *(f"controls/{group}-{state}" for group in ("button", "primary", "list")
@@ -103,6 +109,12 @@ class _SkinArtwork(QObject):
         self._asset_directory: Path | None = None
         self._asset_sources: dict[str, str] = {}
 
+    def _get_window_title(self):
+        title = self._snapshot.window_title
+        if self._snapshot.revision in _LEGACY_ASUKA_REVISIONS:
+            return title.replace("ClickPilot", "ButtonPoint", 1)
+        return title
+
     @Slot(str, bool, str, result="QVariantMap")
     def asset(self, slot_id, dark, _generation):
         directory = self._snapshot.directory
@@ -131,13 +143,16 @@ class _SkinArtwork(QObject):
         if source is None:
             source = QUrl.fromLocalFile(str(directory / relative)).toString()
             self._asset_sources[relative] = source
-        return {
+        asset = {
             "source": source,
             "glyphPlate": plate or "",
             "slice": list(slot.source_slice), "insets": list(slot.insets),
             "minimum": list(slot.minimum_size), "size": list(slot.size), "mode": slot.mode,
             "baseFallback": base,
         }
+        if slot_id == "app/title" and self._snapshot.revision in _LEGACY_ASUKA_REVISIONS:
+            asset["legacyAsuka"] = True
+        return asset
 
     @Slot(bool, str, result=bool)
     def hasArtwork(self, dark, _generation):
@@ -202,9 +217,6 @@ class _SkinPreview(_SkinArtwork):
         return self._name
 
     name = Property(str, methodcaller("_get_name"), constant=True)
-
-    def _get_window_title(self):
-        return self._snapshot.window_title
 
     windowTitle = Property(str, methodcaller("_get_window_title"), constant=True)
 
@@ -482,9 +494,6 @@ class SkinController(_SkinArtwork):
         return skin["name"] if skin else self._localized("Default appearance", "默认外观")
 
     currentName = Property(str, methodcaller("_get_current_name"), notify=changed)
-
-    def _get_window_title(self):
-        return self._snapshot.window_title
 
     windowTitle = Property(str, methodcaller("_get_window_title"), notify=changed)
 

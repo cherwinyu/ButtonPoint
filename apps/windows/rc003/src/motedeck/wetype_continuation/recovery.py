@@ -91,6 +91,7 @@ def recover(*, witnessed, focused, valid, mic, down, up, playback, report, cycle
 
     def guarded_gap(target, ordinal):
         waiting = None
+        waited_for_composition = False
         since = clock()
         try:
             while clock() + open_window <= deadline:
@@ -110,13 +111,16 @@ def recover(*, witnessed, focused, valid, mic, down, up, playback, report, cycle
                 if reason is None and clock() < target:
                     reason = "release_gap"
                 if reason is None:
-                    if waiting and waiting.startswith("previous_composition_"):
+                    if waited_for_composition:
                         report("previous_composition_resumed")
                     return None
                 if reason != waiting:
                     if waiting is not None:
                         timing("wait", ordinal, waiting, clock() - since)
                     waiting, since = reason, clock()
+                    # Composition can end while the minimum key-up gap still
+                    # holds. Remember that wait until every guard clears.
+                    waited_for_composition |= reason.startswith("previous_composition_")
                     if reason != "release_gap":
                         report("wait_" + reason)
                 remaining = deadline - open_window - clock()

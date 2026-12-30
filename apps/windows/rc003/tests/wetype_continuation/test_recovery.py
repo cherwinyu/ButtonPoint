@@ -45,6 +45,22 @@ class Timeline:
 
 
 class RecoveryTests(unittest.TestCase):
+    def test_composition_can_clear_before_the_minimum_release_gap(self):
+        for active_until in (0., .06, .20):
+            with self.subTest(active_until=active_until):
+                t = Timeline(start=0.)
+                result = t.run(previous_activity=lambda: None,
+                               wake_activity=lambda: "previous_composition_active" if t.now < active_until else None,
+                               mic=lambda: "cable" if t.key else "idle")
+                self.assertEqual(result, "delivered")
+                self.assertEqual((len(t.downs), t.played), (1, 1))
+                self.assertGreaterEqual(t.downs[0], max(MIN_RELEASE_GAP, active_until))
+                resumed = "previous_composition_resumed"
+                self.assertEqual(t.events.count(resumed), int(active_until > 0))
+                if active_until:
+                    self.assertLess(t.events.index("wait_previous_composition_active"), t.events.index(resumed))
+                    self.assertLess(t.events.index(resumed), t.events.index("first_down"))
+
     def test_composition_gate_does_not_advance_clock_for_an_ordinary_first_hold(self):
         for standalone in (False, True):
             with self.subTest(standalone=standalone):
