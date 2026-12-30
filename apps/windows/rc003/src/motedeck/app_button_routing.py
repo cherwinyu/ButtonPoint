@@ -1599,6 +1599,7 @@ class ButtonRoutingMixin:
         except Exception:
             previous_action = ""
         self._diagnostic_trace.set_current_action(action_name)
+        finish_click = None
         try:
             if action.kind == key_mapping.ActionKind.DISABLED:
                 return
@@ -1687,6 +1688,13 @@ class ButtonRoutingMixin:
             elif action.kind in _BUTTON_ACTION_MOUSE_BUTTONS:
                 if _BUTTON_ACTION_MOUSE_BUTTONS[action.kind] in self._button_mouse_holds:
                     return
+                if action.kind == key_mapping.ActionKind.MOUSE_LEFT_CLICK:
+                    continuation = getattr(self, "_wetype_auto", None)
+                    if continuation is not None:
+                        try:
+                            finish_click = continuation.before_editor_click()
+                        except Exception:
+                            self._logger.warning("wetype click observation unavailable")
                 win32_input.send_mouse_button_click(
                     _BUTTON_ACTION_MOUSE_BUTTONS[action.kind]
                 )
@@ -1753,6 +1761,11 @@ class ButtonRoutingMixin:
                 "button action failed to fully deliver: error_type=%s", action_error_type
             )
         finally:
+            if finish_click is not None:
+                try:
+                    finish_click(action_success)
+                except Exception:
+                    self._logger.warning("wetype click confirmation unavailable")
             self._diagnostic_trace.emit(
                 "action_result",
                 **self._diagnostic_trace.current_context(),

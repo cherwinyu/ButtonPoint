@@ -1,13 +1,5 @@
 {
   "files": {
-    "apps/windows/rc003/build/sign-buttonpoint-release.ps1": {
-      "distribution": "source_reviewed",
-      "sha256": "fcf9f0ef3a264cd774d6b1ed72cc6499f340e98a3afcdbf54882cf07a0a77393"
-    },
-    "docs/development/nb4-release-runbook.md": {
-      "distribution": "source_reviewed",
-      "sha256": "2c2637e5688ae1c30aa7fc9d224bd32f846be27d87427790df7515e30e422f20"
-    },
     ".buttonpoint-public-source": {
       "distribution": "source_reviewed",
       "sha256": "63eee106df9b8f30f88be80a84fac8107c89f52307847bfa4a9000e4cd447477"
@@ -43,6 +35,10 @@
     ".github/workflows/linux-compatibility.yml": {
       "distribution": "source_reviewed",
       "sha256": "bb93fd38379d5b9de67e5a85d85a59065a4d522c4b9e135edb29242846c268f5"
+    },
+    ".github/workflows/release-build.yml": {
+      "distribution": "source_reviewed",
+      "sha256": "0770f660fce3d7c147e587ebbfca62445400f2edb9fecfa560234ed53ae617b3"
     },
     ".github/workflows/windows-rc003-ci.yml": {
       "distribution": "source_reviewed",
@@ -356,6 +352,10 @@
       "distribution": "source_reviewed",
       "sha256": "7fa5979f61543f36a94a86b747937e55b1fb3961b65edb8cfaa24aa85c91d999"
     },
+    "apps/windows/rc003/build/sign-buttonpoint-release.ps1": {
+      "distribution": "source_reviewed",
+      "sha256": "fcf9f0ef3a264cd774d6b1ed72cc6499f340e98a3afcdbf54882cf07a0a77393"
+    },
     "apps/windows/rc003/build/stop-dev.ps1": {
       "distribution": "source_reviewed",
       "sha256": "ec33eb9cf77db2f231c856edd45c3a4ffa51c73fa678397cd6d0890381fdc658"
@@ -542,7 +542,7 @@
     },
     "apps/windows/rc003/src/motedeck/app_button_routing.py": {
       "distribution": "source_reviewed",
-      "sha256": "adfd8cbf65ab8c29c9fe8838f45c30a1669d469d4653012f6ab851346bdf0042"
+      "sha256": "55e07c2d43bfd9df4411eb7e09eede40e408082ec39cbda75966599bd947e24d"
     },
     "apps/windows/rc003/src/motedeck/app_chromecast_voice.py": {
       "distribution": "source_reviewed",
@@ -1386,7 +1386,7 @@
     },
     "apps/windows/rc003/src/motedeck/qml/ButtonPointWordmark.qml": {
       "distribution": "source_reviewed",
-      "sha256": "9d541205e9833642060c90dfc880f91fdf10f5b7e43cbe823c7aab489774911e"
+      "sha256": "4bb2d40fa7040ca7082562843d6e6012693f2d72182add7ef9302f07bc118659"
     },
     "apps/windows/rc003/src/motedeck/qml/ButtonsPage.qml": {
       "distribution": "source_reviewed",
@@ -1714,7 +1714,7 @@
     },
     "apps/windows/rc003/src/motedeck/skin/qt_adapter.py": {
       "distribution": "source_reviewed",
-      "sha256": "f9175c67b6c594d49e23f371a7b7be4e493723ddce41994d632bb468a013c154"
+      "sha256": "d61ec3cd7f3d65398c45a057708c3e654e86bea35d7b2ca26033551374cbd454"
     },
     "apps/windows/rc003/src/motedeck/skin/store.py": {
       "distribution": "source_reviewed",
@@ -1854,11 +1854,11 @@
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/composition_guard.py": {
       "distribution": "source_reviewed",
-      "sha256": "952cdd3e098c8d5a7bcfa707c657dfafdd4c62c09110ceed1d8baee3ce036193"
+      "sha256": "3ec41602d5ecb471aca3316d8fb61f0bcbfa01e58aeef98a197baaff9c6c2f12"
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/continuation.py": {
       "distribution": "source_reviewed",
-      "sha256": "0938785669d4d76332ab1ab03c9ea0ae520409819a9a014ecd710ba10cf69962"
+      "sha256": "675562b7c673e26507c063c305e85236f84f5dc30abf99e02cd830c70851cdfc"
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/cycle_windows.py": {
       "distribution": "source_reviewed",
@@ -1874,11 +1874,11 @@
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/focus_recovery.py": {
       "distribution": "source_reviewed",
-      "sha256": "14c9de191829faa0aa75e14c58431be6730fa61e8a4343cabd4e978d262407c4"
+      "sha256": "84577fbec69ec8c9238dc0ec53f3bf0072e633e42a6c79c028169a552fe27bdd"
     },
     "apps/windows/rc003/src/motedeck/wetype_continuation/recovery.py": {
       "distribution": "source_reviewed",
-      "sha256": "e6775a9c7d4464e4aedc68c95b156c081285c2ce1bbbb06865b6ca139559c786"
+      "sha256": "1467346669bcfae4ab7f768bb2338347264949a5134127b02bada6a79effe901"
     },
     "apps/windows/rc003/src/motedeck/wetype_voice_hotkey_windows.py": {
       "distribution": "source_reviewed",
@@ -2876,6 +2876,10 @@
       "distribution": "source_reviewed",
       "sha256": "b9900c3c74e481462472bd451510ca0a582638fd22f65534ec37dd42113a1131"
     },
+    "apps/windows/rc003/tests/test_legacy_skin_branding.py": {
+      "distribution": "source_reviewed",
+      "sha256": "fe0325c3ab77fb90e0b493e6c4bb97d480391ca5ec00ae8c93ce56f03c1695f9"
+    },
     "apps/windows/rc003/tests/test_linux_backends.py": {
       "distribution": "source_reviewed",
       "sha256": "02375ab878afa64c70f63e9f39295c4cf8d4c238e7d7fa146cad6c34f63039cc"
@@ -3494,7 +3498,7 @@
     },
     "apps/windows/rc003/tests/wetype_continuation/test_continuation.py": {
       "distribution": "source_reviewed",
-      "sha256": "bb124b3d9779dd18ee965e3ad1c381abd25c09b25bdb94d204076a5f491ff6bf"
+      "sha256": "de86a62f765e0aa690660b608442ed30219ea9b56aed0ce2f9525b2f3415fabc"
     },
     "apps/windows/rc003/tests/wetype_continuation/test_cycle_windows.py": {
       "distribution": "source_reviewed",
@@ -3520,13 +3524,17 @@
       "distribution": "source_reviewed",
       "sha256": "55bd968a8cef6a6cdbe031dfb2c71dbfb674ac3082cbaf0972145c7d0c6fbd62"
     },
+    "apps/windows/rc003/tests/wetype_continuation/test_initial_focus.py": {
+      "distribution": "source_reviewed",
+      "sha256": "910b5d535b39e28a6dc00f90fbabd05982287567477517f8ff487876274ecc3d"
+    },
     "apps/windows/rc003/tests/wetype_continuation/test_local_startup.py": {
       "distribution": "source_reviewed",
       "sha256": "ca8449ddd460c845163ff1f0182a7d62436170d3036663460181bc9d7c640774"
     },
     "apps/windows/rc003/tests/wetype_continuation/test_recovery.py": {
       "distribution": "source_reviewed",
-      "sha256": "72c7f001003538a5a38d1a72489303a4656d898ee061943c95b8e2896f0dc9e9"
+      "sha256": "109ced8bbab0ce4fb3042ec25b86338fdfeaace1729c48f78a94a7546fcb9702"
     },
     "apps/windows/rc003/tests/windows/__init__.py": {
       "distribution": "source_reviewed",
@@ -3647,6 +3655,10 @@
     "docs/development/modules/voice-hosts.md": {
       "distribution": "source_reviewed",
       "sha256": "a5038ef68a4497d4996308893b52086282f90b78dddaf598618839c761986988"
+    },
+    "docs/development/nb4-release-runbook.md": {
+      "distribution": "source_reviewed",
+      "sha256": "2c2637e5688ae1c30aa7fc9d224bd32f846be27d87427790df7515e30e422f20"
     },
     "docs/development/next-work.md": {
       "distribution": "source_reviewed",
@@ -4463,10 +4475,6 @@
     "tools/wetype-field-lab.js": {
       "distribution": "source_reviewed",
       "sha256": "f63cb61ae925fc659f00c1569767a0f4995e09e3d149a8d237288fedd4b6b157"
-    },
-    ".github/workflows/release-build.yml": {
-      "distribution": "source_reviewed",
-      "sha256": "0770f660fce3d7c147e587ebbfca62445400f2edb9fecfa560234ed53ae617b3"
     }
   },
   "format": 1,
