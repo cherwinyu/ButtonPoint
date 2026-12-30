@@ -34,6 +34,11 @@ ConnectFn = Callable[[], Awaitable[None]]
 CleanupFn = Callable[[], Awaitable[None]]
 SleepFn = Callable[[float], Awaitable[None]]
 _RC003_RETRY_SECONDS = 1.0
+_INPUT_RETRY_COALESCE_SECONDS = 1.0
+
+
+class VoiceHotkeyCleanupPending(CleanupIncompleteError):
+    """The voice owner still owes key-up after other resources closed."""
 
 
 class ConnectionSupervisor:
@@ -67,6 +72,8 @@ class ConnectionSupervisor:
         self._device_retry_pending = False
         self._manual_retry_pending = False
         self._active_connection = False
+        self._in_retry_backoff = False
+        self._last_input_retry_wake = float("-inf")
         self._stopping = False
 
         # Exposed for tests to assert on, without needing to intercept the
@@ -150,6 +157,22 @@ class ConnectionSupervisor:
         self._manual_retry_pending = True
         self._retry_now_event.set()
 
+    def wake_retry_backoff_from_input(self) -> None:
+        """Let selected-device input shorten a generic retry delay."""
+        try:
+            self._loop.call_soon_threadsafe(self._wake_input_waiter)
+        except RuntimeError:
+            return
+
+    def _wake_input_waiter(self) -> None:
+        if self._stopping or not self._in_retry_backoff or self._retry_now_event.is_set():
+            return
+        now = self._loop.time()
+        if now - self._last_input_retry_wake < _INPUT_RETRY_COALESCE_SECONDS:
+            return
+        self._last_input_retry_wake = now
+        self._retry_now_event.set()
+
     async def _wait_for_rc003_retry(self) -> None:
         while not self._stopping:
             if self._manual_retry_pending or self._device_retry_pending:
@@ -170,14 +193,15 @@ class ConnectionSupervisor:
                     self._device_retry_pending = False
                     return
 
-    async def _wait_before_retry(self, delay: float) -> None:
-        """Wait for the backoff or a user-requested immediate retry."""
+    async def _wait_before_retry(self, delay: float, *, allow_input: bool = True) -> None:
+        """Wait for backoff, a retry request, or selected-device activity."""
 
         if delay <= 0.0:
             return
         sleep_task = asyncio.ensure_future(self._sleep(delay))
         retry_task = asyncio.ensure_future(self._retry_now_event.wait())
         tasks = (sleep_task, retry_task)
+        self._in_retry_backoff = allow_input
         try:
             done, _pending = await asyncio.wait(
                 tasks,
@@ -188,6 +212,7 @@ class ConnectionSupervisor:
             if sleep_task in done:
                 await sleep_task
         finally:
+            self._in_retry_backoff = False
             for task in tasks:
                 if not task.done():
                     task.cancel()
@@ -216,8 +241,9 @@ class ConnectionSupervisor:
                 await self._drain_owned_cleanup()
             else:
                 await self._cleanup()
-        except CleanupIncompleteError:
-            if not event_driven or self._stopping or asyncio.current_task().cancelling():
+        except CleanupIncompleteError as exc:
+            recoverable = event_driven or isinstance(exc, VoiceHotkeyCleanupPending)
+            if not recoverable or self._stopping or asyncio.current_task().cancelling():
                 raise
             if self._logger is not None:
                 self._logger.warning("connection cleanup incomplete; awaiting recovery request")
@@ -262,7 +288,10 @@ class ConnectionSupervisor:
             # session only after the old owner has finished.
             if not clean:
                 while not self._stopping:
-                    await self._wait_for_rc003_retry()
+                    if event_driven:
+                        await self._wait_for_rc003_retry()
+                    else:
+                        await self._wait_before_retry(max(0.1, self._retry_delay), allow_input=False)
                     if not self._stopping and await self._clean_attempt(event_driven):
                         break
                 continue

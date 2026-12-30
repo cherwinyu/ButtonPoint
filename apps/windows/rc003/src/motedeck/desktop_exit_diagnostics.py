@@ -45,21 +45,29 @@ class _DesktopRun:
         self.directory = logging_setup.log_dir(root)
         self.marker = self.directory / f"desktop-run-s{session}.json"
         self.logger = logging_setup.get_logger(root)
+        self._write_failed = False
+        try:
+            parent_pid = os.getppid()
+        except OSError:
+            parent_pid = None
         self.state = {
             "pid": os.getpid(),
+            "parent_pid": parent_pid,
             "run_id": uuid.uuid4().hex[:12],
             "version": __version__,
+            "build": "frozen" if getattr(sys, "frozen", False) else "source",
             "mode": "background" if start_hidden else "settings",
             "started_at": int(time.time()),
-            "last_seen": int(time.time()),
+            "last_seen": None,
             "last_event": "starting",
             "exit_source": "unknown",
             "visibility": "unknown",
             "exit_code": None,
             "outcome": "running",
+            "exception_type": None,
         }
 
-    def _log(self, event, *, level="info", **fields):
+    def _log(self, event, *, level="info", **fields) -> bool:
         try:
             details = " ".join(f"{key}={value}" for key, value in fields.items())
             getattr(self.logger, level)(
@@ -67,7 +75,8 @@ class _DesktopRun:
                 event, self.state["run_id"], self.state["pid"], details,
             )
         except Exception:
-            pass  # Diagnostics must never affect desktop behavior.
+            return False  # Diagnostics must never affect desktop behavior.
+        return True
 
     def _flush(self) -> bool:
         try:
@@ -91,35 +100,61 @@ class _DesktopRun:
                 raise ValueError("invalid process id")
             if code is not None and (type(code) is not int or not -(2**31) <= code < 2**32):
                 raise ValueError("invalid exit code")
-            self._log(
-                "previous_run", level="warning",
+            parent_pid = previous.get("parent_pid")
+            if type(parent_pid) is not int or not 0 < parent_pid < 2**32:
+                parent_pid = None
+            build = previous.get("build")
+            if build not in ("source", "frozen"):
+                build = "unknown"
+            exception_type = previous.get("exception_type")
+            if not isinstance(exception_type, str) or not _TOKEN.fullmatch(exception_type):
+                exception_type = None
+            missing_terminal = previous["outcome"] == "running"
+            logged = self._log(
+                "previous_run", level="warning" if missing_terminal else "info",
                 previous_run_id=previous["run_id"], previous_pid=pid,
                 previous_version=previous["version"], previous_mode=previous["mode"],
                 previous_started_utc=_utc(started), previous_last_seen_utc=_utc(last_seen),
                 previous_last_event=previous["last_event"],
                 previous_exit_source=previous["exit_source"], previous_visibility=previous["visibility"],
                 previous_exit_code=code,
-                previous_outcome=(
-                    "missing_exit_record" if previous["outcome"] == "running" else previous["outcome"]
-                ),
+                previous_outcome="missing_exit_record" if missing_terminal else previous["outcome"],
+                previous_parent_pid=parent_pid, previous_build=build,
+                previous_exception_type=exception_type,
             )
         except FileNotFoundError:
             return
         except (OSError, ValueError, KeyError, TypeError, OverflowError):
-            self._log("previous_marker_unreadable", level="warning")
-        if not self._flush():
+            logged = self._log("previous_marker_unreadable", level="warning")
+        if not logged or not self._flush():
             # Keep the previous evidence if app.log cannot accept its recovery.
             self.marker = None
 
-    def _checkpoint(self) -> None:
+    def _last_marker_write(self) -> str | None:
+        timestamp = self.state["last_seen"]
+        return _utc(timestamp) if timestamp is not None else None
+
+    def _checkpoint(self, checkpoint="heartbeat") -> str:
         if self.marker is None:
-            return
-        self.state["last_seen"] = int(time.time())
+            return "preserved_previous"
+        timestamp = int(time.time())
         try:
-            atomic_files.write_text_atomic(self.marker, json.dumps(self.state))
+            atomic_files.write_text_atomic(self.marker, json.dumps({**self.state, "last_seen": timestamp}))
         except OSError as error:
-            if self.state["last_event"] == "starting":
-                self._log("marker_write_failed", level="warning", error_type=type(error).__name__)
+            if not self._write_failed:
+                self._log(
+                    "marker_write_failed", level="warning", checkpoint=checkpoint,
+                    error_type=type(error).__name__, errno=error.errno,
+                    winerror=getattr(error, "winerror", None), last_marker_write_utc=self._last_marker_write(),
+                )
+            self._write_failed = True
+            return "write_failed"
+
+        self.state["last_seen"] = timestamp
+        if self._write_failed:
+            self._write_failed = False
+            self._log("marker_write_recovered", checkpoint=checkpoint, last_marker_write_utc=self._last_marker_write())
+        return "written"
 
     def record(self, event, *, exit_source=None, exit_code=None, visibility=None):
         if exit_source is not None:
@@ -130,7 +165,7 @@ class _DesktopRun:
             self.state["visibility"] = visibility
         else:
             self.state["last_event"] = event
-        self._checkpoint()
+        self._checkpoint(event)
         self._log(
             event, exit_source=self.state["exit_source"],
             exit_code=self.state["exit_code"], visibility=self.state["visibility"],
@@ -141,21 +176,29 @@ class _DesktopRun:
             name, frames = _exception_fields(error_type, tb)
         except Exception:
             name, frames = "unknown", "none"
+        if origin == "desktop":
+            self.state["exception_type"] = name
         self._log("python_exception", level="error", origin=origin, error_type=name, frames=frames)
         self._flush()
 
     def finish(self, outcome: str) -> None:
         self.state["outcome"] = outcome
-        self._checkpoint()
-        self._log(
+        marker_status = self._checkpoint("finish")
+        logged = self._log(
             "exit", outcome=outcome, exit_source=self.state["exit_source"],
             last_event=self.state["last_event"], exit_code=self.state["exit_code"],
+            marker_status=marker_status, last_marker_write_utc=self._last_marker_write(),
         )
-        if self._flush() and self.marker is not None:
+        flushed = self._flush()
+        # Keep a successfully written terminal marker until the next run. The
+        # asynchronous logger can drop individual lines when its queue is full.
+        # When only the log accepted the terminal record, clear the stale running
+        # marker so recovery does not mistake it for an interruption.
+        if marker_status == "write_failed" and logged and flushed:
             try:
                 self.marker.unlink(missing_ok=True)
             except OSError:
-                pass  # The terminal state can be recovered again at next launch.
+                self._log("marker_cleanup_failed", level="warning")
 
 
 def record(event, **fields):
@@ -178,8 +221,9 @@ def track_desktop_run(*, start_hidden: bool):
         run = _DesktopRun(config.config_root(), single_instance.current_process_session_id(),
                           start_hidden=start_hidden)
         run.recover()
-        run._checkpoint()
-        run._log("start", version=__version__, mode=run.state["mode"])
+        marker_status = run._checkpoint("start")
+        run._log("start", version=__version__, mode=run.state["mode"], build=run.state["build"],
+                 parent_pid=run.state["parent_pid"], marker_status=marker_status)
     except Exception:
         yield
         return

@@ -107,6 +107,7 @@ class BluetoothClient internal constructor(
     ) {
         val finished = CountDownLatch(1)
         var link: V2Phone.Link? = null
+        var switchCancelled = false
         private val released = AtomicBoolean()
 
         fun closeSocket() {
@@ -167,25 +168,30 @@ class BluetoothClient internal constructor(
         }
         phone.onControlState = { computer, generation ->
             main.post {
-                var failed = false
+                var failed: ControlSwitch? = null
                 val relevant = synchronized(lock) {
                     val current = phone.linkFor(computer)
                     if (controlPhone !== phone || (current != null && current.generation != generation)) {
                         false
                     } else {
-                        if (current != null) dispatchControlSwitch(computer, current)
+                        if (current != null) {
+                            dispatchControlSwitch(computer, current)
+                        } else {
+                            // Link.close can reach the UI before awaitReady wakes up. Retire only
+                            // its own attempt so session cleanup cannot erase the denial notice later.
+                            controlAttempts[computer]?.takeIf { it.link?.generation == generation }?.let {
+                                retireControlAttemptLocked(computer, it)
+                            }
+                        }
                         val intent = pendingControlSwitch
                         if (current == null && intent?.computer == computer && intent.belongsTo(generation)) {
                             pendingControlSwitch = null
-                            failed = true
+                            failed = intent
                         }
                         true
                     }
                 }
-                if (relevant) {
-                    val type = if (failed) "control_connect_failed" else "control_state"
-                    listener.onMessage(JSONObject().put("type", type))
-                }
+                if (relevant) notifyControlState(failed)
             }
         }
         phone.onReady = { frame, generation ->
@@ -290,8 +296,11 @@ class BluetoothClient internal constructor(
         createSocket: () -> ControlSocket,
     ) {
         val computer = ComputerStore.computerId(address) ?: return
-        val attempt = synchronized(lock) {
-            if (closed || computer in controlAttempts || controlReady(computer)) return
+        val (attempt, replaced) = synchronized(lock) {
+            if (closed || controlReady(computer)) return
+            // A cancelled switch may still establish a standby connection. An explicit
+            // retry before it is ready needs its own handshake and timeout.
+            if (controlAttempts[computer]?.switchCancelled == false) return
             val socket = try {
                 createSocket()
             } catch (exc: Exception) {
@@ -299,8 +308,10 @@ class BluetoothClient internal constructor(
                 return
             }
             val phone = controlPhone ?: V2Phone(coordinator, acceptComputerRequests).also(::attachControlLocked)
-            ControlAttempt(socket, phone, epoch).also { controlAttempts[computer] = it }
+            val next = ControlAttempt(socket, phone, epoch)
+            next to controlAttempts.put(computer, next)
         }
+        replaced?.close()
         thread("bt-v2-watchdog") {
             if (!attempt.finished.await(timeoutMs, TimeUnit.MILLISECONDS)) {
                 finishControlAttempt(computer, attempt, "timeout")
@@ -316,11 +327,19 @@ class BluetoothClient internal constructor(
                     if (controlAttempts[computer] !== attempt) return@thread
                     attempt.phone.open(input, output, computer, attempt::closeSocket).also { attempt.link = it }
                 }
-                finishControlAttempt(computer, attempt, if (link.awaitReady(timeoutMs)) null else "protocol_failure")
+                val error = if (link.awaitReady(timeoutMs)) null else link.denialCode ?: "protocol_failure"
+                finishControlAttempt(computer, attempt, error)
             } catch (exc: Exception) {
                 finishControlAttempt(computer, attempt, "read_or_connect_failed", exc)
             }
         }
+    }
+
+    private fun retireControlAttemptLocked(computer: String, attempt: ControlAttempt): Boolean {
+        if (controlAttempts[computer] !== attempt) return false
+        controlAttempts.remove(computer)
+        attempt.finished.countDown()
+        return true
     }
 
     private fun finishControlAttempt(
@@ -330,9 +349,7 @@ class BluetoothClient internal constructor(
         exc: Exception? = null,
     ) {
         synchronized(lock) {
-            if (controlAttempts[computer] !== attempt) return
-            controlAttempts.remove(computer)
-            attempt.finished.countDown()
+            if (!retireControlAttemptLocked(computer, attempt)) return
         }
         if (error == null) {
             status(attempt.epoch, "ready")
@@ -341,14 +358,19 @@ class BluetoothClient internal constructor(
             controlConnectFailed(error, exc)
             main.post {
                 val failed = synchronized(lock) {
-                    if (pendingControlSwitch?.attempt === attempt) {
-                        pendingControlSwitch = null
-                        true
-                    } else false
+                    pendingControlSwitch?.takeIf { it.attempt === attempt }?.also { pendingControlSwitch = null }
                 }
-                listener.onMessage(JSONObject().put("type", if (failed) "control_connect_failed" else "control_state"))
+                notifyControlState(failed)
             }
         }
+    }
+
+    // Link closure and the connect worker can finish in either order. Only
+    // the callback that consumed the matching switch can report its failure.
+    private fun notifyControlState(failed: ControlSwitch?) {
+        val message = JSONObject().put("type", if (failed == null) "control_state" else "control_connect_failed")
+        failed?.attempt?.link?.denialCode?.let { message.put("code", it) }
+        listener.onMessage(message)
     }
 
     private fun controlConnectFailed(reason: String, error: Exception? = null) {
@@ -372,7 +394,7 @@ class BluetoothClient internal constructor(
         if (current.phase in CONTROL_SWITCH_PHASES) return current.targetComputerId == computer
         val link = controlPhone?.linkFor(computer)
         val attempt = controlAttempts[computer]
-        if (link == null && attempt == null) return false
+        if (link == null && (attempt == null || attempt.switchCancelled)) return false
         val queued = pendingControlSwitch
         if (queued?.computer == computer &&
             ((attempt != null && queued.attempt === attempt) || (link != null && queued.belongsTo(link.generation)))) return true
@@ -389,9 +411,10 @@ class BluetoothClient internal constructor(
     }
 
     internal fun cancelOpeningControlSwitch(): Boolean = synchronized(lock) {
-        val wasOpening = pendingControlSwitch != null
+        val opening = pendingControlSwitch ?: return false
+        opening.attempt?.switchCancelled = true
         pendingControlSwitch = null
-        wasOpening
+        true
     }
 
     internal fun respondToControlOffer(offer: ControlCoordinator.IncomingOffer, accept: Boolean): Boolean =

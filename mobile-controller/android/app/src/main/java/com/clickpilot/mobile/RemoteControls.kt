@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.clickpilot.mobile.skin.drawSkin
@@ -41,7 +42,10 @@ private fun StickSurface(ready: Boolean, client: BluetoothClient, modifier: Modi
     val cap = skinStateImage("direction/stick-cap", stateName(disabled = !ready, pressed = capPressed))
     val description = androidx.compose.ui.res.stringResource(R.string.stick_description)
     Canvas(modifier
-        .semantics { contentDescription = description }
+        .semantics {
+            contentDescription = description
+            if (!ready) disabled()
+        }
         .pointerInput(ready, client) {
             if (!ready) return@pointerInput
             coroutineScope {

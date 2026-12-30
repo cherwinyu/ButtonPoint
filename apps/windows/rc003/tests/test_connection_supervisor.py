@@ -558,6 +558,40 @@ class StopBehaviorTests(unittest.TestCase):
 
 
 class RetryBackoffTests(unittest.TestCase):
+    def test_duplicate_input_wakes_are_coalesced_across_a_failed_retry(self):
+        async def scenario():
+            waiting = asyncio.Queue()
+
+            async def connect():
+                raise OSError("simulated device still unavailable")
+
+            async def cleanup():
+                pass
+
+            async def sleep(delay):
+                waiting.put_nowait(delay)
+                await asyncio.Future()
+
+            supervisor = ConnectionSupervisor(
+                connect, cleanup, retry_delay=15, max_retry_delay=60, sleep=sleep,
+            )
+            task = asyncio.create_task(supervisor.run_forever())
+            try:
+                self.assertEqual(await asyncio.wait_for(waiting.get(), 1), 15)
+                supervisor.wake_retry_backoff_from_input()
+                self.assertEqual(await asyncio.wait_for(waiting.get(), 1), 30)
+                supervisor.wake_retry_backoff_from_input()
+                for _ in range(5):
+                    await asyncio.sleep(0)
+                self.assertEqual(supervisor.attempt_count, 2)
+                supervisor.request_retry_now()
+                self.assertEqual(await asyncio.wait_for(waiting.get(), 1), 60)
+            finally:
+                await supervisor.stop()
+                await asyncio.wait_for(task, 1)
+
+        _run(scenario())
+
     def test_consecutive_connect_failures_back_off_until_the_configured_cap(self):
         attempts = []
         delays = []

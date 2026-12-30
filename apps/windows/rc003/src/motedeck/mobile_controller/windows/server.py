@@ -168,6 +168,10 @@ class MobileServer:
         with self._lock:
             if self._peer and self._peer[0] == device_id:
                 self._close_peer(self._peer[1])
+            v2 = self._v2
+        # Grant checks can re-enter the host. Do not hold the listener lock.
+        if v2 is not None:
+            v2.invalidate(device_id)
 
     def _retry_cleanup(self):
         source = self._cleanup_pending

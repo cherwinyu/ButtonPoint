@@ -147,12 +147,19 @@ internal fun RemotePointerLayout(
     viewportHeight: Dp,
     minimumSurface: Dp,
     horizontalPadding: Dp,
+    surfaceFirst: Boolean,
     modifier: Modifier = Modifier,
     shortcuts: (@Composable () -> Unit)?,
     surface: @Composable (Modifier) -> Unit,
 ) {
-    val padding = 12.dp
-    val gap = if (shortcuts == null) 0.dp else 12.dp
+    // Use smaller gaps before forcing the shortcut row below the fold.
+    val snug = surfaceFirst && shortcuts != null && viewportHeight < minimumSurface + 48.dp + 36.dp
+    val padding = if (snug) 4.dp else 12.dp
+    val gap = when {
+        shortcuts == null -> 0.dp
+        snug -> 6.dp
+        else -> 12.dp
+    }
     Layout(
         content = {
             Box { shortcuts?.invoke() }
@@ -166,8 +173,8 @@ internal fun RemotePointerLayout(
         val surfaceHeight = maxOf(remaining, minimumSurface.roundToPx())
         val controls = measurables[1].measure(Constraints.fixed(constraints.maxWidth, surfaceHeight))
         layout(constraints.maxWidth, toolbar.height + controls.height + spacing) {
-            toolbar.placeRelative(0, 0)
-            controls.placeRelative(0, toolbar.height + spacing)
+            controls.placeRelative(0, if (surfaceFirst) 0 else toolbar.height + spacing)
+            toolbar.placeRelative(0, if (surfaceFirst) controls.height + spacing else 0)
         }
     }
 }
@@ -180,6 +187,7 @@ internal fun RemoteShortcut(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     displayLabel: String = label,
+    iconOnly: Boolean = false,
 ) {
     val palette = MaterialTheme.colorScheme
     val ink = if (enabled) palette.onSurface else palette.onSurfaceVariant
@@ -195,7 +203,9 @@ internal fun RemoteShortcut(
         contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp),
         slot = "controls/key",
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (iconOnly && icon != null) {
+            Box(Modifier.clearAndSetSemantics { contentDescription = label }) { RemoteGlyph(icon, ink, 28.dp) }
+        } else Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null && LocalDensity.current.fontScale < 1.3f) RemoteGlyph(icon, ink, 14.dp)
             Text(
                 displayLabel,
@@ -216,6 +226,7 @@ internal fun RemoteKey(
     modifier: Modifier = Modifier,
     minimumHeight: Dp = 52.dp,
     shortcut: String? = null,
+    smallLabel: Boolean = false,
 ) {
     val palette = MaterialTheme.colorScheme
     val interactions = remember { MutableInteractionSource() }
@@ -235,13 +246,14 @@ internal fun RemoteKey(
         border = if (image != null && focused) BorderStroke(2.dp, focus) else null,
     ) {
         Column(
-            Modifier.skinBackground(image).padding(horizontal = 4.dp, vertical = 6.dp),
+            Modifier.skinBackground(image).padding(horizontal = 4.dp, vertical = if (smallLabel) 2.dp else 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 label, Modifier.readable(image != null, palette.surfaceVariant),
-                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                style = if (smallLabel) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
             )
             if (shortcut != null) Text(
                 shortcut,
@@ -287,6 +299,9 @@ internal fun RemoteNavigation(page: Int, onSelect: (Int) -> Unit) {
     Box(Modifier.fillMaxWidth().background(palette.background), contentAlignment = Alignment.Center) {
         BoxWithConstraints(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
             val margin = if (maxWidth < 340.dp) 12.dp else 16.dp
+            val tabStyle = if (largeText && maxWidth < 340.dp) MaterialTheme.typography.labelSmall
+                else MaterialTheme.typography.labelMedium
+            val iconTabs = largeText && maxWidth < 300.dp
             Column(Modifier.fillMaxWidth().padding(horizontal = margin)) {
                 Row(
                     Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
@@ -322,11 +337,13 @@ internal fun RemoteNavigation(page: Int, onSelect: (Int) -> Unit) {
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 if (customIcon) RemoteGlyph(icon, color, 14.dp, palette.background)
-                                Text(
+                                if (iconTabs) Box(Modifier.clearAndSetSemantics { contentDescription = fullLabel }) {
+                                    RemoteGlyph(icon, color, 24.dp, palette.background)
+                                } else Text(
                                     if (largeText) stringResource(shortLabel) else fullLabel,
                                     modifier = Modifier.clearAndSetSemantics { contentDescription = fullLabel },
                                     color = color,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = tabStyle,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     textAlign = TextAlign.Center,
                                 )

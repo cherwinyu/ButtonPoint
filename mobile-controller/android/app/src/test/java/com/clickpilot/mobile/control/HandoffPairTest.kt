@@ -37,6 +37,95 @@ import java.util.concurrent.CountDownLatch
 @Config(application = Application::class, sdk = [28])
 class HandoffPairTest {
     @Test
+    fun invitationRequiresAFreshConnectionAndRevocationEndsControl() {
+        val root = checkoutRoot()
+        val head = gitHead(root)
+        val script = File(root, "apps/windows/rc003/tests/handoff_pair_server.py")
+        val process = ProcessBuilder(pythonCommand(root) + listOf(script.absolutePath, "--admission"))
+            .redirectErrorStream(true).apply {
+                environment()["PYTHONPATH"] = File(root, "apps/windows/rc003/src").absolutePath
+                environment()["PYTHONUTF8"] = "1"
+            }.start()
+        val lines = Collections.synchronizedList(mutableListOf<String>())
+        val output = Thread({ process.inputStream.bufferedReader().forEachLine { lines += it } }, "admission-output")
+        output.start()
+        val controller = Robolectric.buildService(RemoteSessionService::class.java).create()
+        val service = controller.get()
+        val saved = SavedTarget("Test computer", "01:01:01:01:01:01")
+        val failures = mutableListOf<String>()
+        fun await(label: String, condition: () -> Boolean) {
+            waitFor(lines, head, label) {
+                shadowOf(Looper.getMainLooper()).idle()
+                if (condition()) "ok" else null
+            }
+        }
+        fun write(command: String) {
+            process.outputStream.write("$command\n".toByteArray(Charsets.UTF_8))
+            process.outputStream.flush()
+        }
+        fun host(command: String) {
+            write(command)
+            await(command) { "DONE $command" in lines }
+        }
+        try {
+            val ready = waitFor(lines, head) { seen(lines).firstOrNull { it.startsWith("READY ") } }
+            val port = ready.removePrefix("READY ").toInt()
+            service.attach(object : BluetoothClient.Listener {
+                override fun onStatus(status: String) = Unit
+                override fun onMessage(message: JSONObject) {
+                    if (message.optString("type") == "control_connect_failed") failures += message.optString("code")
+                }
+            })
+            fun request() {
+                check(service.requestControl(saved) {
+                    service.client.connectControlTransport(saved.address, service.coordinator) {
+                        DeletionTransport(Socket("127.0.0.1", port))
+                    }
+                })
+            }
+            fun inactive() = service.coordinator.snapshot().active == null && !service.client.controlReady(saved.address)
+            fun expectDenial() {
+                val count = failures.size
+                request()
+                await("denial") { failures.size > count && !service.hasControlForeground() }
+                check(failures.drop(count) == listOf("unauthorized"))
+                check(inactive())
+            }
+            fun connect() {
+                request()
+                await("active control") { service.coordinator.snapshot().active?.computerId == "010101010101" }
+            }
+            expectDenial()
+            host("EMPTY")
+            host("INVITE")
+            expectDenial()
+            host("APPROVE")
+            check(inactive())
+            connect()
+            service.client.setInputEnabled(true)
+            check(service.client.sendAction("keyboard.enter"))
+            await("single action") { "INPUT LEFT keyboard.enter" in lines }
+            host("PAUSE")
+            await("paused") { inactive() }
+            check(!service.client.sendAction("keyboard.enter"))
+            host("RESUME")
+            check(inactive())
+            connect()
+            host("REVOKE")
+            await("revoked") { inactive() }
+            check(!service.client.sendAction("keyboard.enter"))
+            expectDenial()
+            check(seen(lines).filter { it.startsWith("INPUT ") } == listOf("INPUT LEFT keyboard.enter"))
+        } finally {
+            controller.destroy()
+            runCatching { write("STOP") }
+            if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly()
+            output.join(5_000)
+        }
+        check(process.exitValue() == 0) { seen(lines) }
+    }
+
+    @Test
     fun deletingCommittingTargetRetiresOldOwnerAfterActualWindowsRevokeAck() {
         deletionPair { pair ->
             pair.recordMessages()

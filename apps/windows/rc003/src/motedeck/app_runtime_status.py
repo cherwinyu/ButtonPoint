@@ -217,6 +217,14 @@ class RuntimeStatusMixin:
         self._logger.info("manual reconnect requested; waking connection supervisor")
         self._supervisor.request_retry_now()
 
+    def _wake_rc001_retry_from_input(self) -> None:
+        if (
+            os.name == "nt"
+            and self._remote_profile == remote_selection.RC001_PROFILE
+            and self._accept_input_events
+        ):
+            self._supervisor.wake_retry_backoff_from_input()
+
     async def _runtime_status_heartbeat(self) -> None:
         from .voice_recovery_files import expire_recordings
         first_recording = self._config_root / "WeTypeRecovery" / "pending.wav"

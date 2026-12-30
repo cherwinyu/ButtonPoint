@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from motedeck.mobile_controller.windows.control_service import ControlService
 from motedeck.mobile_controller.windows.devices import DeviceRegistry
 from motedeck.mobile_controller.windows.host import PhoneHost
+from motedeck.mobile_controller.windows.server import MobileServer
 from motedeck.mobile_controller.windows.server_v2 import ServerV2, Session, SocketStream
 from motedeck.mobile_controller.windows.voice import PhoneDictation
 
@@ -154,7 +155,79 @@ def approved_devices(root, side):
     return devices
 
 
+def admission_pair():
+    """Exercise fresh grants and one Android client without device or input access."""
+    class Listener:
+        def listen(self):
+            listener.listen()
+
+        def accept(self):
+            stream, _ = listener.accept()
+            stream.settimeout(None)
+            return stream, PHONE
+
+        def close(self):
+            listener.close()
+
+    class Receiver(MobileServer):
+        running = False
+
+        def start(self):
+            self._v2.start(Listener())
+            self.running = True
+
+        def close(self):
+            self.running = False
+            self._v2.close()
+            return True
+
+    def create(*, devices):
+        backend = Backend("LEFT")
+        receiver = Receiver(None, backend, devices)
+        receiver.control = ControlService(devices, backend, LEFT)
+        receiver._v2 = ServerV2(receiver.control)
+        return receiver, None
+
+    with tempfile.TemporaryDirectory() as folder, socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.settimeout(0.2)
+        host = PhoneHost(
+            Path(folder), server_factory=create, owner_factory=lambda: SimpleNamespace(close=lambda: None),
+        )
+        try:
+            if not host.set_enabled(True):
+                raise RuntimeError("test receiver could not start")
+            host._worker.join(5)
+            assert host.status().phase == "listening"
+            print(f"READY {listener.getsockname()[1]}", flush=True)
+            invitation = None
+            for line in sys.stdin:
+                command = line.strip()
+                if command == "STOP":
+                    break
+                if command == "EMPTY":
+                    assert not host.devices()
+                elif command == "INVITE":
+                    invitation = host.invite()
+                elif command == "APPROVE":
+                    assert [(row["device_id"], row["invite"]) for row in host.devices()] == [(PHONE, invitation)]
+                    host.approve(PHONE, invitation, name="Test phone")
+                elif command in {"PAUSE", "RESUME", "REVOKE"}:
+                    if not host.permission(PHONE, command.lower()):
+                        raise RuntimeError("test grant change failed")
+                else:
+                    raise ValueError("unknown command")
+                assert host.control_surface().active_phone is None
+                print(f"DONE {command}", flush=True)
+        finally:
+            if not host.shutdown(timeout=5):
+                raise RuntimeError("test receiver could not stop")
+
+
 def main():
+    if sys.argv[1:] == ["--admission"]:
+        admission_pair()
+        return
     clock = Clock()
     hold = Hold()
     root = tempfile.mkdtemp(prefix="buttonpoint-pair-")

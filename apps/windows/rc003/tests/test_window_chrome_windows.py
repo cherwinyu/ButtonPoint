@@ -1,4 +1,4 @@
-"""Tests for the native Windows title-bar color adapter."""
+"""Tests for native Windows settings-window chrome."""
 
 from __future__ import annotations
 
@@ -103,6 +103,98 @@ class WindowChromeWindowsTests(unittest.TestCase):
             )
         )
         self.assertFalse(touched)
+
+
+class FramelessWindowDpiTests(unittest.TestCase):
+    def setUp(self) -> None:
+        try:
+            from PySide6 import QtGui
+        except ImportError as exc:
+            self.skipTest(f"PySide6 unavailable: {exc}")
+
+        self.chrome = window_chrome_windows
+        self.window = mock.Mock()
+        self.window.winId.return_value = 4321
+        self.window.isVisible.return_value = False
+        self.window.devicePixelRatio.return_value = 1.0
+        self.window.minimumWidth.return_value = 1080
+        self.window.minimumHeight.return_value = 660
+        self.user32 = mock.Mock()
+        self.user32.IsZoomed.return_value = False
+        self.user32.GetWindowRect.side_effect = self._get_window_rect
+        self.user32.GetDpiForWindow.return_value = 96
+        self.app = mock.Mock()
+        self.enterContext(mock.patch.object(QtGui, "QGuiApplication"))
+        QtGui.QGuiApplication.instance.return_value = self.app
+        self.enterContext(mock.patch.object(ctypes, "WinDLL", return_value=self.user32, create=True))
+        self.enterContext(mock.patch.object(self.chrome, "_install_dwm"))
+        self.enterContext(mock.patch.object(self.chrome, "_filters", []))
+
+    @staticmethod
+    def _get_window_rect(_handle, pointer):
+        rect = ctypes.cast(pointer, ctypes.POINTER(ctypes.wintypes.RECT)).contents
+        rect.left, rect.top, rect.right, rect.bottom = -1500, -150, -300, 550
+        return True
+
+    def _install(self, *, resizable=True) -> None:
+        self.assertTrue(self.chrome.install_frameless_window(
+            self.window, platform="win32", resizable=resizable,
+        ))
+        self.event_filter = self.app.installNativeEventFilter.call_args.args[0]
+
+    def _native_message(self, command, lparam):
+        msg = ctypes.wintypes.MSG()
+        msg.hWnd = self.window.winId()
+        msg.message = command
+        msg.lParam = lparam
+        return self.event_filter.nativeEventFilter(b"windows_generic_MSG", ctypes.addressof(msg))
+
+    def _hit_test(self, x, y):
+        lparam = ((y & 0xFFFF) << 16) | (x & 0xFFFF)
+        return self._native_message(self.chrome._WM_NCHITTEST, lparam)
+
+    def _minimum_track_size(self):
+        bounds = self.chrome._MINMAXINFO()
+        self.assertEqual(self._native_message(self.chrome._WM_GETMINMAXINFO, ctypes.addressof(bounds)), (True, 0))
+        return bounds.ptMinTrackSize.x, bounds.ptMinTrackSize.y
+
+    def test_hit_testing_follows_current_window_dpi_while_qt_lags(self) -> None:
+        self._install()
+        c = self.chrome
+        self.assertEqual(self._hit_test(-1493, -143), (True, c._HTCLIENT))
+        self.assertEqual(self._minimum_track_size(), (1080, 660))
+
+        self.user32.GetDpiForWindow.return_value = 144
+        self.assertEqual(self._hit_test(-1493, -143), (True, c._HTTOPLEFT))
+        self.assertEqual(self._hit_test(-307, -125), (True, c._HTRIGHT))
+        self.assertEqual(self._hit_test(-1000, -143), (True, c._HTTOP))
+        self.assertEqual(self._hit_test(-1000, 543), (True, c._HTBOTTOM))
+        for x in (-900, -500, -450, -400):
+            self.assertEqual(self._hit_test(x, -125), (True, c._HTCLIENT))
+        self.assertEqual(self._minimum_track_size(), (1620, 990))
+        self.assertEqual(self.user32.GetDpiForWindow.call_args.args[0].value, 4321)
+
+        self.user32.IsZoomed.return_value = True
+        self.assertEqual(self._hit_test(-1493, -143), (False, 0))
+        self.user32.IsZoomed.return_value = False
+        self.user32.GetDpiForWindow.return_value = 96
+        self.window.devicePixelRatio.return_value = 1.5
+        self.assertEqual(self._hit_test(-1493, -143), (True, c._HTCLIENT))
+        self.assertEqual(self._minimum_track_size(), (1080, 660))
+
+    def test_dpi_lookup_failure_falls_back_to_qt(self) -> None:
+        self._install()
+        self.window.devicePixelRatio.return_value = 1.5
+        self.user32.GetDpiForWindow.return_value = 0
+        self.assertEqual(self._hit_test(-1493, -143), (True, self.chrome._HTTOPLEFT))
+        self.user32.GetDpiForWindow.side_effect = OSError("DPI unavailable")
+        self.assertEqual(self._minimum_track_size(), (1620, 990))
+
+    def test_missing_dpi_api_does_not_disable_frameless_window(self) -> None:
+        del self.user32.GetDpiForWindow
+        self.window.devicePixelRatio.return_value = 1.5
+        self._install()
+        self.assertEqual(self._minimum_track_size(), (1620, 990))
 
 
 if __name__ == "__main__":

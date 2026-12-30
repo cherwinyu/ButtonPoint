@@ -12,6 +12,8 @@ Open the ButtonPoint log directory from Settings, or find `app.log` under `%LOCA
 
 If ButtonPoint disappears, reopen it from the same Windows session. A `previous_run` entry with `previous_outcome=missing_exit_record` identifies a run that did not finish its exit logging. It carries that run's PID, version, last recorded stage, and last-seen UTC time. While the UI event loop is healthy, ButtonPoint updates this time once a minute without adding log lines. Use the PID and time to correlate an abrupt exit with Windows application events. The last-seen time is a lower bound on when the previous run disappeared, and a missing exit record alone cannot identify a native crash, forced termination, or power loss.
 
+A successful terminal marker stays in the session's log directory until the next run. Check `previous_build` (source or frozen), `previous_parent_pid` and the run ID before correlating another process's exit. Look for `marker_write_failed` and `marker_write_recovered` with the last successful marker time. If both the marker and logging fail, the final event may be unavailable.
+
 ## Configuration isolation
 
 - Hide taskbar icon in Settings → General controls the main-window icon on the bottom taskbar, takes effect immediately, and is saved. The notification-area tray icon remains available to restore the window. The existing Keep in tray after closing window switch is unchanged: enabled means closing only hides the window; disabled means a full application exit.

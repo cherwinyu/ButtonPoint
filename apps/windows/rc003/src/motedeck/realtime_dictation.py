@@ -89,6 +89,7 @@ class RealtimeDictationJob:
         self.retry, self.closed = threading.Event(), threading.Event()
         self.lock = threading.Lock()
         self.streaming = True
+        self.capture_started = False
         self.state = "PREPARING"
         self.recording = self.cleanup_pending = False
         self.session = self.writer = None
@@ -290,6 +291,9 @@ class RealtimeDictationJob:
             session.prepare()
             if not self.allowed():
                 raise VoiceError("voice_cancelled")
+            # start_stream may press the provider key before raising. Only
+            # failures strictly before this boundary can retire without IME proof.
+            self.capture_started = True
             session.start_stream()
             if not self.allowed():
                 raise VoiceError("voice_cancelled")

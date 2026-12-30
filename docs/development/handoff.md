@@ -8,8 +8,8 @@
 
 ## 接手第一天
 
-1. 按 [下一阶段计划](next-work.md)给每项指定实际测试端、输入候选、开始条件和采集方式。优先开两个并行工作项，分别验证真实 WeType 的可用观察来源和组织双 Windows／双 Android 的现场矩阵。缺少设备的一项保留具体阻塞，继续有条件的工作。
-2. 在独立 Windows 开发目录验证 Python 3.12、`PYTHONPATH=src`、隔离的 `LOCALAPPDATA`、`RC003_DISABLE_LIVE_INPUT=1` 和 Qt offscreen。按变更面选择测试，外部确认从 `tests.test_control_service` 与 `tests.wetype_continuation` 开始，Android 从 `HandoffPairTest` 和 `ControlCoordinatorTest` 开始。运行方法、完整构建和签名边界见 [构建与测试](public-build.md)。
+1. 按[下一阶段计划](next-work.md)先核对候选与设备条件。优先完成[单手机连接、授权和撤销](field-acceptance.md#单手机蓝牙控制)。分别登记双机换控、实体遥控器和旧版升级的阻塞条件。
+2. 在独立 Windows 开发目录验证 Python 3.12、`PYTHONPATH=src`、隔离的 `LOCALAPPDATA`、`RC003_DISABLE_LIVE_INPUT=1` 和 Qt offscreen。手机连接从 `tests.test_control_service` 与 `tests.test_mobile_windows_host` 开始，Android 从 `ControlSwitchContinuationTest` 和 `HandoffPairTest` 开始。运行方法、完整构建和签名边界见[构建与测试](public-build.md)。
 3. 每项记录候选 SHA、tree、构件哈希、签名类型、日期、设备与系统版本、受控场景、命令/步骤、退出码和日志路径。设备记录另填预期目标、实际目标、请求/代次、断线或取消序列及采样结果。公开证据仅写脱敏摘要。
 4. 修复时在独立任务分支保留失败复现与回归。按实际合入基线执行 [版本规则](../../CONTRIBUTING.md#versioning)、增量分发回执、相对链接和相关 CI。产品输入或测试范围失效后重验相应项，旧候选的测试或构件继续归它原来的 SHA。
 
@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | 语音连续交付和退出 | 已有受控双调度、右 Ctrl 原归属、焦点与资源清理回归 | 实体按键、真实录音、休眠与强杀恢复 |
 | 手机控制交接 | 真实编解码与受控连接验证已删除 B、精确晚 ACK 和后继代次 | 双手机双主机、真实通知与现场错误目标计数 |
-| WeType 外部完成 | 控制服务有可信编辑器确认接口，单测覆盖本地先/外部先和错目标 | 真实编辑器观察器及可归因的逐次提交信号 |
+| WeType 外部完成 | 保留逐录音确认约束 | 输入框跳动、语音延迟和迟到落字已排除 |
 | Chromecast 9451 | 软件发现通过，未知 GATT 布局拒绝 | 实体固件、实际语音和主备运行行为 |
 | 正式安装 | 同源开发构件可做设备预验 | 生产签名、真实安装器、保数据升级、回滚和卸载 |
 

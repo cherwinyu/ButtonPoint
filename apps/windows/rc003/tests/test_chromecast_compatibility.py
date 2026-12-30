@@ -22,7 +22,7 @@ from motedeck import chromecast_diagnostics_windows as diagnostics
 from motedeck import chromecast_hid_gatt_windows as gatt, chromecast_hid_worker as worker
 from motedeck import chromecast_hid_tap_windows as tap_driver, remote_selection
 from motedeck.chromecast_buttons import ButtonReceiver
-from motedeck.chromecast_channel import Channel, SessionIdentity
+from motedeck.chromecast_channel import Channel, ChannelError, SessionIdentity
 from motedeck.chromecast_client import Client
 from motedeck.chromecast_pipe_windows import PipeError
 
@@ -331,3 +331,30 @@ class DelayedVoiceTests(unittest.TestCase):
         future = receiver.decode(sender.encode("voice", event="host_stop", data="", attempt=3, time=8))
         with self.assertRaisesRegex(PipeError, "^capture_lost$"):
             client._receive_voice(future, 3)
+
+    def test_previous_worker_voice_events_are_rejected_after_restart(self):
+        entity = "a" * 64
+        for kind, data in (("audio", "1234"), ("host_stop", ""), ("state", "stopping")):
+            with self.subTest(kind=kind):
+                previous = Client(entity, mode="run", on_edge=mock.Mock(), on_voice=mock.Mock())
+                replacement = Client(entity, mode="run", on_edge=mock.Mock(), on_voice=mock.Mock())
+                self.assertNotEqual(previous.identity.generation, replacement.identity.generation)
+                old_sender = Channel(previous.identity, commands=False)
+                new_sender = Channel(replacement.identity, commands=False)
+                new_receiver = Channel(replacement.identity, commands=False)
+
+                old_sender.encode("ready")
+                old_sender.encode("voice", event="host_start", data="", attempt=1, time=1)
+                old_frame = old_sender.encode("voice", event=kind, data=data, attempt=1, time=2)
+                previous.stop()
+                new_receiver.decode(new_sender.encode("ready"))
+                start = new_receiver.decode(new_sender.encode("voice", event="host_start", data="", attempt=1, time=2))
+                replacement._receive_voice(start, 2)
+
+                # The old frame matches the expected sequence and attempt, and
+                # its timestamp would pass the voice event's age check.
+                with self.assertRaises(ChannelError) as rejected:
+                    new_receiver.decode(old_frame)
+                self.assertEqual(str(rejected.exception.__cause__), "session_mismatch")
+                self.assertTrue(new_receiver.closed)
+                replacement.on_voice.assert_called_once_with(start)

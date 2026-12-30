@@ -26,6 +26,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -117,6 +118,9 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
     private val latestControlCapabilities = LinkedHashMap<String, ControlCapabilities>()
     private var retainedActiveCapabilities: ControlCapabilities? = null
     private var observer: BluetoothClient.Listener? = null
+    // A reply can arrive while a permission prompt or configuration change has
+    // detached the page. Keep only its message cell for the pending handshake.
+    private var pausedNotice: MutableState<Int?>? = null
     private val main = Handler(Looper.getMainLooper())
     private var recoveryDevice: BluetoothDevice? = null
     private var recoveryToken: String? = null
@@ -189,6 +193,7 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
     override fun onBind(intent: Intent): IBinder = LocalBinder()
 
     internal fun attach(listener: BluetoothClient.Listener) {
+        pausedNotice = null
         if (observer != null && observer !== listener) {
             client.setInputEnabled(false)
             observer?.onStatus("disconnected")
@@ -209,10 +214,11 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
     }
 
     internal fun owns(listener: BluetoothClient.Listener) = observer === listener
-    internal fun detach(listener: BluetoothClient.Listener) {
+    internal fun detach(listener: BluetoothClient.Listener, notice: MutableState<Int?>? = null) {
         if (owns(listener)) {
             client.setInputEnabled(false)
             if (lastStatus == "reconnecting") disconnect()
+            pausedNotice = notice?.takeIf { client.controlSwitchOpening() != null && coordinator.snapshot().active == null }
             observer = null
             refreshIncomingOffer()
         }
@@ -225,6 +231,7 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
     internal fun requestControl(saved: SavedTarget, openTransport: () -> Unit): Boolean {
         val computer = ComputerStore.computerId(saved.address) ?: return false
         if (target != null) return false
+        pausedNotice = null
         controlComputers[computer] = saved
         if (controlToken == null) {
             val token = UUID.randomUUID().toString()
@@ -253,6 +260,7 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
 
     internal fun connect(device: BluetoothDevice, slot: Int, saved: SavedTarget) {
         if (coordinator.snapshot().active != null) return
+        pausedNotice = null
         controlToken = null
         clearRecovery()
         recoveryDevice = device
@@ -390,6 +398,14 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
             }
         }
         if (type == "control_state" || type == "control_connect_failed" || (type == "ready" && computer != null)) {
+            // BluetoothClient reports failure only for the matching, uncancelled
+            // switch. Deliver before the last link closes and stops this service.
+            if (pausedNotice != null && client.controlSwitchOpening() == null) {
+                if (type == "control_connect_failed" && !client.isReady() && coordinator.snapshot().active == null) {
+                    pausedNotice?.value = controlConnectionErrorResource(message.optString("code"))
+                }
+                pausedNotice = null
+            }
             pruneRetainedCapabilities()
             maintainControlSession()
             refreshIncomingOffer()
@@ -605,6 +621,7 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
     }
 
     private fun finishSession(status: String) {
+        pausedNotice = null
         Log.i("ButtonPointRecovery", "state=complete status=$status attempts=${recovery.attempts} ms=${SystemClock.elapsedRealtime()}")
         clearRecovery()
         target = null
@@ -707,6 +724,7 @@ class RemoteSessionService : Service(), BluetoothClient.Listener {
     override fun onDestroy() {
         clearRecovery()
         observer = null
+        pausedNotice = null
         target = null
         controlToken = null
         refreshIncomingOffer()

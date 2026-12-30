@@ -19,6 +19,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import uuid
 import zipfile
 import zlib
 from contextlib import contextmanager
@@ -281,8 +282,8 @@ class Installation:
         return (self.start.with_name("ClickPilot") / "ClickPilot.lnk",
                 self.desktop / "ClickPilot.lnk")
 
-    def owned_startup(self, executable):
-        value = self.registry.startup()
+    @staticmethod
+    def validate_startup(value, executable):
         if value is not None:
             command, kind = value
             expected = subprocess.list2cmdline([str(executable), "--background"])
@@ -290,19 +291,63 @@ class Installation:
             require(kind == 1 and command in {expected, quoted}, "Ambiguous ButtonPoint startup command")
         return value
 
-    def registration(self):
+    def owned_startup(self, executable):
+        return self.validate_startup(self.registry.startup(), executable)
+
+    def registration(self, version=None):
+        executable = self.executable if version is None else self.root / f"ButtonPoint {version}.exe"
         uninstaller = self.root / NATIVE_FILES[0]
         values = {
-            "DisplayName": "ButtonPoint", "DisplayVersion": self.version, "Publisher": "ButtonPoint",
-            "InstallLocation": str(self.root) + "\\", "DisplayIcon": str(self.executable),
+            "DisplayName": "ButtonPoint", "DisplayVersion": version or self.version, "Publisher": "ButtonPoint",
+            "InstallLocation": str(self.root) + "\\", "DisplayIcon": str(executable),
             "UninstallString": f'"{uninstaller}"', "QuietUninstallString": f'"{uninstaller}" /SILENT',
         }
         return {name: [value, 1] for name, value in values.items()} | {"NoModify": [1, 4], "NoRepair": [1, 4]}
 
-    def legacy(self, catalogue, registration):
+    def previous_links(self, registration):
+        if registration and registration.get("DisplayName") == ["ButtonPoint", 1]:
+            version = registration["DisplayVersion"][0]
+            require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+                    and registration == self.registration(version), "Unexpected previous ButtonPoint registration")
+            return self.links(version)
+        return self.links()
+
+    def verify_predecessor(self, source, registration, files, root):
+        # The installer supplies the reviewed manifest digest. The installed
+        # receipt alone cannot authorize a new version or altered payload.
+        version, kind = registration["DisplayVersion"]
+        require(kind == 1 and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+                and tuple(map(int, version.split("."))) < tuple(map(int, self.version.split(".")))
+                and registration == self.registration(version), "Not an approved older ButtonPoint registration")
+        manifest = {name: sha for name, sha in files.items()
+                    if name not in NATIVE_FILES and name != self.installed_log.name}
+        expected = f"ButtonPoint {version}.exe"
+        require(source["executable"] == expected and expected in manifest
+                and self.installed_log.name in files and NATIVE_FILES[1] in files
+                and files.get(NATIVE_FILES[0]) == source["uninstaller"]
+                and hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest() == source["manifest_sha256"],
+                "The previous ButtonPoint installation differs from the approved build")
+        receipt_path = root / "buttonpoint-candidate.json"
+        receipt = load(receipt_path)
+        require(sha256(receipt_path) == manifest.get(receipt_path.name) and receipt["version"] == version
+                and receipt["source_commit"] == source["source_commit"] and receipt["source_tree"] == source["source_tree"],
+                "Unapproved ButtonPoint source revision")
+
+    def previous_installation(self, catalogue, registration):
         version = registration.get("DisplayVersion", [None])[0]
         old = catalogue.get(version)
         require(old is not None, f"Unsupported installed ButtonPoint version: {version}; retained at {self.root}")
+        if old.get("product") == "ButtonPoint":
+            record = load(self.installed_log)
+            files = record["files"]
+            require(record["version"] == version and self.installed_log.name not in files,
+                    "Invalid previous ButtonPoint receipt")
+            files = files | {self.installed_log.name: sha256(self.installed_log)}
+            self.verify_predecessor(old, registration, files, self.root)
+            require(self.native_files(self.root) == {name: files[name] for name in NATIVE_FILES if name in files},
+                    "The previous native uninstaller files changed")
+            _verify_tree(self.root, _manifest(files))
+            return files, self.root / old["executable"], record["links"]
         require(set(registration) <= LEGACY_VALUES, "Unknown values in legacy ButtonPoint registration")
         expected = {
             "DisplayName": "ClickPilot", "Publisher": "ClickPilot", "Inno Setup: App Path": str(self.root),
@@ -318,7 +363,7 @@ class Installation:
         files = old["files"] | self.native_files(self.root, product="ClickPilot")
         require(files[NATIVE_FILES[0]] == old["uninstaller"], "Unverified legacy ButtonPoint uninstaller executable")
         _verify_tree(self.root, _manifest(files))
-        return files, old_executable
+        return files, old_executable, None
 
     @staticmethod
     def native_files(root, *, product="ButtonPoint"):
@@ -337,11 +382,18 @@ class Installation:
         registration = self.registry.read()
         present = _existing_directory(self.root)
         require(present == (registration is not None), f"Installation directory and AppId disagree: {self.root}")
-        old_files, old_executable = self.legacy(catalogue, registration) if present else (None, self.executable)
+        old_files, old_executable, recorded_links = (
+            self.previous_installation(catalogue, registration) if present else (None, self.executable, None)
+        )
         startup = self.owned_startup(old_executable)
         require(present or startup is None, "Existing ButtonPoint startup command without an installed product")
-        previous_links = [link_contents(path) for path in self.links()]
-        for path, contents in zip(self.links(), previous_links):
+        old_paths = self.previous_links(registration)
+        previous_links = [link_contents(path) for path in old_paths]
+        if registration and registration.get("DisplayName") == ["ButtonPoint", 1]:
+            require(isinstance(recorded_links, list) and len(recorded_links) == 2
+                    and all(found is None or found == recorded for found, recorded in zip(previous_links, recorded_links)),
+                    "An installed ButtonPoint shortcut has been replaced")
+        for path, contents in zip(old_paths, previous_links):
             if contents is not None:
                 require(present, f"Unregistered ButtonPoint shortcut: {path}")
                 shell_link(path, old_executable)
@@ -374,15 +426,45 @@ class Installation:
         require(state["phase"] in {"preparing", "ready", "registering", "committed"}, "Unknown ButtonPoint transaction phase")
         if self.inputs is not None:
             require(state["manifest"] == self.inputs["manifest"], "Recovery requires the exact ButtonPoint candidate")
+            require(len(state["new_links"]) == len(state["previous_links"]) == 2, "Incomplete shortcut record")
+            self.validate_startup(state["new_startup"], self.executable)
+            require((state["previous_startup"] is None) == (state["new_startup"] is None),
+                    "Inconsistent startup ownership")
             registration = state["previous_registration"]
             files = state["previous_files"]
             if registration is not None:
                 source = self.inputs["previous"].get(registration.get("DisplayVersion", [None])[0])
-                require(source is not None and files is not None and files.get(NATIVE_FILES[0]) == source["uninstaller"] and
-                        {name: hash_value for name, hash_value in files.items() if name not in NATIVE_FILES} == source["files"],
-                        "Recovery requires the original admitted ButtonPoint installation")
+                require(source is not None and files is not None, "Missing approved previous installation")
+                self.validate_startup(state["previous_startup"], self.root / source["executable"])
+                if source.get("product") == "ButtonPoint":
+                    old_root = self.previous if _existing_directory(self.previous) else self.root
+                    self.verify_predecessor(source, registration, files, old_root)
+                    log_path = old_root / self.installed_log.name
+                    prior = load(log_path)
+                    require(sha256(log_path) == files[self.installed_log.name]
+                            and prior["version"] == registration["DisplayVersion"][0]
+                            and prior["files"] == {n: h for n, h in files.items() if n != self.installed_log.name}
+                            and len(prior["links"]) == 2
+                            and all(a is None or a == b for a, b in zip(state["previous_links"], prior["links"])),
+                            "Previous ButtonPoint receipt changed during maintenance")
+                else:
+                    require(files.get(NATIVE_FILES[0]) == source["uninstaller"] and
+                            {name: sha for name, sha in files.items() if name not in NATIVE_FILES} == source["files"],
+                            "Recovery requires the original admitted ButtonPoint installation")
             else:
-                require(files is None, "Unexpected backup inventory for first install")
+                require(files is None and state["previous_startup"] is None and state["previous_links"] == [None, None],
+                        "Unexpected backup inventory for first install")
+            if state["phase"] == "preparing":
+                require(state["new_links"] == [None, None], "Unexpected shortcuts during preparation")
+            else:
+                require(isinstance(state["desktop"], bool)
+                        and [item is not None for item in state["new_links"]] == [True, state["desktop"]],
+                        "Incomplete staged shortcut record")
+                for index, saved in enumerate(state["new_links"]):
+                    shortcut = self.work / f"new-{index}.lnk"
+                    require(saved == link_contents(shortcut), "Staged ButtonPoint shortcut changed")
+                    if saved is not None:
+                        shell_link(shortcut, self.executable)
         return state
 
     def activate(self):
@@ -391,24 +473,31 @@ class Installation:
         _verify_tree(self.stage, _manifest(state["manifest"]))
         require(self.registry.read() == state["previous_registration"], "ButtonPoint registration changed before replacement")
         require(self.registry.startup() == state["previous_startup"], "ButtonPoint startup changed before replacement")
+        self.reconcile_links(state, rollback=False, check_only=True)
         if state["previous_files"] is not None:
             _verify_tree(self.root, _manifest(state["previous_files"]))
             verify_available(self.root, state["previous_files"])
             move(self.root, self.previous)
         move(self.stage, self.root)
 
-    def reconcile_links(self, state, *, rollback):
+    def reconcile_links(self, state, *, rollback, check_only=False):
         for paths, previous, desired in (
-            (self.links(), state["previous_links"], [None, None]),
+            (self.previous_links(state["previous_registration"]), state["previous_links"], [None, None]),
             (self.links(self.version), [None, None], state["new_links"]),
         ):
             for path, old, new in zip(paths, previous, desired):
                 actual = link_contents(path)
-                require(actual in (old, new), f"ButtonPoint shortcut changed during maintenance: {path}")
+                if check_only and not rollback:
+                    require(actual == old, f"ButtonPoint shortcut changed before replacement: {path}")
+                else:
+                    require(actual in (old, new), f"ButtonPoint shortcut changed during maintenance: {path}")
                 temporary = path.with_name(path.name + ".buttonpoint-writing")
                 partial = link_contents(temporary)
                 if partial is not None:
                     require(rollback and partial in (old, new), f"Unrecognized unfinished ButtonPoint shortcut: {temporary}")
+                if check_only:
+                    continue
+                if partial is not None:
                     temporary.unlink()
                 target = old if rollback else new
                 if actual == target:
@@ -417,20 +506,27 @@ class Installation:
                     path.unlink()
                 else:
                     path.parent.mkdir(parents=True, exist_ok=True)
+                    # A crash in an exclusive write can leave zero or partial bytes.
+                    # Keep them in the transaction archive, not at the reserved
+                    # legacy name above. A relocated desktop on another volume
+                    # needs a unique sibling for an atomic, no-replace rename.
+                    direct_directory(path.parent)
+                    folder = self.work if self.work.stat().st_dev == path.parent.stat().st_dev else path.parent
+                    temporary = folder / f"ButtonPoint-{uuid.uuid4().hex}.buttonpoint-writing"
                     with temporary.open("xb") as stream:
                         stream.write(base64.b64decode(target, validate=True))
                         stream.flush()
                         os.fsync(stream.fileno())
                     move(temporary, path)
 
-    def reconcile_registration(self, state, *, rollback):
+    def reconcile_registration(self, state, *, rollback, check_only=False):
         old = state["previous_registration"]
         new = self.registration()
         actual = self.registry.read()
         for name, value in (actual or {}).items():
             require(value in ((old or {}).get(name), new.get(name)), f"Unknown registration value at recovery: {name}")
         target = old if rollback else new
-        if actual != target:
+        if not check_only and actual != target:
             self.registry.write(target)
 
     def reconcile_startup(self, state, *, rollback):
@@ -462,8 +558,6 @@ class Installation:
         self.archive()
 
     def archive(self):
-        import uuid
-
         archive = self.work.with_name(f"ButtonPoint.install-{uuid.uuid4().hex}")
         move(self.work, archive)
         print(f"ButtonPoint transaction retained at {archive}.")
@@ -475,11 +569,26 @@ class Installation:
             return
         require(self.registry.startup() in (state["previous_startup"], state["new_startup"]),
                 "ButtonPoint startup changed during maintenance")
+        # Refuse external changes before moving either program tree. Recheck
+        # at write time as the shortcuts and registration can change again.
+        self.reconcile_registration(state, rollback=True, check_only=True)
+        self.reconcile_links(state, rollback=True, check_only=True)
         old = state["previous_files"]
         backup = _existing_directory(self.previous)
         active = _existing_directory(self.root)
         if backup:
             _verify_tree(self.previous, _manifest(old))
+        if self.inputs is not None and old is not None:
+            version = state["previous_registration"]["DisplayVersion"][0]
+            target = self.root / self.inputs["previous"][version]["executable"]
+            # Validate the actual shortcut target before restoring recorded
+            # bytes, even if both the local receipt and journal were edited.
+            with tempfile.TemporaryDirectory(dir=self.work) as folder:
+                for index, saved in enumerate(state["previous_links"]):
+                    if saved is not None:
+                        shortcut = Path(folder) / f"previous-{index}.lnk"
+                        shortcut.write_bytes(base64.b64decode(saved, validate=True))
+                        shell_link(shortcut, target)
         if active and (backup or old is None):
             direct_directory(self.root)
             extras = {}

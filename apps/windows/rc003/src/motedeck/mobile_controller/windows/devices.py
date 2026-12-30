@@ -79,6 +79,11 @@ class DeviceRegistry:
             if key not in self._devices and len(self._pending) < 32:
                 self._pending.add(key)
 
+    def clear_pending(self):
+        """Forget transient observations without changing any saved grants."""
+        with self._lock:
+            self._pending.clear()
+
     def authorize(self, device_id):
         with self._lock:
             return self._devices.get(device_key(device_id), {}).get("state") == "approved"

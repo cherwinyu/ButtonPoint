@@ -7419,6 +7419,254 @@ class InputLifecycleTests(_AppWiringTestCase):
         self.assertEqual(reconnects, [])
 
 
+@unittest.skipUnless(os.name == "nt", "Windows RC001 recovery wiring")
+class RC001RecoveryTests(_AppWiringTestCase):
+    def setUp(self):
+        super().setUp()
+        self.app._remote_profile = app_module.remote_selection.RC001_PROFILE
+        self.app._supervisor._retry_delay = 60.0
+        self.app._supervisor._next_retry_delay = 60.0
+        self.app._supervisor._max_retry_delay = 60.0
+
+    def _exercise_input_backoff(self, *, arrival):
+        supervisor = self.app._supervisor
+        backoff = asyncio.Event()
+        connecting = asyncio.Event()
+        finish_connect = asyncio.Event()
+        selected_path = "selected-rc001"
+        missing_path = app_module.hid_identity.NoDevicePathFoundError("remote asleep")
+        listener = _FakeRecoveringRawListener()
+        raw_timers = []
+        state = bridge_runtime_status.BridgeConnectionState
+
+        def raw_timer(_delay, callback):
+            timer = _ManualTimer(callback)
+            raw_timers.append(timer)
+            return timer
+
+        self.app._raw_input_timer_factory = raw_timer
+
+        async def connect():
+            if supervisor.attempt_count == 1:
+                self.app._publish_runtime_status(state.RETRY_WAIT)
+                raise OSError("remote asleep")
+            self.app._publish_runtime_status(state.CONNECTING)
+            connecting.set()
+            await finish_connect.wait()
+            self.app._publish_runtime_status(state.CONNECTED)
+
+        async def sleep(delay):
+            self.assertEqual(delay, 60.0)
+            backoff.set()
+            await asyncio.Future()
+
+        def key_down(path=selected_path, *, pressed=True, decode_error=None):
+            return raw_input_windows.RawInputEvent(
+                "hid", pressed, device_path=path, decode_error=decode_error,
+            )
+
+        async def scenario():
+            supervisor._connect = connect
+            supervisor._sleep = sleep
+            task = asyncio.create_task(supervisor.run_forever())
+            try:
+                await asyncio.wait_for(backoff.wait(), 1)
+                if arrival:
+                    keyboard = self.app._hid_listener
+                    self.assertIsNone(keyboard.raw_callback)
+                    self.assertEqual(supervisor.attempt_count, 1)
+                    raw_timers[-1].fire()
+                    self.assertEqual(keyboard.stop_calls, 1)
+                    self.assertIs(self.app._hid_listener, listener)
+                else:
+                    self.app._on_raw_physical_event(
+                        key_down(), _listener=_FakeRecoveringRawListener(),
+                        _generation=self.app._raw_input_generation - 1,
+                    )
+                    listener.raw_callback(key_down("some-other-device"))
+                    listener.raw_callback(key_down(pressed=False))
+                    listener.raw_callback(key_down(decode_error="invalid report"))
+                    for _ in range(5):
+                        await asyncio.sleep(0)
+                    self.assertEqual(supervisor.attempt_count, 1)
+                if not arrival:
+                    await asyncio.to_thread(listener.raw_callback, key_down())
+                for _ in range(4):
+                    listener.raw_callback(key_down())
+                await asyncio.wait_for(connecting.wait(), 1)
+                listener.raw_callback(key_down())
+                finish_connect.set()
+                await asyncio.sleep(0)
+                listener.raw_callback(key_down())
+                for _ in range(5):
+                    await asyncio.sleep(0)
+                self.assertEqual(supervisor.attempt_count, 2)
+                self.assertEqual(supervisor.cleanup_count, 1)
+                self.assertEqual(self.app._runtime_connection_state, state.CONNECTED)
+            finally:
+                finish_connect.set()
+                await supervisor.stop()
+                await asyncio.wait_for(task, 1)
+
+        with mock.patch.object(
+            raw_input_windows, "enumerate_matching_device_paths", return_value=[],
+        ), mock.patch.object(
+            app_module.remote_selection, "selected_raw_path",
+            side_effect=[missing_path, selected_path] if arrival else [selected_path],
+        ), mock.patch.object(
+            raw_input_windows, "RawInputButtonListener",
+            side_effect=[_FakeRecoveringRawListener(), listener] if arrival else [listener],
+        ):
+            self.app._start_hid_listener()
+            self._loop.run_until_complete(scenario())
+
+    def test_selected_device_becoming_ready_wakes_generic_backoff(self):
+        self._exercise_input_backoff(arrival=True)
+
+    def test_selected_raw_key_wakes_generic_backoff_and_unrelated_input_does_not(self):
+        self._exercise_input_backoff(arrival=False)
+
+    def test_only_current_verified_tap_readiness_and_down_edge_wake_retry(self):
+        captured = {}
+        tap = mock.Mock(native_copy_interception=True)
+
+        def create(report, *, selected_key, status_handler, diagnostic_trace):
+            captured.update(report=report, selected_key=selected_key, status=status_handler)
+            return tap
+
+        pressed_usage = next(
+            usage for usage, button in frida_compat.TAP_USAGE_TO_BUTTON.items()
+            if button == "mic"
+        )
+        pressed = pressed_usage.to_bytes(2, "little") + bytes(4)
+        self.app._direct_hid_interception_ready = False
+        with (
+            mock.patch.object(frida_compat, "RC003HidReportTap", side_effect=create),
+            mock.patch.object(self.app._supervisor, "wake_retry_backoff_from_input") as wake,
+            mock.patch.object(self.app, "_control_confirm_consumed", return_value=False),
+            mock.patch.object(self.app, "_on_button_event"),
+        ):
+            self.app._start_hid_report_tap()
+            self.assertEqual(captured["selected_key"], self.app._selected_remote_key)
+            captured["status"]("attached_waiting_for_hid_io", "hid_interception_armed")
+            wake.assert_not_called()
+            tap.status = "ready"
+            captured["status"]("ready", "hid_interception_verified")
+            wake.assert_called_once_with()
+            wake.reset_mock()
+
+            captured["report"](1, bytes(6))
+            captured["report"](1, b"malformed")
+            self.app._on_direct_hid_report(1, pressed)
+            captured["report"](1, bytes(6))
+            wake.assert_not_called()
+            captured["report"](1, pressed)
+            captured["report"](1, pressed)
+            captured["report"](1, bytes(6))
+            self.app._selected_remote_key = "b" * 64
+            captured["report"](1, pressed)
+            wake.assert_called_once_with()
+
+    def _exercise_hotkey_cleanup(self, *, first_retry_succeeds):
+        supervisor = self.app._supervisor
+        shortcut = self.app._voice_shortcut
+        state = bridge_runtime_status.BridgeConnectionState
+        first_connect = asyncio.Event()
+        next_connect = asyncio.Event()
+        release_failed = asyncio.Event()
+        cleanup_waiting = asyncio.Event()
+        release_can_succeed = False
+        sent_actions = []
+        voice_action = app_module.voice_controller.VoiceHostAction
+        self.app._hid_listener = hid = _FakeHidListener()
+        self.app._ime_capture_snapshot = object()
+
+        def send_action(action, tokens, _inject_mode=None, **_kwargs):
+            self.assertEqual(tokens, ("ralt",))
+            sent_actions.append(action)
+            if action == voice_action.KEY_DOWN:
+                return
+            self.assertEqual(action, voice_action.KEY_UP)
+            release_failed.set()
+            if not release_can_succeed:
+                raise OSError("simulated voice release failure")
+
+        async def connect():
+            if supervisor.attempt_count == 1:
+                self.app._publish_runtime_status(state.CONNECTED)
+                shortcut.controller.on_mic_button_pressed()
+                shortcut.pending_tokens = ("ralt",)
+                shortcut.pending_backend = app_module._VOICE_HOTKEY_BACKEND_MARKED
+                first_connect.set()
+            else:
+                self.assertIsNone(shortcut.pending_tokens)
+                self.assertFalse(shortcut.controller.holding)
+                self.assertIsNone(self.app._ime_capture_snapshot)
+                next_connect.set()
+
+        async def sleep(_delay):
+            cleanup_waiting.set()
+            await asyncio.Future()
+
+        async def scenario():
+            nonlocal release_can_succeed
+            supervisor._connect = connect
+            supervisor._sleep = sleep
+            task = asyncio.create_task(supervisor.run_forever())
+            try:
+                await asyncio.wait_for(first_connect.wait(), 1)
+                supervisor.request_reconnect()
+                await asyncio.wait_for(release_failed.wait(), 1)
+                if not first_retry_succeeds:
+                    await asyncio.wait_for(cleanup_waiting.wait(), 1)
+                    self._voice_hotkey_release_timers[-1].fire()
+                    release_failed.clear()
+                    cleanup_waiting.clear()
+                    supervisor.request_retry_now()
+                    await asyncio.wait_for(release_failed.wait(), 1)
+                    await asyncio.wait_for(cleanup_waiting.wait(), 1)
+                    for _ in range(8):
+                        await asyncio.sleep(0)
+                    self.assertFalse(task.done())
+                    self.assertEqual(supervisor.attempt_count, 1)
+                    self.assertEqual(shortcut.pending_tokens, ("ralt",))
+                    self.assertFalse(self.app._accept_ble_events)
+                    self.assertTrue(self.app._accept_input_events)
+                    self.assertEqual(hid.stop_calls, 0)
+                release_can_succeed = True
+                stale_timer = self._voice_hotkey_release_timers[-1]
+                stale_timer.fire()
+                await asyncio.wait_for(next_connect.wait(), 1)
+                self.assertEqual(supervisor.attempt_count, 2)
+                self.assertEqual(supervisor.cleanup_count, 1)
+                with shortcut.lock:
+                    self.assertTrue(shortcut.apply(shortcut.controller.on_mic_button_pressed()))
+                stale_timer.callback()
+                self.assertEqual(sent_actions[-1], voice_action.KEY_DOWN)
+                self.assertEqual(shortcut.pending_tokens, ("ralt",))
+                self.assertTrue(shortcut.controller.holding)
+                with shortcut.lock:
+                    self.assertTrue(shortcut.apply(shortcut.controller.on_mic_button_released()))
+                self.assertEqual(sent_actions[-1], voice_action.KEY_UP)
+                self.assertIsNone(shortcut.pending_tokens)
+            finally:
+                await supervisor.stop()
+                await asyncio.wait_for(task, 1)
+
+        with (
+            mock.patch.object(shortcut, "send_action", side_effect=send_action),
+            mock.patch.object(shortcut, "_prepare_mute_guard_locked"),
+            mock.patch.object(win32_input, "input_desktop_available", return_value=True),
+        ):
+            self._loop.run_until_complete(scenario())
+
+    def test_successful_keyup_retry_keeps_service_and_rearms_for_a_new_hold(self):
+        self._exercise_hotkey_cleanup(first_retry_succeeds=True)
+
+    def test_persistent_keyup_failure_keeps_service_and_retains_old_owner(self):
+        self._exercise_hotkey_cleanup(first_retry_succeeds=False)
+
+
 class CleanupOwnershipTests(_AppWiringTestCase):
     """BLE retries clean BLE/audio state without tearing down input."""
 
@@ -8874,20 +9122,22 @@ class VoiceRemoteMicrophoneModeTests(_AppWiringTestCase):
             released_before_confirm=False, release_before_confirm=True
         )
 
-    def _assert_repress_after_release_tail(
-        self, *, released_before_confirm, release_before_confirm=False
-    ):
+    def _use_manual_press_clock_and_timers(self):
         # One physical clock for the latch and the press snapshot. The manual
         # classify timer moves it to the threshold; wall time does not.
-        clock = [1_000.0]
         self._voice_clock_offset = 0.0
 
         def voice_now():
-            return clock[0] + self._voice_clock_offset
+            return 1_000.0 + self._voice_clock_offset
 
         self.app._voice_gesture = voice_gesture.VoiceGestureLatch(clock=voice_now)
         self.app._voice_event_clock = voice_now
-        timers = self._use_manual_press_timers()
+        return self._use_manual_press_timers()
+
+    def _assert_repress_after_release_tail(
+        self, *, released_before_confirm, release_before_confirm=False
+    ):
+        timers = self._use_manual_press_clock_and_timers()
         tails = self._use_manual_ime_release_tail_timers(0.3)
         calls = []
         capture_at_key_down = []
@@ -9571,7 +9821,7 @@ class VoiceRemoteMicrophoneModeTests(_AppWiringTestCase):
     def test_short_press_delay_replays_through_the_winuhid_backend(self):
         self.app._bindings["secondary_bindings"]["mic"]["long_press"]["inject_mode"] = key_mapping.INJECT_MODE_WINUHID
         _stamp_voice_key(self.app._config, 1, short_press_resend=True)
-        timers = self._use_manual_press_timers()
+        timers = self._use_manual_press_clock_and_timers()
         calls = []
 
         class _RecordingBackend:
@@ -9593,6 +9843,10 @@ class VoiceRemoteMicrophoneModeTests(_AppWiringTestCase):
         ):
             self.app._on_button_event("mic", True, event_source="hid")
             self.assertEqual(calls, [], "驱动级注入同样延迟")
+            self.assertEqual(len(timers), 1)
+            self.assertAlmostEqual(
+                timers[0].delay, self.app._voice_press_snapshot.policy.threshold_seconds
+            )
             timers.pop(0).fire()
             self.assertEqual(calls, [("driver-down", ("ralt",))])
             self.app._on_button_event("mic", False, event_source="hid")
@@ -9637,7 +9891,7 @@ class VoiceRemoteMicrophoneModeTests(_AppWiringTestCase):
     def test_short_press_delay_replays_through_the_interception_backend(self):
         self.app._bindings["secondary_bindings"]["mic"]["long_press"]["inject_mode"] = key_mapping.INJECT_MODE_INTERCEPTION
         _stamp_voice_key(self.app._config, 1, short_press_resend=True)
-        timers = self._use_manual_press_timers()
+        timers = self._use_manual_press_clock_and_timers()
         calls = []
 
         class _RecordingBackend:
@@ -9662,6 +9916,10 @@ class VoiceRemoteMicrophoneModeTests(_AppWiringTestCase):
         ):
             self.app._on_button_event("mic", True, event_source="hid")
             self.assertEqual(calls, [], "驱动级注入同样延迟")
+            self.assertEqual(len(timers), 1)
+            self.assertAlmostEqual(
+                timers[0].delay, self.app._voice_press_snapshot.policy.threshold_seconds
+            )
             timers.pop(0).fire()
             self.assertEqual(calls, [("driver-down", ("ralt",))])
             self.app._on_button_event("mic", False, event_source="hid")

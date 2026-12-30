@@ -291,8 +291,23 @@ def install_frameless_window(
             ctypes.c_uint,
         )
         hwnd = wintypes.HWND(int(window.winId()))  # type: ignore[attr-defined]
+        get_dpi_for_window = getattr(user32, "GetDpiForWindow", None)
+        if get_dpi_for_window is not None:
+            get_dpi_for_window.argtypes = (wintypes.HWND,)
+            get_dpi_for_window.restype = wintypes.UINT
     except (AttributeError, OSError, RuntimeError, TypeError, ValueError, ImportError):
         return False
+
+    def current_scale(handle) -> float:
+        # Qt can report the previous screen's ratio during a native DPI change.
+        if get_dpi_for_window is not None:
+            try:
+                dpi = get_dpi_for_window(handle)
+            except (OSError, TypeError, ValueError):
+                dpi = 0
+            if dpi > 0:
+                return max(1.0, dpi / 96.0)
+        return max(1.0, float(window.devicePixelRatio()))  # type: ignore[attr-defined]
 
     class _CaptionFilter(QAbstractNativeEventFilter):
         def nativeEventFilter(self, event_type, message):  # noqa: N802
@@ -341,7 +356,7 @@ def install_frameless_window(
             """Qt 的最小尺寸依赖这条消息，自行接手后要补回去。"""
 
             bounds = _MINMAXINFO.from_address(int(lparam))
-            scale = max(1.0, float(window.devicePixelRatio()))  # type: ignore[attr-defined]
+            scale = current_scale(handle)
             min_w = int(round(window.minimumWidth() * scale))  # type: ignore[attr-defined]
             min_h = int(round(window.minimumHeight() * scale))  # type: ignore[attr-defined]
             bounds.ptMinTrackSize.x = max(bounds.ptMinTrackSize.x, min_w)
@@ -357,7 +372,7 @@ def install_frameless_window(
             y = ctypes.c_short((lparam >> 16) & 0xFFFF).value
             rect = wintypes.RECT()
             user32.GetWindowRect(handle, ctypes.byref(rect))
-            scale = max(1.0, float(window.devicePixelRatio()))  # type: ignore[attr-defined]
+            scale = current_scale(handle)
             border = max(4, int(round(6 * scale)))
             left = x - rect.left < border
             right = rect.right - x < border

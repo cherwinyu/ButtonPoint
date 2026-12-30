@@ -55,12 +55,12 @@ class NoDeadInternalDocReferencesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             try:
-                subprocess.run(["git", "init", "--quiet", "--template="], cwd=root, check=True)
+                subprocess.run(["git", "init", "--quiet", "--template="], cwd=root, env=os.environ.copy(), check=True)
             except FileNotFoundError:
                 self.skipTest("git executable not available to enumerate the public tree")
             document = root / "配对说明.md"
             document.write_text("# Bluetooth pairing\n", encoding="utf-8")
-            subprocess.run(["git", "add", "--", document.name], cwd=root, check=True)
+            subprocess.run(["git", "add", "--", document.name], cwd=root, env=os.environ.copy(), check=True)
             self.assertIn(document, _public_tree_files(root))
 
     def test_detects_dead_reference_with_unicode_target(self):

@@ -9,6 +9,7 @@ PowerShell script is what actually gates a real Windows build.
 
 import ast
 import hashlib
+import os
 import re
 import subprocess
 import tempfile
@@ -293,7 +294,7 @@ class NoBinariesCommittedTests(unittest.TestCase):
     def _tracked_rc003_paths(repository_root):
         paths = subprocess.run(
             ["git", "ls-files", "-z", "--", "apps/windows/rc003"],
-            cwd=repository_root, check=True, capture_output=True,
+            cwd=repository_root, env=os.environ.copy(), check=True, capture_output=True,
         ).stdout.decode("utf-8")
         return paths.removesuffix("\0").split("\0") if paths else []
 
@@ -304,9 +305,11 @@ class NoBinariesCommittedTests(unittest.TestCase):
             path = root / name
             path.parent.mkdir(parents=True)
             path.touch()
-            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
-            subprocess.run(["git", "config", "core.quotePath", "true"], cwd=root, check=True)
-            subprocess.run(["git", "add", "--", "apps/windows/rc003"], cwd=root, check=True)
+            # Restore empty Git environment values lost by Windows after mock.patch.dict.
+            env = os.environ.copy()
+            subprocess.run(["git", "init", "-q"], cwd=root, env=env, check=True)
+            subprocess.run(["git", "config", "core.quotePath", "true"], cwd=root, env=env, check=True)
+            subprocess.run(["git", "add", "--", "apps/windows/rc003"], cwd=root, env=env, check=True)
             self.assertEqual(self._tracked_rc003_paths(root), [name])
 
     def test_no_forbidden_binary_extensions_under_rc003(self):
