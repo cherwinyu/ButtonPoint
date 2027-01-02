@@ -1,0 +1,59 @@
+name: iOS cloud checks
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-swift-package:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Print Xcode and Swift toolchain
+        working-directory: mobile-controller/ios
+        run: |
+          xcodebuild -version
+          swift --version
+          xcodebuild -list
+      - name: Validate iOS Info.plist template with plutil
+        run: plutil -lint mobile-controller/ios/Info.plist.template
+      - name: Run Swift Package tests (no developer account required)
+        working-directory: mobile-controller/ios
+        run: swift test --verbose
+      - name: Verify unsigned iOS Simulator build for protocol and SwiftUI app targets
+        working-directory: mobile-controller/ios
+        run: |
+          xcodebuild build -scheme ButtonPointProtocol -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+          xcodebuild build -scheme ButtonPointApp -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+      - name: Generate and verify IOS-SNAP-01..05 and IOS-P2-01..14 cloud snapshots
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 apps/macos/build/generate_apple_snapshots.py --platform ios --output-dir "${RUNNER_TEMP}/ios-snapshots"
+          python3 skin-spec/verify_apple_snapshots.py --check-dir "${RUNNER_TEMP}/ios-snapshots" --platform ios
+          python3 apps/macos/build/generate_apple_snapshots.py --platform ios-phase2 --output-dir "${RUNNER_TEMP}/ios-phase2-snapshots"
+          python3 skin-spec/verify_apple_snapshots.py --check-ios-phase2-dir "${RUNNER_TEMP}/ios-phase2-snapshots"
+      - name: Upload iOS cloud snapshot artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: buttonpoint-ios-snapshots
+          path: ${{ runner.temp }}/ios-snapshots/*
+          retention-days: 7
+      - name: Upload iOS Phase 2 Simulator acceptance artifacts (IOS-P2-01..14)
+        uses: actions/upload-artifact@v4
+        with:
+          name: buttonpoint-ios-phase2-snapshots
+          path: ${{ runner.temp }}/ios-phase2-snapshots/*
+          retention-days: 7

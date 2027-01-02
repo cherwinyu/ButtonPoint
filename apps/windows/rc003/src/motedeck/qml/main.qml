@@ -613,7 +613,7 @@ ApplicationWindow {
         id: systemTrayIcon
         objectName: "systemTrayIcon"
         icon.source: SettingsController.trayIconSource
-        visible: available && icon.source.toString().length > 0
+        visible: Qt.platform.os !== "osx" && available && icon.source.toString().length > 0
         tooltip: SettingsController.trayTooltip
         onActivated: function(reason) {
             if (reason !== Platform.SystemTrayIcon.Context)
@@ -1031,12 +1031,20 @@ ApplicationWindow {
                     objectName: "titleWordmark"
                     id: titleWordmark
                     anchors.left: parent.left
-                    anchors.leftMargin: 20
+                    anchors.leftMargin: Qt.platform.os === "osx" ? 78 : 20
                     anchors.verticalCenter: parent.verticalCenter
                     markHeight: 10.5
                     color: window.tokens.textSecondary
                     labelText: window.skinWindowTitle || "ButtonPoint"
-                    maximumLabelWidth: Math.min(340, Math.max(0, titleBar.width - windowControls.width - 70))
+                    maximumLabelWidth: Math.min(
+                        340,
+                        Math.max(
+                            0,
+                            titleBar.width
+                            - (windowControls.visible ? windowControls.width : 0)
+                            - (Qt.platform.os === "osx" ? 98 : 70)
+                        )
+                    )
                     markSource: window.tokens.imageAsset("app/icon").source || "assets/brand-mark.svg"
                     artTokens: window.tokens
                     useTitleArt: true
@@ -1046,7 +1054,8 @@ ApplicationWindow {
                 Item {
                     objectName: "titleBarDragArea"
                     anchors.fill: parent
-                    anchors.rightMargin: windowControls.width + 20
+                    anchors.leftMargin: Qt.platform.os === "osx" ? 78 : 0
+                    anchors.rightMargin: windowControls.visible ? windowControls.width + 20 : 20
 
                     DragHandler {
                         target: null
@@ -1061,6 +1070,7 @@ ApplicationWindow {
 
                 Row {
                     id: windowControls
+                    visible: Qt.platform.os !== "osx"
                     anchors.right: parent.right
                     anchors.rightMargin: 20
                     anchors.verticalCenter: parent.verticalCenter

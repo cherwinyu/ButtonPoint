@@ -1,0 +1,103 @@
+{
+  "format": "buttonpoint-ios-appicon-and-a11y",
+  "formatVersion": 1,
+  "implSpec": "docs/development/ios-swiftui-implementation-spec.md",
+  "appIcon": {
+    "assetCatalogPath": "mobile-controller/ios/Sources/ButtonPointApp/Resources/Assets.xcassets/AppIcon.appiconset",
+    "sizePx": [1024, 1024],
+    "safeZonePx": [824, 824],
+    "colorSpace": "sRGB",
+    "allowAlpha": false,
+    "variants": [
+      { "id": "light", "filename": "AppIcon-Light-1024.png", "luminosity": null },
+      { "id": "dark", "filename": "AppIcon-Dark-1024.png", "luminosity": "dark" },
+      { "id": "tinted", "filename": "AppIcon-Tinted-1024.png", "luminosity": "tinted" }
+    ]
+  },
+  "voiceOver": {
+    "requiredIdentifiers": [
+      "bp.header.status",
+      "bp.header.stop",
+      "bp.dock.dpad",
+      "bp.dock.touchpad",
+      "bp.dock.keys",
+      "bp.dock.devices",
+      "bp.dpad.ring",
+      "bp.dpad.stick",
+      "bp.dpad.voice_hold",
+      "bp.touchpad.surface",
+      "bp.devices.scan",
+      "bp.devices.qr",
+      "bp.devices.manual",
+      "bp.devices.skin_preview"
+    ],
+    "announceOnStateChange": true,
+    "largeContentViewerOnDock": true
+  },
+  "dynamicType": {
+    "tiers": [
+      {
+        "id": "standard",
+        "range": ["xSmall", "xxxLarge"],
+        "keysColumns": 2,
+        "dockShowsLabels": true,
+        "stopCompactLabelOnly": false,
+        "minTouchpadBottomClearancePt": 110
+      },
+      {
+        "id": "accessibility-medium",
+        "range": ["accessibility1", "accessibility3"],
+        "keysColumns": 1,
+        "dockShowsLabels": true,
+        "stopCompactLabelOnly": false,
+        "minTouchpadBottomClearancePt": 110
+      },
+      {
+        "id": "accessibility-max",
+        "range": ["accessibility4", "accessibility5"],
+        "keysColumns": 1,
+        "dockShowsLabels": false,
+        "stopCompactLabelOnly": true,
+        "minTouchpadBottomClearancePt": 110
+      }
+    ]
+  },
+  "pairingStateMachine": {
+    "initialState": "Idle",
+    "states": [
+      "Idle",
+      "LocalNetworkPrePrompt",
+      "ScanningBonjour",
+      "BonjourListReady",
+      "LocalNetworkDenied",
+      "ScanEmptyFallback",
+      "PairingCodeEntry",
+      "QrScanning",
+      "ManualInput",
+      "VerifyingFingerprint",
+      "AwaitingHostApproval",
+      "ConnectedReady",
+      "PairingFailed"
+    ],
+    "fallbackPaths": ["open-settings", "qr-scan", "manual-host-port"],
+    "transitions": [
+      { "from": "Idle", "event": "tap_add_computer_first_time", "to": "LocalNetworkPrePrompt" },
+      { "from": "LocalNetworkPrePrompt", "event": "tap_start_scan", "to": "ScanningBonjour" },
+      { "from": "ScanningBonjour", "event": "bonjour_host_found", "to": "BonjourListReady" },
+      { "from": "ScanningBonjour", "event": "local_network_denied", "to": "LocalNetworkDenied" },
+      { "from": "ScanningBonjour", "event": "scan_timeout_5s", "to": "ScanEmptyFallback" },
+      { "from": "BonjourListReady", "event": "select_host", "to": "PairingCodeEntry" },
+      { "from": "LocalNetworkDenied", "event": "tap_qr_scan", "to": "QrScanning" },
+      { "from": "LocalNetworkDenied", "event": "tap_manual_input", "to": "ManualInput" },
+      { "from": "ScanEmptyFallback", "event": "tap_qr_scan", "to": "QrScanning" },
+      { "from": "ScanEmptyFallback", "event": "tap_manual_input", "to": "ManualInput" },
+      { "from": "PairingCodeEntry", "event": "submit_pairing_code", "to": "VerifyingFingerprint" },
+      { "from": "QrScanning", "event": "qr_payload_parsed", "to": "VerifyingFingerprint" },
+      { "from": "ManualInput", "event": "submit_manual_host", "to": "VerifyingFingerprint" },
+      { "from": "VerifyingFingerprint", "event": "confirm_fingerprint", "to": "AwaitingHostApproval" },
+      { "from": "VerifyingFingerprint", "event": "fingerprint_mismatch", "to": "PairingFailed" },
+      { "from": "AwaitingHostApproval", "event": "host_ready", "to": "ConnectedReady" },
+      { "from": "AwaitingHostApproval", "event": "host_denied_or_expired", "to": "PairingFailed" }
+    ]
+  }
+}

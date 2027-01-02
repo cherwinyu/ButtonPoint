@@ -1,0 +1,149 @@
+name: macOS cloud checks
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-unit:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+      RC003_DISABLE_LIVE_INPUT: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Print Apple Silicon runner toolchain
+        run: |
+          sw_vers
+          uname -m
+          python3 --version
+          openssl version
+      - name: Install macOS app runtime & packaging dependencies
+        run: python3 -m pip install --quiet Pillow "PySide6-Essentials==6.11.1" pyinstaller "numpy==2.4.3" "sounddevice==0.5.5"
+      - name: Verify public distribution manifest & helper generation gate
+        run: |
+          python3 tools/check_public_source.py
+          python3 apps/windows/rc003/build/check-helper-generation.py
+      - name: Run skin-spec Apple profile tests
+        run: python3 -m unittest discover -s skin-spec/tests -v
+      - name: Run Phase 0 platform contract & protocol tests
+        working-directory: apps/windows/rc003
+        env:
+          PYTHONPATH: src
+        run: |
+          python3 -m unittest tests.test_platform_contracts tests.test_mobile_protocol_frames -v
+      - name: Run macOS skeleton & Phase 1 backend tests (incl. TLS 1.3 mTLS loopback)
+        env:
+          PYTHONPATH: apps/windows/rc003/src:apps/macos/src
+        run: |
+          python3 -m unittest discover -s apps/macos/tests -v
+          python3 apps/macos/runtime_check.py --json
+      - name: Generate and verify MAC-SNAP-01..05 cloud snapshots
+        run: |
+          python3 apps/macos/build/generate_apple_snapshots.py --platform macos --output-dir "${RUNNER_TEMP}/macos-snapshots"
+          python3 skin-spec/verify_apple_snapshots.py --check-dir "${RUNNER_TEMP}/macos-snapshots" --platform macos
+      - name: Validate macOS plist syntax with plutil
+        run: |
+          plutil -lint apps/macos/entitlements.plist
+          plutil -lint apps/macos/Info.plist.template
+      - name: Build ad-hoc signed ButtonPoint.app and .dmg (cloud verification)
+        run: |
+          python3 apps/macos/build/package_macos_adhoc.py --output-dir "${RUNNER_TEMP}/macos-dist"
+          ls -lh "${RUNNER_TEMP}/macos-dist"
+      - name: Verify packaged DMG app launches real ButtonPoint UI outside repo
+        run: |
+          set -euo pipefail
+          DMG_PATH="$(ls -1 "${RUNNER_TEMP}/macos-dist/"*.dmg | head -n 1)"
+          MOUNT_DIR="${RUNNER_TEMP}/dmg-mount"
+          LAUNCH_DIR="${RUNNER_TEMP}/dmg-launch-outside-repo"
+          rm -rf "${MOUNT_DIR}" "${LAUNCH_DIR}"
+          mkdir -p "${MOUNT_DIR}" "${LAUNCH_DIR}/config"
+          hdiutil attach "${DMG_PATH}" -nobrowse -readonly -mountpoint "${MOUNT_DIR}"
+          trap 'hdiutil detach "${MOUNT_DIR}" -force >/dev/null 2>&1 || true' EXIT
+          ditto "${MOUNT_DIR}/ButtonPoint.app" "${LAUNCH_DIR}/ButtonPoint.app"
+          hdiutil detach "${MOUNT_DIR}"
+          trap - EXIT
+
+          codesign --verify --deep --strict --verbose=2 "${LAUNCH_DIR}/ButtonPoint.app"
+
+          cd "${LAUNCH_DIR}"
+          env -u PYTHONPATH -u PYTHONHOME \
+            QT_QPA_PLATFORM=offscreen \
+            QT_QUICK_BACKEND=software \
+            RC003_DISABLE_LIVE_INPUT=1 \
+            LOCALAPPDATA="${LAUNCH_DIR}/config" \
+            "${LAUNCH_DIR}/ButtonPoint.app/Contents/MacOS/ButtonPoint" \
+              --smoke-launch \
+              --smoke-report "${LAUNCH_DIR}/smoke-report.json" \
+              --smoke-screenshot "${LAUNCH_DIR}/macos-real-main-window.png" \
+              2>&1 | tee "${LAUNCH_DIR}/launch.log"
+
+          python3 - "${LAUNCH_DIR}/smoke-report.json" "${LAUNCH_DIR}/ButtonPoint.app/Contents/MacOS/ButtonPoint" "${LAUNCH_DIR}/macos-real-main-window.png" "${LAUNCH_DIR}/launch.log" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          from PIL import Image
+
+          report_path = Path(sys.argv[1])
+          expected_exe = Path(sys.argv[2]).resolve()
+          screenshot_path = Path(sys.argv[3])
+          log_path = Path(sys.argv[4])
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          log_text = log_path.read_text(encoding="utf-8", errors="replace")
+          print("Packaged DMG launch verification report:", json.dumps(report, ensure_ascii=False, indent=2))
+
+          assert report["frozen"] is True, f"Expected frozen standalone app, got {report}"
+          assert Path(report["executable"]).resolve() == expected_exe, f"Unexpected executable: {report['executable']}"
+          assert report["qml_loaded"] is True, f"Expected real QML window loaded, got {report}"
+          assert "ButtonPoint" in report.get("window_title", ""), f"Unexpected window_title: {report.get('window_title')!r}"
+          assert report["menubar_state"] in {"idle", "active", "attention", "stopped"}, f"Invalid menubar_state: {report}"
+          assert report["menubar_icon_exists"] is True, f"Missing bundled menubar icon: {report}"
+          assert report["screenshot_saved"] is True, f"Expected real window screenshot saved, got {report}"
+          assert screenshot_path.is_file(), f"Missing screenshot PNG: {screenshot_path}"
+          with Image.open(screenshot_path) as shot:
+              w, h = shot.size
+              assert w >= 600 and h >= 400, f"Unexpected screenshot dimensions: {w}x{h}"
+          assert 'missing font family "Segoe UI"' not in log_text, f"Found Segoe UI font warning on macOS:\n{log_text}"
+          actions = report.get("menubar_actions", [])
+          assert len(actions) >= 5, f"Expected menubar actions, got {actions}"
+          assert any("立即急停（Emergency Stop）" in a for a in actions), f"Expected full-width emergency stop action: {actions}"
+          assert any("主窗口" in a for a in actions), f"Missing open main window action: {actions}"
+          assert any("退出" in a for a in actions), f"Missing quit action: {actions}"
+          assert (expected_exe.parents[1] / "Resources" / "ButtonPoint.icns").is_file(), "Missing ButtonPoint.icns in packaged app"
+          print(f"Verified standalone DMG ButtonPoint.app loaded real Qt/QML UI ({w}x{h}), menubar, .icns, and zero Segoe UI warnings.")
+          PY
+      - name: Upload ad-hoc macOS DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: buttonpoint-macos-adhoc-dmg
+          path: ${{ runner.temp }}/macos-dist/*.dmg
+          retention-days: 7
+      - name: Upload real packaged macOS main window screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: buttonpoint-macos-real-window-screenshot
+          path: |
+            ${{ runner.temp }}/dmg-launch-outside-repo/macos-real-main-window.png
+            ${{ runner.temp }}/dmg-launch-outside-repo/smoke-report.json
+            ${{ runner.temp }}/dmg-launch-outside-repo/launch.log
+          retention-days: 7
+      - name: Upload macOS cloud snapshot artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: buttonpoint-macos-snapshots
+          path: ${{ runner.temp }}/macos-snapshots/*
+          retention-days: 7
