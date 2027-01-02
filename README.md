@@ -16,7 +16,7 @@ English | [简体中文](README.zh-CN.md)
 
 Control a Windows PC with compatible Bluetooth remotes or the ButtonPoint Android companion controller. Map single, double, and long-press button actions, move the pointer through optional Mousemaster integration, and route remote voice input to supported desktop input flows.
 
-> **Recommended input method: WeChat IME (WeType).** ButtonPoint includes dedicated voice adaptation for WeChat IME, including voice-button activation, long-utterance continuation buffering (`WeTypeMicProbe.exe`), and the playback-unmute guard during voice input. WeType is installed separately by the user; ButtonPoint is not affiliated with Tencent or WeType. Real-editor verification of WeType completion is still pending field acceptance ([#7](https://github.com/cherwinyu/ButtonPoint/issues/7)).
+> **Recommended input method: WeChat IME (WeType).** ButtonPoint includes dedicated voice adaptation for WeChat IME, including voice-button activation, long-utterance continuation buffering (`WeTypeMicProbe.exe`), and the playback-unmute guard during voice input. WeType is installed separately by the user; ButtonPoint is not affiliated with Tencent or WeType. Real-editor verification on Notepad and Microsoft Edge passed on `0.8.105` ([#7](https://github.com/cherwinyu/ButtonPoint/issues/7)); WeType must be the currently active Windows input method in the target editor so `wetype_update.exe` is running before capture routing engages.
 
 > **Current distribution (source-only):** ButtonPoint currently has **0 GitHub Releases** — there are no published Windows installers or prebuilt Android APKs yet. Run Windows from source or build the local Android debug APK using the steps below.
 

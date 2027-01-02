@@ -16,7 +16,7 @@
 
 用兼容的蓝牙遥控器或 ButtonPoint Android 伴侣应用控制 Windows 电脑。支持单击/双击/长按按键映射、可选的 Mousemaster 指针控制，以及将遥控器语音接入支持的桌面输入流程。
 
-> **推荐输入法：微信输入法（WeType）。** ButtonPoint 为微信输入法提供了专门的语音适配，包括遥控器语音键触发语音输入、长语音接续缓存（`WeTypeMicProbe.exe`）以及语音期间恢复播放保护。微信输入法需由用户自行安装，ButtonPoint 与腾讯/微信输入法无官方关联。微信输入法在真实编辑器中的落字完成情况仍待真机验收（[#7](https://github.com/cherwinyu/ButtonPoint/issues/7)）。
+> **推荐输入法：微信输入法（WeType）。** ButtonPoint 为微信输入法提供了专门的语音适配，包括遥控器语音键触发语音输入、长语音接续缓存（`WeTypeMicProbe.exe`）以及语音期间恢复播放保护。微信输入法需由用户自行安装，ButtonPoint 与腾讯/微信输入法无官方关联。记事本与 Microsoft Edge 真实编辑器验收已在 `0.8.105` 通过（[#7](https://github.com/cherwinyu/ButtonPoint/issues/7)）；发起语音前请确保目标输入框已切换为微信输入法，以便 `wetype_update.exe` 正常运行并接受音频路由。
 
 > **当前获取方式（仅源码）：** ButtonPoint 目前尚无公开发布的 GitHub Release（0 Release），暂不提供预编译 Windows 安装包或 Android APK。请按下方步骤从源码运行 Windows 端或本地构建 Android 调试 APK。
 

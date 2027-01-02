@@ -559,3 +559,76 @@ class CliRecoveryOwnershipTests(unittest.TestCase):
                     ime_capture_switch.save_snapshot(CaptureSnapshot(), path)
             self.assertEqual(path.read_bytes(), before)
             self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+
+class InactiveWeTypeGuidanceTests(unittest.TestCase):
+    def setUp(self):
+        com = patch.object(ime_capture_switch, "_ensure_com")
+        com.start()
+        self.addCleanup(com.stop)
+        self.no_session = format_capture_switch_reason(ime_capture_switch.HR_PROCESS_NO_AUDIO)
+
+    def test_missing_wetype_update_with_no_session_raises_inactive_error(self):
+        snapshot = CaptureSnapshot(
+            processes=[
+                ProcessCapture(26308, "wetype_server.exe"),
+                ProcessCapture(4824, "wetype_service.exe"),
+            ],
+            cable_endpoint="{cable}",
+        )
+        factory = FakeFactory({
+            26308: (False, self.no_session),
+            4824: (False, self.no_session),
+        })
+        with self.assertRaises(ime_capture_switch.ImeCaptureSessionInactiveError) as caught:
+            set_ime_capture_to_cable(snapshot, factory=factory)
+        self.assertIsInstance(caught.exception, ime_capture_switch.ImeCaptureSwitchError)
+        self.assertEqual(
+            caught.exception.reason_code,
+            ime_capture_switch.IME_CAPTURE_SESSION_INACTIVE_REASON,
+        )
+        self.assertIn("wetype_update.exe", str(caught.exception))
+
+    def test_present_wetype_update_raises_plain_switch_error_not_inactive(self):
+        snapshot = CaptureSnapshot(
+            processes=[
+                ProcessCapture(22416, "wetype_update.exe"),
+                ProcessCapture(26308, "wetype_server.exe"),
+            ],
+            cable_endpoint="{cable}",
+        )
+        factory = FakeFactory({
+            22416: (False, self.no_session),
+            26308: (False, self.no_session),
+        })
+        with self.assertRaises(ime_capture_switch.ImeCaptureSwitchError) as caught:
+            set_ime_capture_to_cable(snapshot, factory=factory)
+        self.assertNotIsInstance(caught.exception, ime_capture_switch.ImeCaptureSessionInactiveError)
+
+    def test_apply_logs_and_traces_inactive_wetype_reason(self):
+        logs = []
+        traced = []
+        subject = SimpleNamespace(
+            _ime_capture_snapshot=None,
+            _logger=SimpleNamespace(info=lambda msg, *args, **kwargs: logs.append(msg % args if args else msg)),
+            _ime_capture_switch_enabled=lambda: True,
+            _diagnostic_trace=SimpleNamespace(
+                enabled=True,
+                emit=lambda event, **fields: traced.append((event, fields)),
+            ),
+        )
+        subject._apply_ime_capture_switch_locked = VoiceConfigMixin._apply_ime_capture_switch_locked.__get__(
+            subject, VoiceConfigMixin
+        )
+        with patch(
+            "motedeck.app_voice_config.ime_capture_switch.set_ime_capture_to_cable",
+            side_effect=ime_capture_switch.ImeCaptureSessionInactiveError("inactive"),
+        ):
+            self.assertFalse(subject._apply_ime_capture_switch_locked())
+        self.assertTrue(
+            any("reason=wetype_ime_inactive" in msg and "WeChat IME" in msg for msg in logs),
+            logs,
+        )
+        self.assertEqual(len(traced), 1)
+        self.assertEqual(traced[0][0], "voice_ime_capture_route")
+        self.assertEqual(traced[0][1].get("reason"), "wetype_ime_inactive")

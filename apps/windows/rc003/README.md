@@ -103,6 +103,8 @@ Check that ButtonPoint has selected `CABLE Input` and that the input method micr
 
 First test the input method shortcut with the physical keyboard in the same text field. If the physical keyboard also cannot activate it, fix the input method settings or a shortcut conflict first. If the physical keyboard works and the remote fails, then check that the mode and shortcut saved in ButtonPoint match.
 
+When using WeChat IME (WeType) with per-app virtual-microphone routing, WeType must also be the currently active Windows input method in the target editor (switch with `Win + Space` if needed) so `wetype_update.exe` is running. Otherwise Windows `AudioPolicyConfig` rejects capture routing with `HRESULT 0x80070057` (`wetype_ime_inactive` / `voice_route_unavailable`); see [WeType capture route troubleshooting](../../../docs/guides/first-use.md#wetype-capture-route-unavailable-voice_route_unavailable--wetype_ime_inactive).
+
 ### WeChat reports “sound received, WeType capture not confirmed”
 
 The prompt “已收到声音，未确认微信开麦” means ButtonPoint received remote audio but could not confirm that WeType started recording in this round. It does not mean WeType startup definitely failed. If text appears normally, no action is needed. If there is no text, release the voice button and hold it again. While it is held, the application will not release and repress on its own merely because capture status cannot be queried.

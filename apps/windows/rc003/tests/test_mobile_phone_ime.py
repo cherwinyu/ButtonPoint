@@ -331,6 +331,21 @@ class RouteTest(unittest.TestCase):
         self.sink.write.assert_not_called()
         self.restore.assert_called_once()
 
+    def test_inactive_wetype_logs_actionable_warning_and_fails_closed(self):
+        self.switch.side_effect = routing.ImeCaptureSessionInactiveError("inactive")
+        self.routed.return_value = [self.row]
+        self.session.prepare()
+        with self.assertLogs("motedeck.mobile_controller.windows.ime_session", level="WARNING") as captured:
+            with self.assertRaisesRegex(VoiceError, "voice_route_unavailable"):
+                self.session.deliver(bytes(20))
+        self.session.close()
+        self.assertTrue(
+            any("wetype_ime_inactive" in line and "WeChat IME" in line for line in captured.output),
+            captured.output,
+        )
+        self.down.assert_not_called()
+        self.sink.write.assert_not_called()
+
     def test_existing_physical_voice_is_never_rerouted(self):
         self.capture.side_effect = ["other"]
         with self.assertRaisesRegex(VoiceError, "voice_busy"):

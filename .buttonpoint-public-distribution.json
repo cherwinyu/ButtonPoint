@@ -74,11 +74,11 @@
     },
     "README.md": {
       "distribution": "source_reviewed",
-      "sha256": "732329e3bbaf9adc3f7a7981a223f61adc4db024ac5cfc8fbb5c26903e7d6055"
+      "sha256": "e6055fdb64abfb4950509ecfc5a3923cbf7c43720eb2b5a9a2bcc698702d638b"
     },
     "README.zh-CN.md": {
       "distribution": "source_reviewed",
-      "sha256": "cf109cc8c37e305680d319babb0a69dacd49552faf477fadf433c2718ad1c10f"
+      "sha256": "7e6cec7c89afc0665d9f5ba66b6a95d19a59f433121dbcf8b34108917cc4e2b2"
     },
     "Resources/RC003-remote-photo.png": {
       "distribution": "basis_recorded",
@@ -190,7 +190,7 @@
     },
     "apps/windows/rc003/CHANGELOG.md": {
       "distribution": "source_reviewed",
-      "sha256": "a71d98ab5cc3245ddedcd636c9193e939539a92bdd16392e3f3d5ee91c6c5073"
+      "sha256": "9a5e5a3a17365efc715db299af73d7d8534a9d21b0706901b10945c4384ba634"
     },
     "apps/windows/rc003/ENGLISH-INTERFACE-PLAN.md": {
       "distribution": "source_reviewed",
@@ -210,7 +210,7 @@
     },
     "apps/windows/rc003/README.md": {
       "distribution": "source_reviewed",
-      "sha256": "ad5195c4e1d99761a0cbb23d275034409a9746ab3f5f6dcff884e2d5dcfe208f"
+      "sha256": "735ed4308e5eaa2860c1f5985be692d779af02506c54257e2d74778925490c45"
     },
     "apps/windows/rc003/TESTING.md": {
       "distribution": "source_reviewed",
@@ -522,7 +522,7 @@
     },
     "apps/windows/rc003/src/motedeck/VERSION": {
       "distribution": "source_reviewed",
-      "sha256": "0671a37c2789679823834d146092b44abaeff1d76b015405a4893259b8e4e7de"
+      "sha256": "34a799bec6070846c1724b8f8551977faebf5037788053f5d2977bfddde0d672"
     },
     "apps/windows/rc003/src/motedeck/__init__.py": {
       "distribution": "source_reviewed",
@@ -578,7 +578,7 @@
     },
     "apps/windows/rc003/src/motedeck/app_voice_config.py": {
       "distribution": "source_reviewed",
-      "sha256": "a07a13773dff5ec0e54adc0f362099f43435179b71fbfe3a29540924e88ad9eb"
+      "sha256": "5bff52388e58b42c05210e16c13d97058607f4d17db2971564e8b6cb6a0ca74f"
     },
     "apps/windows/rc003/src/motedeck/assets/icons/remote-mic-connected-on-dark.ico": {
       "distribution": "basis_recorded",
@@ -1110,7 +1110,7 @@
     },
     "apps/windows/rc003/src/motedeck/ime_capture_switch.py": {
       "distribution": "source_reviewed",
-      "sha256": "4282d68125d7f634922b01376eec191a2a3bf9a1c927f58fb9d53edc4bf20b72"
+      "sha256": "459c7845b5c4c248d25515314cb13c19891207e5a2e7fdc0035b19c51236d090"
     },
     "apps/windows/rc003/src/motedeck/injection_backend.py": {
       "distribution": "source_reviewed",
@@ -1270,7 +1270,7 @@
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/ime_session.py": {
       "distribution": "source_reviewed",
-      "sha256": "701606c0a0ec4d72162dbf80307ba7dbc0cdee678a0ab717802c480ad8f72159"
+      "sha256": "cc0fe419ead469977b9b84b41088ca6207066f7f1586f8f2da5ba5ab27097efe"
     },
     "apps/windows/rc003/src/motedeck/mobile_controller/windows/protocol.py": {
       "distribution": "source_reviewed",
@@ -2826,7 +2826,7 @@
     },
     "apps/windows/rc003/tests/test_ime_capture_switch.py": {
       "distribution": "source_reviewed",
-      "sha256": "078386f508f100ec4658f47c1231cb3500659168179f90f6063f1c3ef12ebd49"
+      "sha256": "1c391b55057b4d8ec5d9e377a577bfaf00735f26d24e901a8d278ff515a97348"
     },
     "apps/windows/rc003/tests/test_ime_propvariant_abi.py": {
       "distribution": "source_reviewed",
@@ -2922,7 +2922,7 @@
     },
     "apps/windows/rc003/tests/test_mobile_phone_ime.py": {
       "distribution": "source_reviewed",
-      "sha256": "065038a3464bb8fad609fc504eb03ccc23ece6bf5618a28b06000f380965d62d"
+      "sha256": "4045b814db6114471b1b9ca6e226229cac795362421a7347eee93bcfacec5b99"
     },
     "apps/windows/rc003/tests/test_mobile_protocol_frames.py": {
       "distribution": "source_reviewed",
@@ -3694,11 +3694,11 @@
     },
     "docs/guides/first-use.md": {
       "distribution": "source_reviewed",
-      "sha256": "61870b9c3b35e165fff1c125a7c8901180b80662e0051d161d9d0c80d8ffb486"
+      "sha256": "a19c2fb3f9f0854c0080279f40f2ac7951d57fed34066454969b794bd6022e5f"
     },
     "docs/guides/install-and-faq.md": {
       "distribution": "source_reviewed",
-      "sha256": "d3a6833b92aa5e8f4582f7871d8d0a6b0e01668e3576e7015c81c15675b8db0c"
+      "sha256": "6b9426a94692a80785f8b2dbb8cee017eb9543af23860e6009a3e62a010fbae4"
     },
     "docs/guides/playback-unmute-on-voice.md": {
       "distribution": "source_reviewed",

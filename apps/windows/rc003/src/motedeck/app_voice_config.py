@@ -21,7 +21,7 @@ from .app_constants import (
 _WETYPE_CAPTURE_RESTORE_QUIET_SECONDS = 2.0
 
 
-def _trace_ime_capture_route(app, phase, status, results=(), *, error_type="") -> None:
+def _trace_ime_capture_route(app, phase, status, results=(), *, error_type="", reason="") -> None:
     trace = getattr(app, "_diagnostic_trace", None)
     if getattr(trace, "enabled", False) is not True:
         return
@@ -32,6 +32,8 @@ def _trace_ime_capture_route(app, phase, status, results=(), *, error_type="") -
         route_expected = app._ime_capture_switch_enabled()
         snapshot_present = getattr(app, "_ime_capture_snapshot", None) is not None
         incident = {}
+        if reason:
+            incident["reason"] = reason
         if phase == "hotkey_delivered" and route_expected and attempt_id:
             if not snapshot_present:
                 incident["failure_key"] = "voice_hotkey_without_capture_route_snapshot"
@@ -466,11 +468,22 @@ class VoiceConfigMixin:
             if isinstance(retained, ime_capture_switch.CaptureSnapshot):
                 self._ime_capture_snapshot = retained
                 self._ime_capture_trace_owner = getattr(self, "_voice_attempt_id", None)
-            self._logger.info(
-                "ime capture switch skipped: error_type=%s",
-                type(exc).__name__,
+            reason_code = getattr(exc, "reason_code", "")
+            if reason_code == ime_capture_switch.IME_CAPTURE_SESSION_INACTIVE_REASON:
+                self._logger.info(
+                    "ime capture switch skipped: error_type=%s reason=%s hint=%s",
+                    type(exc).__name__,
+                    reason_code,
+                    ime_capture_switch.WETYPE_INACTIVE_ACTIONABLE_HINT,
+                )
+            else:
+                self._logger.info(
+                    "ime capture switch skipped: error_type=%s",
+                    type(exc).__name__,
+                )
+            _trace_ime_capture_route(
+                self, "prepare", "failed", error_type=type(exc).__name__, reason=reason_code
             )
-            _trace_ime_capture_route(self, "prepare", "failed", error_type=type(exc).__name__)
             return False
         self._ime_capture_snapshot = snapshot
         self._ime_capture_trace_owner = getattr(self, "_voice_attempt_id", None)
