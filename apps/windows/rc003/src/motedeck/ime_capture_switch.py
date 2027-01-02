@@ -71,10 +71,23 @@ PKEY_DEVICE_FRIENDLY_NAME_FMTID = "{A45C254E-DF1C-4EFD-8020-67D146A850E0}"
 PKEY_DEVICE_FRIENDLY_NAME_PID = 14
 
 DEFAULT_SNAPSHOT_NAME = "clickpilot-ime-capture-snapshot.json"
+IME_CAPTURE_SESSION_INACTIVE_REASON = "wetype_ime_inactive"
+WETYPE_ACTIVE_CAPTURE_IMAGE = "wetype_update.exe"
+WETYPE_INACTIVE_ACTIONABLE_HINT = (
+    "Switch the active Windows input method to WeChat IME (WeType) in the target editor "
+    "so wetype_update.exe is running, then retry."
+)
 
 
 class ImeCaptureSwitchError(RuntimeError):
     """Raised when per-app capture routing cannot be completed."""
+
+
+class ImeCaptureSessionInactiveError(ImeCaptureSwitchError):
+    """Raised when WeType background processes exist but WeType is not active."""
+
+    reason_code = IME_CAPTURE_SESSION_INACTIVE_REASON
+    actionable_hint = WETYPE_INACTIVE_ACTIONABLE_HINT
 
 
 @dataclass(frozen=True)
@@ -768,6 +781,30 @@ def log_process_switch_results(action: str, results: list[ProcessSwitchResult]) 
         )
 
 
+def is_wetype_session_inactive(
+    processes: list[ProcessCapture],
+    results: list[ProcessSwitchResult],
+) -> bool:
+    """Return True when only non-capture WeType helpers ran and all lacked audio sessions.
+
+    On WeType 3.0.4+, ``wetype_update.exe`` owns the WASAPI capture session and
+    spawns only once WeType's TSF profile is activated in a target editor. When
+    another input method is active, background helpers such as
+    ``wetype_server.exe`` or ``wetype_service.exe`` remain running without an
+    audio session and return ``HRESULT 0x80070057``.
+    """
+
+    if not processes or not results:
+        return False
+    no_session = format_capture_switch_reason(HR_PROCESS_NO_AUDIO)
+    if any(item.applied or item.reason != no_session for item in results):
+        return False
+    images = {item.image.lower() for item in processes}
+    return WETYPE_ACTIVE_CAPTURE_IMAGE not in images and any(
+        image.startswith("wetype") for image in images
+    )
+
+
 def set_ime_capture_to_cable(
     snapshot: Optional[CaptureSnapshot] = None,
     *,
@@ -794,6 +831,12 @@ def set_ime_capture_to_cable(
     if not applied:
         if required_restore_roles(current):
             raise CaptureSwitchIncomplete(current)
+        if is_wetype_session_inactive(current.processes, results):
+            raise ImeCaptureSessionInactiveError(
+                "AudioPolicyConfig did not accept a capture route for any IME process; "
+                f"WeType appears inactive ({WETYPE_ACTIVE_CAPTURE_IMAGE} is not running). "
+                f"{WETYPE_INACTIVE_ACTIONABLE_HINT}"
+            )
         raise ImeCaptureSwitchError(
             "AudioPolicyConfig did not accept a capture route for any IME process"
         )

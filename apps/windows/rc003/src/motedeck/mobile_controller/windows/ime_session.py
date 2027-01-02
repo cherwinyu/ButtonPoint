@@ -350,7 +350,13 @@ class WeTypeSession:
         if self.switch:
             try:
                 routing.set_ime_capture_to_cable(self.snapshot)
-            except routing.ImeCaptureSwitchError:
+            except routing.ImeCaptureSwitchError as exc:
+                if getattr(exc, "reason_code", "") == routing.IME_CAPTURE_SESSION_INACTIVE_REASON:
+                    LOG.warning(
+                        "voice capture route unavailable: reason=%s hint=%s",
+                        routing.IME_CAPTURE_SESSION_INACTIVE_REASON,
+                        routing.WETYPE_INACTIVE_ACTIONABLE_HINT,
+                    )
                 # No audio session on a helper PID is a normal Windows reply.
                 # Every other failed native call retains a role in the ledger.
                 if routing.required_restore_roles(self.snapshot):

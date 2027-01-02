@@ -2,6 +2,11 @@
 
 The current ButtonPoint source version is in [VERSION](src/motedeck/VERSION). Subsequent incrementing and the public-release boundary are described in the [versioning rules](../../../CONTRIBUTING.md#versioning).
 
+## ButtonPoint 0.8.123 — WeType inactive capture-route guidance
+
+- Detect when Windows `AudioPolicyConfig` rejects all running WeType helper processes with `HRESULT 0x80070057` while `wetype_update.exe` is absent (indicating WeType is not the active input method), raising `ImeCaptureSessionInactiveError` (`wetype_ime_inactive`) and logging actionable recovery guidance while preserving fail-closed `voice_route_unavailable` handling.
+- Document the active-IME prerequisite (`wetype_update.exe`) across the first-use, FAQ, RC003, and bilingual README guides, and record the completed Notepad/Edge real-editor acceptance ([#7](https://github.com/cherwinyu/ButtonPoint/issues/7)).
+
 ## ButtonPoint 0.8.122 — Windows source shortcuts
 
 - Create a ButtonPoint desktop or Start menu shortcut from a Windows source checkout. Both open Settings directly with the checkout's Python environment. The script refuses to overwrite a shortcut that points elsewhere.

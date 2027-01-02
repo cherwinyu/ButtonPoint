@@ -12,6 +12,13 @@ ButtonPoint currently runs from source (there is no public binary release yet). 
 - For button mappings, voice hotkeys, or an input method receiving no sound, see the [RC003 FAQ](../../apps/windows/rc003/README.md#faq).
 - If playback becomes muted when WeType starts voice input, see [restore playback during voice input](playback-unmute-on-voice.md).
 
+### WeType capture route unavailable (`voice_route_unavailable` / `wetype_ime_inactive`)
+
+On WeType `3.0.4+`, `wetype_update.exe` owns the Windows WASAPI capture session and starts only after WeType's TSF profile is activated in a text field. If another input method is currently active, background processes such as `wetype_server.exe` and `wetype_service.exe` have no capture session, so Windows `AudioPolicyConfig` rejects per-app capture routing (`HRESULT 0x80070057`) and ButtonPoint fails closed with `voice_route_unavailable` (logged as `wetype_ime_inactive`).
+
+1. Focus the target text field and switch the active Windows input method to **WeChat IME (WeType)** (for example with `Win + Space`).
+2. Confirm that WeType is active in that field (which spawns `wetype_update.exe`), then retry voice input.
+
 ### WeType becomes slow after running for a while
 
 If typing starts slowly or voice activation is noticeably delayed, compare the following in the same text field while the slowdown is still present.
